@@ -23,12 +23,13 @@ class Shipment extends Model
         'delivered_at',
         'shipping_charge',
         'notes',
-        // ShipMojo fields
-        'shipmojo_order_id',
-        'shipmojo_reference_id',
+        // Delhivery One fields
+        'delhivery_ref_id',
+        'delhivery_pickup_id',
         'lr_number',
         'courier_service',
-        'shipmojo_pushed_at',
+        'delhivery_pushed_at',
+        'delhivery_pickup_scheduled_at',
     ];
 
     protected function casts(): array
@@ -37,7 +38,8 @@ class Shipment extends Model
             'shipped_at' => 'datetime',
             'estimated_delivery' => 'datetime',
             'delivered_at' => 'datetime',
-            'shipmojo_pushed_at' => 'datetime',
+            'delhivery_pushed_at' => 'datetime',
+            'delhivery_pickup_scheduled_at' => 'datetime',
         ];
     }
 
@@ -51,9 +53,14 @@ class Shipment extends Model
         return $this->hasMany(ShipmentTrackingEvent::class)->orderByDesc('event_date');
     }
 
-    public function isPushedToShipMojo(): bool
+    public function isPushedToDelhivery(): bool
     {
-        return ! empty($this->shipmojo_pushed_at);
+        return ! empty($this->delhivery_pushed_at);
+    }
+
+    public function isPickupScheduled(): bool
+    {
+        return ! empty($this->delhivery_pickup_id) || ! empty($this->delhivery_pickup_scheduled_at);
     }
 
     public function hasAwb(): bool

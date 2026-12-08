@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Jobs\PushOrderToShipMojo;
+use App\Jobs\PushOrderToDelhivery;
 use App\Models\Order;
 use App\Services\WhatsAppChatService;
 use Illuminate\Support\Facades\Log;
@@ -157,9 +157,9 @@ class CodConfirmationService
             'internal_notes' => trim(($order->internal_notes ? $order->internal_notes . "\n" : '') . '[' . now()->format('d M Y H:i') . '] COD confirmed by customer via WhatsApp 1-Tap button.'),
         ]);
 
-        // Auto-push to ShipMojo if enabled
-        if ((bool) setting('shipmojo_auto_push', false)) {
-            PushOrderToShipMojo::dispatch($order);
+        // Auto-manifest to Delhivery One if enabled
+        if ((bool) setting('delhivery_auto_push', false)) {
+            PushOrderToDelhivery::dispatch($order);
         }
 
         $reply = "🎉 Thank you, {$name}!\n\nYour Cash on Delivery order #{$orderNumber} is now *CONFIRMED*. Our warehouse team is packing your luxury items. We will send you live tracking details as soon as it is dispatched! 🌿";

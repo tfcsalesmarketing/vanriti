@@ -5,16 +5,16 @@ namespace Tests\Unit;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
-use App\Services\ShipMojoService;
+use App\Services\DelhiveryService;
 use Tests\TestCase;
 
-class ShipMojoWeightTest extends TestCase
+class DelhiveryWeightTest extends TestCase
 {
     public function test_calculate_order_weight_sums_actual_product_weights(): void
     {
-        $service = app(ShipMojoService::class);
+        $service = app(DelhiveryService::class);
 
-        $order = new Order();
+        $order = new Order;
         $order->id = 9999;
 
         $p1 = new Product(['weight' => 100, 'unit' => 'gm']);
@@ -30,17 +30,14 @@ class ShipMojoWeightTest extends TestCase
 
         $order->setRelation('items', collect([$item1, $item2]));
 
-        // Item 1: 100g * 2 = 200g
-        // Item 2: 200g * 1 = 200g
-        // Total = 400g
         $this->assertEquals(400, $service->calculateOrderWeight($order));
     }
 
     public function test_two_items_of_100g_equals_200g(): void
     {
-        $service = app(ShipMojoService::class);
+        $service = app(DelhiveryService::class);
 
-        $order = new Order();
+        $order = new Order;
         $order->id = 9998;
 
         $product = new Product(['weight' => 100, 'unit' => 'gm']);
@@ -51,20 +48,16 @@ class ShipMojoWeightTest extends TestCase
 
         $order->setRelation('items', collect([$item]));
 
-        // 2 items * 100g = 200g
         $this->assertEquals(200, $service->calculateOrderWeight($order));
     }
 
     public function test_package_dimensions_do_not_exceed_actual_volumetric_weight(): void
     {
-        $service = app(ShipMojoService::class);
+        $service = app(DelhiveryService::class);
 
-        // For a 200g order:
         $dim200 = $service->calculatePackageDimensions(200);
-        // Volumetric weight: (L * W * H) / 5 in grams
         $volWeight200 = ($dim200['length'] * $dim200['width'] * $dim200['height']) / 5;
 
-        // Volumetric weight must be less than or equal to actual weight (200g)
         $this->assertLessThanOrEqual(200, $volWeight200);
     }
 }

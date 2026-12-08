@@ -196,44 +196,36 @@
     </div>
 @endif
 
-{{-- ── ShipMojo Return Pickup Panel ───────────────────────────────── --}}
-@if (setting('shipmojo_enabled'))
+{{-- ── Delhivery One Reverse Pickup Panel ───────────────────────── --}}
+@if (setting('delhivery_enabled'))
 <div class="card mt-3">
     <div class="card-header fw-semibold">
-        <i class="bi bi-truck me-1 text-warning"></i> ShipMojo — Push Return Pickup
+        <i class="bi bi-truck me-1 text-warning"></i> Delhivery One — Push Reverse Pickup (RVP)
     </div>
     <div class="card-body">
         <p class="small text-muted mb-3">
-            This will create a <strong>reverse pickup</strong> order in ShipMojo for return <strong>{{ $returnRequest->return_number }}</strong>.
+            This will manifest a <strong>reverse pickup (RVP)</strong> order in Delhivery One for return <strong>{{ $returnRequest->return_number }}</strong>.
             The customer's shipping address will be used as the pickup location.
         </p>
-        <form method="POST" action="{{ route('admin.returns.shipmojo.push', $returnRequest) }}" data-confirm="Push return pickup request to ShipMojo?">
+        <form method="POST" action="{{ route('admin.returns.delhivery.push', $returnRequest) }}" data-confirm="Manifest reverse pickup in Delhivery One?">
             @csrf
             <div class="row g-2 align-items-end">
-                <div class="col-md-4">
+                <div class="col-md-5">
                     <label class="form-label small fw-semibold">Return Reason</label>
-                    <select name="return_reason_id" class="form-select form-select-sm" required>
+                    <select name="return_reason" class="form-select form-select-sm" required>
                         <option value="">— Select Reason —</option>
-                        <option value="9">Item is damaged</option>
-                        <option value="10">Received wrong item</option>
-                        <option value="11">Parcel damaged on arrival</option>
-                        <option value="12">Size not as expected</option>
-                        <option value="8">No longer needed</option>
-                        <option value="1">Delivery date has changed</option>
-                        <option value="13">Changed my mind</option>
-                        <option value="14">Other</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small fw-semibold">Customer Request</label>
-                    <select name="customer_request" class="form-select form-select-sm" required>
-                        <option value="REFUND">Refund</option>
-                        <option value="REPLACEMENT">Replacement</option>
+                        <option value="Item is damaged">Item is damaged</option>
+                        <option value="Received wrong item">Received wrong item</option>
+                        <option value="Parcel damaged on arrival">Parcel damaged on arrival</option>
+                        <option value="Product not as expected">Product not as expected</option>
+                        <option value="No longer needed">No longer needed</option>
+                        <option value="Delivery delayed">Delivery delayed</option>
+                        <option value="Other">Other</option>
                     </select>
                 </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-sm btn-warning">
-                        <i class="bi bi-cloud-upload me-1"></i> Push Return to ShipMojo
+                        <i class="bi bi-cloud-upload me-1"></i> Manifest Reverse Pickup
                     </button>
                 </div>
             </div>
@@ -241,7 +233,7 @@
     </div>
 </div>
 @endif
-{{-- ── End ShipMojo Return Panel ───────────────────────────────────── --}}
+{{-- ── End Delhivery One Return Panel ──────────────────────────────── --}}
 
 @endsection
 

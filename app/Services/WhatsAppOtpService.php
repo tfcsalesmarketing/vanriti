@@ -11,9 +11,8 @@ use Illuminate\Support\Str;
 /**
  * WhatsApp (Meta Cloud API) OTP delivery.
  *
- * Mirrors the ShipMojo service conventions: credentials live in the settings
- * table (public value via setting(), secrets via secret_setting()), and the
- * feature is gated behind isEnabled() so nothing half-works.
+ * Credentials live in the settings table (public value via setting(), secrets
+ * via secret_setting()), and the feature is gated behind isEnabled().
  *
  * OTP text is sent through a Meta-approved authentication template with a
  * single {{1}} variable for the code. Outside a customer's open 24-hour

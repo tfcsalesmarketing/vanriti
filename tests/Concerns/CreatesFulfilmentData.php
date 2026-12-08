@@ -11,16 +11,17 @@ use Illuminate\Support\Str;
 
 trait CreatesFulfilmentData
 {
-    protected function enableShipmojo(bool $webhook = false, string $secret = 'whsec_shipmojo_test'): void
+    protected function enableDelhivery(bool $webhook = false, string $secret = 'whsec_delhivery_test'): void
     {
-        Setting::updateOrCreate(['key' => 'shipmojo_enabled'], ['value' => '1', 'group' => 'shipmojo']);
-        Setting::updateOrCreate(['key' => 'shipmojo_public_key'], ['value' => 'shipmojo_pub_key', 'group' => 'shipmojo']);
-        Setting::updateOrCreate(['key' => 'shipmojo_private_key'], ['value' => Crypt::encryptString('shipmojo_priv_key'), 'group' => 'shipmojo']);
-        Setting::updateOrCreate(['key' => 'shipmojo_warehouse_id'], ['value' => '11', 'group' => 'shipmojo']);
+        Setting::updateOrCreate(['key' => 'delhivery_enabled'], ['value' => '1', 'group' => 'delhivery']);
+        Setting::updateOrCreate(['key' => 'delhivery_environment'], ['value' => 'production', 'group' => 'delhivery']);
+        Setting::updateOrCreate(['key' => 'delhivery_api_token'], ['value' => Crypt::encryptString('delhivery_test_token'), 'group' => 'delhivery']);
+        Setting::updateOrCreate(['key' => 'delhivery_pickup_location'], ['value' => 'VANRITI_WAREHOUSE', 'group' => 'delhivery']);
+        Setting::updateOrCreate(['key' => 'delhivery_warehouse_pincode'], ['value' => '110001', 'group' => 'delhivery']);
 
         if ($webhook) {
-            Setting::updateOrCreate(['key' => 'shipmojo_webhook_enabled'], ['value' => '1', 'group' => 'shipmojo']);
-            Setting::updateOrCreate(['key' => 'shipmojo_webhook_secret'], ['value' => Crypt::encryptString($secret), 'group' => 'shipmojo']);
+            Setting::updateOrCreate(['key' => 'delhivery_webhook_enabled'], ['value' => '1', 'group' => 'delhivery']);
+            Setting::updateOrCreate(['key' => 'delhivery_webhook_secret'], ['value' => Crypt::encryptString($secret), 'group' => 'delhivery']);
         }
     }
 
@@ -61,8 +62,10 @@ trait CreatesFulfilmentData
         return $order->shipments()->create(array_merge([
             'status' => 'pending',
             'shipping_method' => 'standard',
-            'shipmojo_order_id' => 'SMOJO-'.Str::upper(Str::random(6)),
-            'shipmojo_pushed_at' => now(),
+            'courier' => 'Delhivery',
+            'courier_service' => 'Surface',
+            'delhivery_ref_id' => $order->order_number,
+            'delhivery_pushed_at' => now(),
         ], $overrides));
     }
 }

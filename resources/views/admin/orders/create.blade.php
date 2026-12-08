@@ -439,9 +439,9 @@
                             </label>
                         </div>
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" name="push_shipmojo" id="pushShipMojoCheck" value="1" {{ old('push_shipmojo') ? 'checked' : '' }}>
-                            <label class="form-check-label small" for="pushShipMojoCheck">
-                                Push order to ShipMojo courier system
+                            <input class="form-check-input" type="checkbox" name="push_delhivery" id="pushDelhiveryCheck" value="1" {{ old('push_delhivery') ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="pushDelhiveryCheck">
+                                Manifest order in Delhivery One courier system
                             </label>
                         </div>
                     </div>

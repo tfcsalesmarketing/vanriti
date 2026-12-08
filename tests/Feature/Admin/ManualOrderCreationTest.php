@@ -21,7 +21,7 @@ class ManualOrderCreationTest extends TestCase
     {
         parent::setUp();
         $this->seed(RolesAndPermissionsSeeder::class);
-        Queue::fake([\App\Jobs\SendWhatsAppOrderConfirmation::class, \App\Jobs\PushOrderToShipMojo::class]);
+        Queue::fake([\App\Jobs\SendWhatsAppOrderConfirmation::class, \App\Jobs\PushOrderToDelhivery::class]);
     }
 
     private function actingAdmin(): Admin
@@ -144,7 +144,7 @@ class ManualOrderCreationTest extends TestCase
 
             'reduce_stock' => 1,
             'send_whatsapp' => 1,
-            'push_shipmojo' => 0,
+            'push_delhivery' => 0,
         ];
 
         $response = $this->post(route('admin.orders.store'), $postData);

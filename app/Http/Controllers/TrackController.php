@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Services\ShipMojoService;
+use App\Services\DelhiveryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -13,7 +13,7 @@ use Illuminate\View\View;
 class TrackController extends Controller
 {
     public function __construct(
-        protected ShipMojoService $shipMojoService,
+        protected DelhiveryService $delhiveryService,
     ) {}
 
     public function index(Request $request): View
@@ -108,16 +108,16 @@ class TrackController extends Controller
             return;
         }
 
-        $cacheKey = 'shipmojo_tracking_sync_' . $order->id;
+        $cacheKey = 'delhivery_tracking_sync_' . $order->id;
 
         if ($force || ! Cache::has($cacheKey)) {
             try {
-                if ($this->shipMojoService->isEnabled()) {
-                    $this->shipMojoService->syncTracking($order);
+                if ($this->delhiveryService->isEnabled()) {
+                    $this->delhiveryService->syncTracking($order);
                     Cache::put($cacheKey, true, now()->addMinutes(5));
                 }
             } catch (\Throwable $e) {
-                Log::warning('ShipMojo tracking sync skipped during track page view', [
+                Log::warning('Delhivery tracking sync skipped during track page view', [
                     'order' => $order->order_number,
                     'error' => $e->getMessage(),
                 ]);

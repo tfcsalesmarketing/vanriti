@@ -208,8 +208,8 @@
                 @forelse ($orders as $idx => $order)
                     @php
                         $shipment = $order->shipments->first();
-                        $awb = $shipment?->awb_number ?: ($shipment?->tracking_number ?: ($shipment?->shipmojo_order_id ?: '—'));
-                        $courier = $shipment?->courier ?: 'ShipMojo Standard';
+                        $awb = $shipment?->awb_number ?: ($shipment?->tracking_number ?: ($shipment?->delhivery_ref_id ?: '—'));
+                        $courier = $shipment?->courier ?: 'Delhivery';
                     @endphp
                     <tr>
                         <td class="text-center">{{ $idx + 1 }}</td>

@@ -4,20 +4,20 @@ namespace App\Console\Commands;
 
 use App\Models\Order;
 use App\Models\Shipment;
-use App\Services\ShipMojoService;
+use App\Services\DelhiveryService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
-class SyncShipMojoTrackingCommand extends Command
+class SyncDelhiveryTrackingCommand extends Command
 {
-    protected $signature = 'shipmojo:sync-tracking {--order= : Specific order number to synchronize}';
+    protected $signature = 'delhivery:sync-tracking {--order= : Specific order number to synchronize}';
 
-    protected $description = 'Synchronize tracking details and delivery statuses with ShipMojo';
+    protected $description = 'Synchronize tracking details and delivery statuses with Delhivery One';
 
-    public function handle(ShipMojoService $shipmojo): int
+    public function handle(DelhiveryService $delhivery): int
     {
-        if (! (bool) setting('shipmojo_enabled', false)) {
-            $this->warn('ShipMojo integration is disabled in settings. Skipping sync.');
+        if (! (bool) setting('delhivery_enabled', false)) {
+            $this->warn('Delhivery One integration is disabled in settings. Skipping sync.');
 
             return self::SUCCESS;
         }
@@ -33,13 +33,15 @@ class SyncShipMojoTrackingCommand extends Command
                 return self::FAILURE;
             }
 
-            return $this->syncSingleOrder($shipmojo, $order);
+            return $this->syncSingleOrder($delhivery, $order);
         }
 
-        // Find active (non-terminal) shipments created within the last 30 days
         $shipments = Shipment::query()
-            ->whereNotNull('shipmojo_order_id')
-            ->whereNotIn('status', ['delivered', 'cancelled', 'returned'])
+            ->where(function ($q) {
+                $q->whereNotNull('delhivery_pushed_at')
+                    ->orWhereNotNull('awb_number');
+            })
+            ->whereNotIn('status', ['delivered', 'cancelled', 'returned', 'failed'])
             ->whereHas('order', function ($query) {
                 $query->where('created_at', '>=', now()->subDays(30));
             })
@@ -49,12 +51,12 @@ class SyncShipMojoTrackingCommand extends Command
             ->get();
 
         if ($shipments->isEmpty()) {
-            $this->info('No active ShipMojo shipments requiring tracking sync.');
+            $this->info('No active Delhivery shipments requiring tracking sync.');
 
             return self::SUCCESS;
         }
 
-        $this->info("Found {$shipments->count()} active shipment(s) to synchronize with ShipMojo.");
+        $this->info("Found {$shipments->count()} active shipment(s) to synchronize with Delhivery One.");
 
         $synced = 0;
         $failed = 0;
@@ -66,13 +68,13 @@ class SyncShipMojoTrackingCommand extends Command
             }
 
             try {
-                $result = $shipmojo->syncTracking($order);
-                $status = $result['data']['current_status'] ?? $result['data']['status'] ?? 'Updated';
+                $result = $delhivery->syncTracking($order);
+                $status = $result['data']['current_status'] ?? 'Updated';
                 $this->line("  [OK] Order {$order->order_number}: Status -> {$status}");
                 $synced++;
             } catch (\Throwable $e) {
-                $this->line("  [SKIP] Order {$order->order_number}: " . $e->getMessage());
-                Log::warning('ShipMojo scheduled tracking sync failed for order', [
+                $this->line("  [SKIP] Order {$order->order_number}: ".$e->getMessage());
+                Log::warning('Delhivery scheduled tracking sync failed for order', [
                     'order' => $order->order_number,
                     'error' => $e->getMessage(),
                 ]);
@@ -80,19 +82,19 @@ class SyncShipMojoTrackingCommand extends Command
             }
         }
 
-        $this->info("ShipMojo tracking sync completed: {$synced} synced, {$failed} skipped/failed.");
+        $this->info("Delhivery tracking sync completed: {$synced} synced, {$failed} skipped/failed.");
 
         return self::SUCCESS;
     }
 
-    protected function syncSingleOrder(ShipMojoService $shipmojo, Order $order): int
+    protected function syncSingleOrder(DelhiveryService $delhivery, Order $order): int
     {
-        $this->info("Synchronizing Order {$order->order_number} with ShipMojo...");
+        $this->info("Synchronizing Order {$order->order_number} with Delhivery One...");
 
         try {
-            $result = $shipmojo->syncTracking($order);
-            $status = $result['data']['current_status'] ?? $result['data']['status'] ?? 'Updated';
-            $awb = $order->shipments()->latest()->first()?->awb_number ?? 'N/A';
+            $result = $delhivery->syncTracking($order);
+            $status = $result['data']['current_status'] ?? 'Updated';
+            $awb = $order->shipments()->latest('id')->first()?->awb_number ?? 'N/A';
             $trackingUrl = $order->tracking_url ?? 'N/A';
 
             $this->info("Successfully synced Order {$order->order_number}!");
@@ -102,10 +104,9 @@ class SyncShipMojoTrackingCommand extends Command
 
             return self::SUCCESS;
         } catch (\Throwable $e) {
-            $this->error("Failed to sync Order {$order->order_number}: " . $e->getMessage());
+            $this->error("Failed to sync Order {$order->order_number}: ".$e->getMessage());
 
             return self::FAILURE;
         }
     }
 }
-

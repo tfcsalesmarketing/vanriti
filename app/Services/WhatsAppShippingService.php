@@ -10,7 +10,7 @@ class WhatsAppShippingService
 {
     public function __construct(
         protected ShippingService $shippingService,
-        protected ShipMojoService $shipMojoService,
+        protected DelhiveryService $delhiveryService,
     ) {}
 
     /**
@@ -59,19 +59,16 @@ class WhatsAppShippingService
             return false;
         }
 
-        // 2. If ShipMojo courier service is enabled and configured, check serviceability
+        // 2. If Delhivery One service is enabled and configured, check pincode serviceability
         try {
-            if ((bool) setting('shipmojo_enabled', false) && ! empty(setting('shipmojo_public_key', ''))) {
-                $pickupPincode = (string) setting('shipmojo_pickup_pincode', '110001');
-                if ($pickupPincode !== '') {
-                    $result = $this->shipMojoService->checkServiceability($pickupPincode, $pincode);
-                    if (isset($result['status']) && $result['status'] === false) {
-                        return false;
-                    }
+            if ($this->delhiveryService->isEnabled()) {
+                $result = $this->delhiveryService->checkServiceability($pincode);
+                if (isset($result['serviceable']) && $result['serviceable'] === false) {
+                    return false;
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('ShipMojo serviceability check exception in WhatsApp checkout: ' . $e->getMessage());
+            Log::warning('Delhivery serviceability check exception in WhatsApp checkout: ' . $e->getMessage());
         }
 
         return true;

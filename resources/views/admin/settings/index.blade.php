@@ -33,10 +33,22 @@
             @if ($type === 'textarea')
                 <textarea name="{{ $key }}" class="form-control form-control-sm" rows="3">{{ $val }}</textarea>
             @elseif ($type === 'select')
-                <select name="{{ $key }}" class="form-select form-select-sm">
-                    <option value="inclusive" {{ $val === 'inclusive' ? 'selected' : '' }}>Inclusive</option>
-                    <option value="exclusive" {{ $val === 'exclusive' ? 'selected' : '' }}>Exclusive</option>
-                </select>
+                @if ($key === 'delhivery_environment')
+                    <select name="{{ $key }}" class="form-select form-select-sm">
+                        <option value="production" {{ $val === 'production' || blank($val) ? 'selected' : '' }}>Production (track.delhivery.com)</option>
+                        <option value="staging" {{ $val === 'staging' ? 'selected' : '' }}>Staging / Sandbox (staging-express.delhivery.com)</option>
+                    </select>
+                @elseif ($key === 'delhivery_shipping_mode')
+                    <select name="{{ $key }}" class="form-select form-select-sm">
+                        <option value="Surface" {{ $val === 'Surface' || blank($val) ? 'selected' : '' }}>Surface</option>
+                        <option value="Express" {{ $val === 'Express' ? 'selected' : '' }}>Express (Air)</option>
+                    </select>
+                @else
+                    <select name="{{ $key }}" class="form-select form-select-sm">
+                        <option value="inclusive" {{ $val === 'inclusive' ? 'selected' : '' }}>Inclusive</option>
+                        <option value="exclusive" {{ $val === 'exclusive' ? 'selected' : '' }}>Exclusive</option>
+                    </select>
+                @endif
             @elseif ($type === 'password')
                 <input type="password" name="{{ $key }}" class="form-control form-control-sm" value="" autocomplete="new-password"
                     placeholder="{{ blank($val) ? '' : '•••••••• (leave blank to keep unchanged)' }}">
@@ -52,7 +64,7 @@
 
     $checkoutGroups = ['orders', 'shipping', 'tax', 'returns'];
     $storeGroups = ['general', 'seo'];
-    $knownGroups = ['general', 'seo', 'orders', 'shipping', 'tax', 'returns', 'payment', 'shipmojo', 'whatsapp'];
+    $knownGroups = ['general', 'seo', 'orders', 'shipping', 'tax', 'returns', 'payment', 'delhivery', 'whatsapp'];
     $otherGroups = $settingsGrouped->keys()->diff($knownGroups);
 @endphp
 
@@ -63,7 +75,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h5 class="mb-0 fw-bold">Store Configuration &amp; Integrations</h5>
-            <div class="text-muted small mt-0.5">Manage store preferences, Razorpay, WhatsApp Meta API, and ShipMojo logistics</div>
+            <div class="text-muted small mt-0.5">Manage store preferences, Razorpay, WhatsApp Meta API, and Delhivery One logistics</div>
         </div>
         <div>
             <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-sm px-3">
@@ -90,8 +102,8 @@
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link" id="tab-shipmojo-btn" data-bs-toggle="pill" data-bs-target="#pane-shipmojo" type="button" role="tab">
-                <i class="bi bi-truck"></i><span>ShipMojo Logistics</span>
+            <button class="nav-link" id="tab-delhivery-btn" data-bs-toggle="pill" data-bs-target="#pane-delhivery" type="button" role="tab">
+                <i class="bi bi-truck"></i><span>Delhivery One</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -270,22 +282,22 @@
             @endif
         </div>
 
-        {{-- Pane 4: ShipMojo Logistics --}}
-        <div class="tab-pane fade" id="pane-shipmojo" role="tabpanel">
-            @if (isset($settingsGrouped['shipmojo']))
+        {{-- Pane 4: Delhivery One Logistics --}}
+        <div class="tab-pane fade" id="pane-delhivery" role="tabpanel">
+            @if (isset($settingsGrouped['delhivery']))
                 <div class="card table-card">
                     <div class="card-header d-flex justify-content-between align-items-center py-2.5">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-truck text-muted"></i>
-                            <span>ShipMojo Multi-Courier Dispatch Integration</span>
+                            <span>Delhivery One Direct Dispatch &amp; Tracking Integration</span>
                         </div>
-                        <button type="button" class="btn btn-xs btn-outline-success btn-sm py-0.5 px-2" onclick="testShipMojo(this)">
+                        <button type="button" class="btn btn-xs btn-outline-success btn-sm py-0.5 px-2" onclick="testDelhivery(this)">
                             <i class="bi bi-wifi me-1"></i>Test Connection
                         </button>
                     </div>
                     <div class="card-body p-3">
                         <div class="row g-3">
-                            @foreach ($settingsGrouped['shipmojo'] as $setting)
+                            @foreach ($settingsGrouped['delhivery'] as $setting)
                                 <div class="{{ $setting->type === 'boolean' ? 'col-12 col-md-6' : 'col-12 col-md-4' }}">
                                     @php $renderSettingField($setting); @endphp
                                 </div>
@@ -293,18 +305,18 @@
 
                             <div class="col-12 mt-3">
                                 @php
-                                    $whToken = (string) (secret_setting('shipmojo_webhook_secret', '') ?: secret_setting('shipmojo_public_key', ''));
-                                    $whDisplayUrl = url('/shipmojo/webhook') . ($whToken !== '' ? '?token=' . urlencode($whToken) : '');
+                                    $whToken = (string) (secret_setting('delhivery_webhook_secret', '') ?: secret_setting('delhivery_api_token', ''));
+                                    $whDisplayUrl = url('/delhivery/webhook') . ($whToken !== '' ? '?token=' . urlencode($whToken) : '');
                                 @endphp
                                 <div class="alert alert-light border small mb-0 p-3 rounded-3">
-                                    <div class="fw-semibold mb-1 text-dark"><i class="bi bi-broadcast me-1 text-primary"></i>ShipMojo Webhook Callback</div>
-                                    <span class="text-muted" style="font-size:0.75rem;">Set this URL in your ShipMojo dashboard as the webhook callback:</span>
+                                    <div class="fw-semibold mb-1 text-dark"><i class="bi bi-broadcast me-1 text-primary"></i>Delhivery One Push Webhook Callback</div>
+                                    <span class="text-muted" style="font-size:0.75rem;">Configure this URL in your Delhivery One dashboard under Settings &rarr; Webhook / Push API:</span>
                                     <div class="d-flex align-items-center gap-2 mt-1.5">
-                                        <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="shipmojo-webhook-url">{{ $whDisplayUrl }}</code>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('shipmojo-webhook-url').textContent)" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
+                                        <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="delhivery-webhook-url">{{ $whDisplayUrl }}</code>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('delhivery-webhook-url').textContent)" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
                                     </div>
                                     <small class="text-muted d-block mt-1.5" style="font-size:0.72rem; line-height:1.3;">
-                                        Supports authentication via the <code>?token=</code> URL query parameter (recommended for ShipMojo), the <code>public-key</code> header, or body <code>webhook_secret</code>. Order tracking and status will update automatically on arrival.
+                                        Make sure your <strong>Pickup Warehouse Name</strong> matches your Delhivery One registered pickup location character-for-character (case-sensitive). Supports authentication via <code>?token=</code> query parameter, <code>Authorization: Bearer/Token</code>, or <code>x-delhivery-token</code> header.
                                     </small>
                                 </div>
                             </div>
@@ -482,21 +494,21 @@
 
 @push('scripts')
 <script nonce="{{ $cspNonce }}">
-function testShipMojo(btn) {
+function testDelhivery(btn) {
     const orig = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Testing…';
 
-    const pubInput = document.querySelector('input[name="shipmojo_public_key"]');
-    const privInput = document.querySelector('input[name="shipmojo_private_key"]');
+    const tokenInput = document.querySelector('input[name="delhivery_api_token"]');
+    const envSelect = document.querySelector('select[name="delhivery_environment"]');
 
-    let url = '{{ route('admin.shipmojo.ping') }}';
+    let url = '{{ route('admin.delhivery.ping') }}';
     const params = new URLSearchParams();
-    if (pubInput && pubInput.value.trim()) {
-        params.append('public_key', pubInput.value.trim());
+    if (tokenInput && tokenInput.value.trim()) {
+        params.append('api_token', tokenInput.value.trim());
     }
-    if (privInput && privInput.value.trim()) {
-        params.append('private_key', privInput.value.trim());
+    if (envSelect && envSelect.value) {
+        params.append('environment', envSelect.value);
     }
     if (params.toString()) {
         url += '?' + params.toString();
@@ -514,16 +526,16 @@ function testShipMojo(btn) {
             btn.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Connected!';
             btn.classList.replace('btn-outline-success', 'btn-success');
             if (typeof showToast === 'function') {
-                showToast(data.message || 'Connected to ShipMojo successfully!', 'success');
+                showToast(data.message || 'Connected to Delhivery One successfully!', 'success');
             }
         } else {
             const msg = data.message || 'Connection failed';
             btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Failed';
             btn.classList.replace('btn-outline-success', 'btn-outline-danger');
             if (typeof vrAlert === 'function') {
-                vrAlert(msg, { title: 'ShipMojo Connection Failed', type: 'danger' });
+                vrAlert(msg, { title: 'Delhivery One Connection Failed', type: 'danger' });
             } else {
-                alert('ShipMojo Connection Failed:\n\n' + msg);
+                alert('Delhivery One Connection Failed:\n\n' + msg);
             }
         }
         setTimeout(() => {
@@ -535,7 +547,7 @@ function testShipMojo(btn) {
     .catch(err => {
         btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Network Error';
         if (typeof showToast === 'function') {
-            showToast('Network error while testing ShipMojo connection: ' + err.message, 'error');
+            showToast('Network error while testing Delhivery One connection: ' + err.message, 'error');
         }
         setTimeout(() => {
             btn.innerHTML = orig;

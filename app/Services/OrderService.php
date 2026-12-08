@@ -1086,14 +1086,14 @@ class OrderService
         // the alert itself must never break the cancellation.
         $order->refresh();
 
-        // Auto-cancel in ShipMojo if already pushed
+        // Auto-cancel in Delhivery One if already manifested
         try {
             $shipment = $order->shipments()->latest('id')->first();
-            if ($shipment && $shipment->isPushedToShipMojo() && ! in_array($shipment->status, ['shipped', 'out_for_delivery', 'delivered'], true)) {
-                app(\App\Services\ShipMojoService::class)->cancelOrder($order);
+            if ($shipment && $shipment->isPushedToDelhivery() && ! in_array($shipment->status, ['shipped', 'out_for_delivery', 'delivered'], true)) {
+                app(\App\Services\DelhiveryService::class)->cancelOrder($order);
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('ShipMojo: Automatic cancel failed on order cancellation.', [
+            \Illuminate\Support\Facades\Log::warning('Delhivery: Automatic cancel failed on order cancellation.', [
                 'order' => $order->order_number,
                 'error' => $e->getMessage(),
             ]);

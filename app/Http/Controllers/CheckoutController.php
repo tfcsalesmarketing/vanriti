@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CheckoutRequest;
-use App\Jobs\PushOrderToShipMojo;
+use App\Jobs\PushOrderToDelhivery;
 use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Order;
@@ -293,9 +293,9 @@ class CheckoutController extends Controller
                     Log::warning('COD prompt dispatch failed: ' . $e->getMessage());
                 }
             } else {
-                // Auto-push to ShipMojo for COD orders only when verification is disabled
-                if ((bool) setting('shipmojo_auto_push', false)) {
-                    PushOrderToShipMojo::dispatch($order);
+                // Auto-manifest to Delhivery One for COD orders only when verification is disabled
+                if ((bool) setting('delhivery_auto_push', false)) {
+                    PushOrderToDelhivery::dispatch($order);
                 }
             }
 
@@ -642,9 +642,9 @@ class CheckoutController extends Controller
                 $this->cartService->clear();
                 $this->forgetInFlightRazorpayOrder($order);
 
-                // Auto-push to ShipMojo after confirmed online payment
-                if ((bool) setting('shipmojo_auto_push', false)) {
-                    PushOrderToShipMojo::dispatch($order);
+                // Auto-manifest to Delhivery One after confirmed online payment
+                if ((bool) setting('delhivery_auto_push', false)) {
+                    PushOrderToDelhivery::dispatch($order);
                 }
 
                 // Server-verified online payment is the authoritative purchase

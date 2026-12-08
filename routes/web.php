@@ -18,8 +18,8 @@ use App\Http\Controllers\PincodeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\ShopController;
+use App\Http\Controllers\DelhiveryWebhookController;
 use App\Http\Controllers\SitemapController;
-use App\Http\Controllers\ShipMojoWebhookController;
 use App\Http\Controllers\TrackController;
 use App\Http\Controllers\WhatsAppPaymentController;
 use App\Http\Controllers\WhatsAppWebhookController;
@@ -153,9 +153,9 @@ Route::post('/checkout/whatsapp-pay/{token}/verify', [WhatsAppPaymentController:
     ->name('checkout.whatsapp.pay.verify')
     ->middleware('throttle:30,1');
 
-// ---------- ShipMojo status webhook (server-to-server, secret verified) ----------
-Route::post('/shipmojo/webhook', [ShipMojoWebhookController::class, 'handle'])
-    ->name('shipmojo.webhook')
+// ---------- Delhivery One status webhook (server-to-server, secret verified) ----------
+Route::post('/delhivery/webhook', [DelhiveryWebhookController::class, 'handle'])
+    ->name('delhivery.webhook')
     ->middleware('throttle:120,1');
 
 // ---------- Track order ----------

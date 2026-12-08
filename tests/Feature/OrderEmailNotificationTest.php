@@ -227,10 +227,11 @@ class OrderEmailNotificationTest extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
 
         Http::fake([
-            'shipping-api.com/*' => Http::response([
-                'result' => '1',
-                'data' => [['label' => 'data:image/png;base64,iVBORw0KGgo=']],
-            ], 200),
+            'track.delhivery.com/api/p/packing_slip*' => Http::response(
+                '%PDF-1.4 FAKEPDF',
+                200,
+                ['Content-Type' => 'application/pdf']
+            ),
         ]);
 
         $admin = $this->adminWithPermission('support');
@@ -266,7 +267,7 @@ class OrderEmailNotificationTest extends TestCase
         ]);
 
         $this->actingAs($admin, 'admin')
-            ->get(route('admin.orders.shipmojo.label', $order))
+            ->get(route('admin.orders.delhivery.label', $order))
             ->assertOk();
 
         Notification::assertSentTo(

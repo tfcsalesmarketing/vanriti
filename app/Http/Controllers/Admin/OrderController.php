@@ -92,7 +92,8 @@ class OrderController extends Controller
                         ->orWhereHas('shipments', function ($query) use ($q) {
                             $query->where('awb_number', 'like', "%{$q}%")
                                 ->orWhere('tracking_number', 'like', "%{$q}%")
-                                ->orWhere('shipmojo_order_id', 'like', "%{$q}%");
+                                ->orWhere('delhivery_ref_id', 'like', "%{$q}%")
+                                ->orWhere('delhivery_pickup_id', 'like', "%{$q}%");
                         });
 
                     if ($cleanPhone !== '') {
@@ -162,7 +163,7 @@ class OrderController extends Controller
     {
         switch ($tab) {
             case 'pending':
-                // Successfully placed orders waiting to be pushed to ShipMojo
+                // Successfully placed orders waiting to be manifested in Delhivery One
                 $query->whereNotIn('order_status', ['cancelled', 'failed', 'delivered'])
                     ->where(function (Builder $q) {
                         $q->where('payment_status', 'paid')
@@ -172,7 +173,7 @@ class OrderController extends Controller
                             });
                     })
                     ->whereDoesntHave('shipments', function (Builder $q) {
-                        $q->whereNotNull('shipmojo_pushed_at');
+                        $q->whereNotNull('delhivery_pushed_at');
                     });
                 break;
 
@@ -188,15 +189,15 @@ class OrderController extends Controller
                             });
                     })
                     ->whereDoesntHave('shipments', function (Builder $q) {
-                        $q->whereNotNull('shipmojo_pushed_at');
+                        $q->whereNotNull('delhivery_pushed_at');
                     });
                 break;
 
             case 'ready_to_ship':
-                // All orders pushed to ShipMojo, awaiting courier assignment / pickup / label in ShipMojo
+                // Orders manifested in Delhivery One, awaiting pickup / dispatch
                 $query->whereNotIn('order_status', ['shipped', 'out_for_delivery', 'delivered', 'returning', 'returned', 'failed', 'cancelled'])
                     ->whereHas('shipments', function (Builder $q) {
-                        $q->whereNotNull('shipmojo_pushed_at')
+                        $q->whereNotNull('delhivery_pushed_at')
                             ->whereNotIn('status', ['shipped', 'out_for_delivery', 'delivered', 'returning', 'returned', 'failed', 'cancelled']);
                     });
                 break;
@@ -619,7 +620,7 @@ class OrderController extends Controller
         $firstName = explode(' ', $name)[0];
         $order->loadMissing('shipments');
         $shipment = $order->shipments()->latest()->first();
-        $courier = $shipment?->courier ?: 'ShipMojo Express';
+        $courier = $shipment?->courier ?: 'Delhivery';
         $trackingNumber = $shipment?->awb_number ?: ($shipment?->tracking_number ?: $order->order_number);
         $orderUrl = route('account.order', $order);
 
@@ -765,8 +766,8 @@ class OrderController extends Controller
             'COD confirmed manually by admin.'
         );
 
-        if ((bool) setting('shipmojo_auto_push', false)) {
-            \App\Jobs\PushOrderToShipMojo::dispatch($order);
+        if ((bool) setting('delhivery_auto_push', false)) {
+            \App\Jobs\PushOrderToDelhivery::dispatch($order);
         }
 
         return back()->with('success', "Order #{$order->order_number} COD confirmed and moved to processing!");
@@ -1000,7 +1001,7 @@ class OrderController extends Controller
 
             'reduce_stock' => 'nullable|boolean',
             'send_whatsapp' => 'nullable|boolean',
-            'push_shipmojo' => 'nullable|boolean',
+            'push_delhivery' => 'nullable|boolean',
         ]);
 
         $admin = auth('admin')->user();
@@ -1030,12 +1031,12 @@ class OrderController extends Controller
                 }
             }
 
-            // Push to ShipMojo if requested
-            if ($request->boolean('push_shipmojo', false)) {
+            // Push to Delhivery One if requested
+            if ($request->boolean('push_delhivery', false)) {
                 try {
-                    \App\Jobs\PushOrderToShipMojo::dispatch($order);
+                    \App\Jobs\PushOrderToDelhivery::dispatch($order);
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning("Failed to push manual order #{$order->order_number} to ShipMojo: ".$e->getMessage());
+                    \Illuminate\Support\Facades\Log::warning("Failed to manifest manual order #{$order->order_number} in Delhivery One: ".$e->getMessage());
                 }
             }
 

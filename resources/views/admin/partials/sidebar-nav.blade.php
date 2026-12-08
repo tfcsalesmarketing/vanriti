@@ -137,7 +137,7 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.shipments.*') ? 'active' : '' }}"
                        href="{{ route('admin.shipments.index') }}">
-                        <i class="bi bi-truck"></i><span>Shipments (ShipMojo)</span>
+                        <i class="bi bi-truck"></i><span>Shipments (Delhivery)</span>
                     </a>
                 </li>
                 @endif

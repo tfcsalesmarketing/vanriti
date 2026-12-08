@@ -41,7 +41,7 @@ class SettingTest extends TestCase
         $response->assertSee('Store Profile & SEO');
         $response->assertSee('Orders, Shipping & Tax');
         $response->assertSee('Payments & Razorpay');
-        $response->assertSee('ShipMojo Logistics');
+        $response->assertSee('Delhivery One');
         $response->assertSee('WhatsApp Meta API');
     }
 

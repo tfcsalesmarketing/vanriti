@@ -28,8 +28,8 @@ use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ShipmentController;
+use App\Http\Controllers\Admin\DelhiveryController;
 use App\Http\Controllers\Admin\ShippingLabelCropperController;
-use App\Http\Controllers\Admin\ShipMojoController;
 use App\Http\Controllers\Admin\WhatsAppBotController;
 use App\Http\Controllers\Admin\WhatsAppCampaignController;
 use App\Http\Controllers\Admin\WhatsAppInboxController;
@@ -121,19 +121,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('orders/{order}/notes', [OrderController::class, 'addNote'])->name('orders.notes');
             Route::post('orders/{order}/confirm-cod', [OrderController::class, 'confirmCod'])->name('orders.confirm-cod');
             Route::post('orders/{order}/resend-cod', [OrderController::class, 'resendCodPrompt'])->name('orders.resend-cod');
-            // ShipMojo bulk actions
-            Route::post('orders/bulk/push', [ShipMojoController::class, 'bulkPush'])->name('orders.shipmojo.bulk.push');
-            Route::post('orders/bulk/auto-assign', [ShipMojoController::class, 'bulkAutoAssign'])->name('orders.shipmojo.bulk.auto-assign');
-            Route::post('orders/bulk/schedule-pickup', [ShipMojoController::class, 'bulkSchedulePickup'])->name('orders.shipmojo.bulk.schedule-pickup');
-            Route::post('orders/bulk/labels', [ShipMojoController::class, 'bulkLabels'])->name('orders.shipmojo.bulk.labels');
+            // Delhivery One bulk actions
+            Route::post('orders/bulk/push', [DelhiveryController::class, 'bulkPush'])->name('orders.delhivery.bulk.push');
+            Route::post('orders/bulk/schedule-pickup', [DelhiveryController::class, 'bulkSchedulePickup'])->name('orders.delhivery.bulk.schedule-pickup');
+            Route::post('orders/bulk/labels', [DelhiveryController::class, 'bulkLabels'])->name('orders.delhivery.bulk.labels');
             Route::post('orders/bulk/cancel', [OrderController::class, 'bulkCancel'])->name('orders.bulk.cancel');
-            // ShipMojo
-            Route::post('orders/{order}/shipmojo/push', [ShipMojoController::class, 'pushOrder'])->name('orders.shipmojo.push');
-            Route::post('orders/{order}/shipmojo/auto-assign', [ShipMojoController::class, 'autoAssign'])->name('orders.shipmojo.auto-assign');
-            Route::post('orders/{order}/shipmojo/schedule-pickup', [ShipMojoController::class, 'schedulePickup'])->name('orders.shipmojo.schedule-pickup');
-            Route::post('orders/{order}/shipmojo/cancel', [ShipMojoController::class, 'cancelShipment'])->name('orders.shipmojo.cancel');
-            Route::get('orders/{order}/shipmojo/label', [ShipMojoController::class, 'getLabel'])->name('orders.shipmojo.label');
-            Route::post('orders/{order}/shipmojo/track', [ShipMojoController::class, 'syncTracking'])->name('orders.shipmojo.track');
+            // Delhivery One single-order actions
+            Route::post('orders/{order}/delhivery/push', [DelhiveryController::class, 'pushOrder'])->name('orders.delhivery.push');
+            Route::post('orders/{order}/delhivery/schedule-pickup', [DelhiveryController::class, 'schedulePickup'])->name('orders.delhivery.schedule-pickup');
+            Route::post('orders/{order}/delhivery/cancel', [DelhiveryController::class, 'cancelShipment'])->name('orders.delhivery.cancel');
+            Route::get('orders/{order}/delhivery/label', [DelhiveryController::class, 'getLabel'])->name('orders.delhivery.label');
+            Route::post('orders/{order}/delhivery/track', [DelhiveryController::class, 'syncTracking'])->name('orders.delhivery.track');
             Route::post('orders/{order}/send-recovery-whatsapp', [OrderController::class, 'sendRecoveryWhatsApp'])->name('orders.send-recovery-whatsapp');
             Route::post('orders/{order}/send-whatsapp', [OrderController::class, 'sendWhatsAppAlert'])->name('orders.send-whatsapp');
         });
@@ -162,7 +160,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('returns/{returnRequest}/request-info', [ReturnController::class, 'requestInfo'])->name('returns.request-info');
             Route::post('returns/{returnRequest}/pickup', [ReturnController::class, 'markPickup'])->name('returns.pickup');
             Route::post('returns/{returnRequest}/complete', [ReturnController::class, 'markReturned'])->name('returns.complete');
-            Route::post('returns/{returnRequest}/shipmojo/push', [ShipMojoController::class, 'pushReturnOrder'])->name('returns.shipmojo.push');
+            Route::post('returns/{returnRequest}/delhivery/push', [DelhiveryController::class, 'pushReturnOrder'])->name('returns.delhivery.push');
         });
 
         // Shipments
@@ -297,11 +295,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
         });
 
-        // ShipMojo utilities (requires manage-shipments or manage-settings)
+        // Delhivery One utilities (requires manage-shipments or manage-settings)
         Route::middleware('permission:manage-shipments,manage-settings')->group(function () {
-            Route::get('shipmojo/ping', [ShipMojoController::class, 'ping'])->name('shipmojo.ping');
-            Route::get('shipmojo/warehouses', [ShipMojoController::class, 'warehouses'])->name('shipmojo.warehouses');
-            Route::post('shipmojo/rates', [ShipMojoController::class, 'rates'])->name('shipmojo.rates');
+            Route::get('delhivery/ping', [DelhiveryController::class, 'ping'])->name('delhivery.ping');
+            Route::get('delhivery/serviceability', [DelhiveryController::class, 'serviceability'])->name('delhivery.serviceability');
+            Route::post('delhivery/rates', [DelhiveryController::class, 'rates'])->name('delhivery.rates');
         });
 
         // WhatsApp CRM & Live Chat Inbox

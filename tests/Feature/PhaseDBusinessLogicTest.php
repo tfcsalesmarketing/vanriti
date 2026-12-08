@@ -14,9 +14,9 @@ use App\Models\Shipment;
 use App\Models\User;
 use App\Services\CartService;
 use App\Services\CouponService;
+use App\Services\DelhiveryService;
 use App\Services\OrderService;
 use App\Services\RefundService;
-use App\Services\ShipMojoService;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -165,42 +165,50 @@ class PhaseDBusinessLogicTest extends TestCase
         $this->assertSame('completed', app(RefundService::class)->complete($refund)->status);
     }
 
-    // ── ShipMojo ──────────────────────────────────────────────────────────────
+    // ── Delhivery One ─────────────────────────────────────────────────────────
 
     public function test_repeated_pushes_reuse_one_shipment_and_do_not_repost_to_the_carrier(): void
     {
-        $this->enableShipMojo();
+        $this->enableDelhivery();
 
         $order = $this->placeOrder();
         $order->update(['order_status' => 'processing']);
 
-        Http::fake(['shipping-api.com/*' => Http::response(['result' => '1', 'data' => ['order_id' => 'SM-1', 'reference_id' => 'REF-1']], 200)]);
+        Http::fake(['track.delhivery.com/api/cmu/create.json' => Http::response([
+            'success' => true,
+            'packages' => [['waybill' => 'DLV-AWB-1', 'ref' => $order->order_number, 'status' => 'Success']],
+        ], 200)]);
 
-        $service = app(ShipMojoService::class);
+        $service = app(DelhiveryService::class);
         $service->pushOrder($order->fresh());
         $service->pushOrder($order->fresh());
 
         $this->assertSame(1, Shipment::where('order_id', $order->id)->count());
-        $this->assertSame('SM-1', Shipment::where('order_id', $order->id)->first()->shipmojo_order_id);
+        $this->assertSame('DLV-AWB-1', Shipment::where('order_id', $order->id)->first()->awb_number);
 
-        Http::assertSentCount(1);
+        $dlvRequests = Http::recorded(fn ($req) => str_contains($req->url(), 'track.delhivery.com/api/cmu/create.json'));
+        $this->assertCount(1, $dlvRequests);
     }
 
     public function test_a_late_rto_webhook_cannot_cancel_a_delivered_order(): void
     {
-        $this->enableShipMojo();
+        $this->enableDelhivery();
 
         $order = $this->deliveredOrder();
         $shipment = Shipment::create([
             'order_id' => $order->id,
             'status' => 'delivered',
-            'shipmojo_order_id' => 'SM-DELIVERED',
+            'awb_number' => 'DLV-DELIVERED',
+            'delhivery_ref_id' => $order->order_number,
             'delivered_at' => now(),
         ]);
 
-        $result = app(ShipMojoService::class)->applyWebhook([
-            'order_id' => 'SM-DELIVERED',
-            'status' => 'rto initiated',
+        $result = app(DelhiveryService::class)->applyWebhook([
+            'Shipment' => [
+                'AWB' => 'DLV-DELIVERED',
+                'ReferenceNo' => $order->order_number,
+                'Status' => ['Status' => 'RTO', 'StatusType' => 'RT'],
+            ],
         ]);
 
         $this->assertSame('delivered', $shipment->fresh()->status);
@@ -210,7 +218,7 @@ class PhaseDBusinessLogicTest extends TestCase
 
     public function test_a_carrier_cancel_is_stored_with_a_valid_shipment_status(): void
     {
-        $this->enableShipMojo();
+        $this->enableDelhivery();
 
         $order = $this->placeOrder();
         $order->update(['order_status' => 'shipped']);
@@ -218,12 +226,16 @@ class PhaseDBusinessLogicTest extends TestCase
         Shipment::create([
             'order_id' => $order->id,
             'status' => 'shipped',
-            'shipmojo_order_id' => 'SM-CANCEL',
+            'awb_number' => 'DLV-CANCEL',
+            'delhivery_ref_id' => $order->order_number,
         ]);
 
-        app(ShipMojoService::class)->applyWebhook([
-            'order_id' => 'SM-CANCEL',
-            'status' => 'cancelled',
+        app(DelhiveryService::class)->applyWebhook([
+            'Shipment' => [
+                'AWB' => 'DLV-CANCEL',
+                'ReferenceNo' => $order->order_number,
+                'Status' => ['Status' => 'Cancelled', 'StatusType' => 'CN'],
+            ],
         ]);
 
         // shipments.status has no 'cancelled' member, so it must be recorded as
@@ -234,23 +246,28 @@ class PhaseDBusinessLogicTest extends TestCase
 
     public function test_a_delivered_shipment_is_not_downgraded_by_a_tracking_sync(): void
     {
-        $this->enableShipMojo();
+        $this->enableDelhivery();
 
         $order = $this->deliveredOrder();
         Shipment::create([
             'order_id' => $order->id,
             'status' => 'delivered',
-            'shipmojo_order_id' => 'SM-SYNC',
+            'delhivery_ref_id' => $order->order_number,
             'awb_number' => 'AWB-SYNC',
             'delivered_at' => now(),
         ]);
 
-        Http::fake(['shipping-api.com/*' => Http::response([
-            'result' => '1',
-            'data' => ['current_status' => 'rto delivered', 'scan_detail' => []],
+        Http::fake(['track.delhivery.com/api/v1/packages/json/*' => Http::response([
+            'ShipmentData' => [[
+                'Shipment' => [
+                    'AWB' => 'AWB-SYNC',
+                    'Status' => ['Status' => 'Delivered', 'StatusType' => 'RT'],
+                    'Scans' => [],
+                ],
+            ]],
         ], 200)]);
 
-        app(ShipMojoService::class)->syncTracking($order->fresh());
+        app(DelhiveryService::class)->syncTracking($order->fresh());
 
         $this->assertSame('delivered', Shipment::where('order_id', $order->id)->first()->status);
         $this->assertSame('delivered', $order->fresh()->order_status);
@@ -539,12 +556,13 @@ class PhaseDBusinessLogicTest extends TestCase
         return $refund;
     }
 
-    protected function enableShipMojo(): void
+    protected function enableDelhivery(): void
     {
-        Setting::updateOrCreate(['key' => 'shipmojo_enabled'], ['value' => '1']);
-        Setting::updateOrCreate(['key' => 'shipmojo_public_key'], ['value' => 'pub_key']);
-        Setting::updateOrCreate(['key' => 'shipmojo_private_key'], [
-            'value' => Crypt::encryptString('priv_key'),
+        Setting::updateOrCreate(['key' => 'delhivery_enabled'], ['value' => '1']);
+        Setting::updateOrCreate(['key' => 'delhivery_environment'], ['value' => 'production']);
+        Setting::updateOrCreate(['key' => 'delhivery_api_token'], [
+            'value' => Crypt::encryptString('dlv_test_token'),
         ]);
+        Setting::updateOrCreate(['key' => 'delhivery_pickup_location'], ['value' => 'VANRITI_WAREHOUSE']);
     }
 }
