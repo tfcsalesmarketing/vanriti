@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ShipmentController;
 use App\Http\Controllers\Admin\DelhiveryController;
 use App\Http\Controllers\Admin\ShippingLabelCropperController;
+use App\Http\Controllers\Admin\StorefrontControlController;
 use App\Http\Controllers\Admin\WhatsAppBotController;
 use App\Http\Controllers\Admin\WhatsAppCampaignController;
 use App\Http\Controllers\Admin\WhatsAppInboxController;
@@ -201,6 +202,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
 
         // Content CMS
+        Route::get('storefront-control', [StorefrontControlController::class, 'index'])
+            ->name('storefront-control.index')
+            ->middleware('permission:view-banners,manage-banners,manage-settings');
+        Route::post('storefront-control', [StorefrontControlController::class, 'update'])
+            ->name('storefront-control.update')
+            ->middleware('permission:manage-banners,manage-settings');
+
         Route::get('banners', [BannerController::class, 'index'])->name('banners.index')->middleware('permission:view-banners,manage-banners');
         Route::middleware('permission:manage-banners')->group(function () {
             Route::get('banners/create', [BannerController::class, 'create'])->name('banners.create');
@@ -300,6 +308,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('delhivery/ping', [DelhiveryController::class, 'ping'])->name('delhivery.ping');
             Route::get('delhivery/serviceability', [DelhiveryController::class, 'serviceability'])->name('delhivery.serviceability');
             Route::post('delhivery/rates', [DelhiveryController::class, 'rates'])->name('delhivery.rates');
+
+            Route::get('fast-checkout/ping', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'ping'])->name('fast-checkout.ping');
+            Route::post('fast-checkout/sync-catalog', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'syncCatalog'])->name('fast-checkout.sync-catalog');
         });
 
         // WhatsApp CRM & Live Chat Inbox

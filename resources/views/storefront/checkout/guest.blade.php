@@ -12,11 +12,20 @@
                         <i class="ri-whatsapp-line"></i>
                     </div>
                     <h3 class="fw-bold mb-2">⚡ 1-Tap Fast Checkout</h3>
-                    <p class="text-muted mb-4">Verify your WhatsApp mobile number to complete your purchase in 30 seconds. No password required.</p>
+                    <p class="text-muted mb-4">Complete your order securely in seconds via UPI, Cards, Wallets, or Cash on Delivery.</p>
                     <div class="d-grid gap-2">
-                        <button type="button" class="btn btn-vr py-3 fs-6 fw-semibold" id="vrTriggerFastCheckout">
-                            <i class="ri-whatsapp-line me-2 fs-5 align-middle"></i> Continue with WhatsApp
-                        </button>
+                        @if (app(\App\Services\ShiprocketCheckoutService::class)->isEnabled())
+                            <button type="button" class="btn btn-vr py-3 fs-6 fw-semibold" id="vrLaunchShiprocketGuestBtn">
+                                <i class="bi bi-lightning-charge-fill me-2 fs-5 align-middle"></i> Instant Fast Checkout (UPI / COD)
+                            </button>
+                            <button type="button" class="btn btn-vr-outline py-2.5 fs-6 fw-semibold" id="vrTriggerFastCheckout">
+                                <i class="ri-whatsapp-line me-2 fs-5 align-middle"></i> Or Continue with WhatsApp
+                            </button>
+                        @else
+                            <button type="button" class="btn btn-vr py-3 fs-6 fw-semibold" id="vrTriggerFastCheckout">
+                                <i class="ri-whatsapp-line me-2 fs-5 align-middle"></i> Continue with WhatsApp
+                            </button>
+                        @endif
                     </div>
                     <div class="mt-3 text-center small text-muted">
                         <span>Prefer password? <a href="{{ route('login') }}" class="vr-link-underline text-dark fw-semibold">Sign in here</a></span>
@@ -47,11 +56,20 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    var srBtn = document.getElementById('vrLaunchShiprocketGuestBtn');
+    if (srBtn && window.vrFastCheckoutEnabled && typeof window.vrLaunchFastCheckout === 'function') {
+        srBtn.addEventListener('click', function (e) {
+            window.vrLaunchFastCheckout(e, { mode: 'cart', fallbackUrl: '{{ route('cart.index') }}' }, srBtn);
+        });
+    }
+
     var btn = document.getElementById('vrTriggerFastCheckout');
     if (btn) btn.addEventListener('click', launchFastCheckout);
 
     // Auto-launch on page load for seamless experience
-    setTimeout(launchFastCheckout, 350);
+    if (!window.vrFastCheckoutEnabled) {
+        setTimeout(launchFastCheckout, 350);
+    }
 });
 </script>
 @endpush

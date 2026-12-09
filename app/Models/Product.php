@@ -59,6 +59,12 @@ class Product extends Model
             );
             $product->slugRedirectFrom = null;
         });
+
+        static::saved(function (Product $product): void {
+            if ((bool) setting('fast_checkout_enabled', false) && (bool) setting('fast_checkout_catalog_sync_enabled', true)) {
+                \App\Jobs\PushFastCheckoutCatalogItem::dispatch('product', $product->id)->afterCommit();
+            }
+        });
     }
 
     protected $fillable = [

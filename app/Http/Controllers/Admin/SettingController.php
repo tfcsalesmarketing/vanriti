@@ -13,7 +13,7 @@ class SettingController extends Controller
 {
     public function index()
     {
-        $settings = Setting::orderBy('group')->orderBy('key')->get();
+        $settings = Setting::where('group', '!=', 'storefront')->orderBy('group')->orderBy('key')->get();
         $settingsGrouped = $settings->groupBy('group');
         $groups = $settingsGrouped->keys();
 
@@ -25,7 +25,7 @@ class SettingController extends Controller
         $errors = [];
         $changed = [];
 
-        foreach (Setting::all() as $setting) {
+        foreach (Setting::where('group', '!=', 'storefront')->get() as $setting) {
             if ($setting->type === 'boolean') {
                 $value = $request->boolean($setting->key) ? '1' : '0';
             } else {

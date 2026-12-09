@@ -1,0 +1,529 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\PushOrderToDelhivery;
+use App\Models\Admin;
+use App\Models\Cart;
+use App\Models\Category;
+use App\Models\Coupon;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\ShiprocketCheckoutService;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Database\Seeders\SettingsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class FastCheckoutTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected string $apiKey = 'sr_test_key_123';
+
+    protected string $apiSecret = 'sr_test_secret_456';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(SettingsSeeder::class);
+        $this->seed(RolesAndPermissionsSeeder::class);
+        Notification::fake();
+    }
+
+    protected function enableFastCheckout(string $env = 'staging', bool $syncToDelhivery = true): void
+    {
+        Setting::where('key', 'fast_checkout_enabled')->update(['value' => '1']);
+        Setting::where('key', 'fast_checkout_environment')->update(['value' => $env]);
+        Setting::where('key', 'fast_checkout_api_key')->update(['value' => $this->apiKey]);
+        Setting::where('key', 'fast_checkout_api_secret')->update(['value' => Crypt::encryptString($this->apiSecret)]);
+        Setting::where('key', 'fast_checkout_sync_to_delhivery')->update(['value' => $syncToDelhivery ? '1' : '0']);
+    }
+
+    public function test_product_card_renders_buy_now_button_with_add_to_cart_button(): void
+    {
+        $mainCategory = Category::factory()->active()->create(['name' => 'Hair Care']);
+        $subCategory = Category::factory()->active()->create(['name' => 'Hair Oils', 'parent_id' => $mainCategory->id]);
+        $product = Product::factory()->active()->create([
+            'name' => 'Amla Hair Elixir for Deep Root Nourishment',
+            'stock' => 25,
+        ]);
+        $product->categories()->attach($subCategory->id, ['is_primary' => true]);
+
+        $response = $this->get(route('shop.index'));
+        $response->assertOk();
+        $response->assertSee('Amla Hair Elixir for Deep Root Nourishment');
+        $response->assertSee('Hair Care | Hair Oils');
+        $response->assertSee('vr-card-top-actions', false);
+        $response->assertSee('vr-wish-btn', false);
+        $response->assertSee('vr-card-cart-btn js-add-cart', false);
+        $response->assertSee('Buy Now');
+        $response->assertSee('js-card-buy-now', false);
+        $response->assertSee('data-product-id="'.$product->id.'"', false);
+    }
+
+    public function test_storefront_layout_loads_shiprocket_ui_assets_only_when_enabled(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('checkout-ui.shiprocket.com/assets/js/channels/shopify.js', false);
+
+        $this->enableFastCheckout('production');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('https://checkout-ui.shiprocket.com/assets/styles/shopify.css', false)
+            ->assertSee('https://checkout-ui.shiprocket.com/assets/js/channels/shopify.js', false);
+    }
+
+    public function test_create_session_signs_payload_with_base64_hmac_and_includes_catalog_data_and_coupon(): void
+    {
+        $this->enableFastCheckout('staging');
+
+        $user = User::factory()->create();
+        $product = Product::factory()->active()->create([
+            'name' => 'Neem Face Wash',
+            'selling_price' => 450.00,
+            'stock' => 20,
+        ]);
+
+        Coupon::create([
+            'code' => 'HERBAL50',
+            'description' => 'Flat 50 off',
+            'discount_type' => 'fixed',
+            'discount_value' => 50,
+            'min_order_amount' => 100,
+            'usage_limit' => 100,
+            'used_count' => 0,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($user, 'web')->post(route('cart.add', $product), ['quantity' => 2]);
+
+        Http::fake([
+            'https://fastrr-api-dev.pickrr.com/api/v1/access-token/checkout' => Http::response([
+                'ok' => true,
+                'result' => [
+                    'token' => 'tok_sr_cart_123',
+                    'expires_at' => '2026-12-08T18:00:00Z',
+                    'data' => [
+                        'order_id' => '686233cd1ff136306c2bf499',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $res = $this->actingAs($user, 'web')
+            ->withSession(['cart_coupon' => ['code' => 'HERBAL50']])
+            ->postJson(route('fast-checkout.session'), ['mode' => 'cart']);
+
+        $this->assertSame(200, $res->status(), (string) $res->getContent());
+        $res->assertOk()
+            ->assertJson([
+                'success' => true,
+                'enabled' => true,
+                'token' => 'tok_sr_cart_123',
+                'order_id' => '686233cd1ff136306c2bf499',
+            ]);
+
+        Http::assertSent(function ($request) use ($product) {
+            $body = $request->body();
+            $expectedHmac = base64_encode(hash_hmac('sha256', $body, $this->apiSecret, true));
+            $decoded = json_decode($body, true);
+
+            $expectedVariantId = (string) (ShiprocketCheckoutService::SIMPLE_PRODUCT_VARIANT_OFFSET + $product->id);
+
+            return $request->url() === 'https://fastrr-api-dev.pickrr.com/api/v1/access-token/checkout'
+                && $request->header('X-Api-Key')[0] === $this->apiKey
+                && $request->header('X-Api-HMAC-SHA256')[0] === $expectedHmac
+                && ($decoded['cart_data']['items'][0]['variant_id'] ?? null) === $expectedVariantId
+                && (int) ($decoded['cart_data']['items'][0]['quantity'] ?? 0) === 2
+                && (float) ($decoded['cart_data']['items'][0]['catalog_data']['price'] ?? 0) === 450.0
+                && ($decoded['cart_data']['cart_discount']['coupon_code'] ?? null) === 'HERBAL50'
+                && (float) ($decoded['cart_data']['cart_discount']['amount'] ?? 0) === 50.0;
+        });
+    }
+
+    public function test_buy_now_session_and_fallback_work_for_variant_and_simple_products(): void
+    {
+        $this->enableFastCheckout('production');
+
+        $product = Product::factory()->active()->create(['selling_price' => 300, 'stock' => 10]);
+        $variant = ProductVariant::create([
+            'product_id' => $product->id,
+            'name' => '200ml',
+            'sku' => 'VR-TEST-200',
+            'mrp' => 399,
+            'selling_price' => 299,
+            'stock' => 8,
+            'status' => 'active',
+            'is_default' => true,
+        ]);
+
+        Http::fake([
+            'https://checkout-api.shiprocket.com/api/v1/access-token/checkout' => Http::response([
+                'ok' => true,
+                'result' => [
+                    'token' => 'tok_buy_now_var',
+                    'expires_at' => '2026-12-08T18:00:00Z',
+                    'data' => ['order_id' => '686233cd1ff136306c2bf777'],
+                ],
+            ], 200),
+        ]);
+
+        $this->postJson(route('fast-checkout.session'), [
+            'mode' => 'buy_now',
+            'product_id' => $product->id,
+            'variant_id' => $variant->id,
+            'quantity' => 1,
+        ])->assertOk()->assertJson(['success' => true, 'token' => 'tok_buy_now_var']);
+
+        // Fallback URL adds the product/variant to cart cleanly and redirects to checkout
+        $this->get(route('fast-checkout.fallback', [
+            'product_id' => $product->id,
+            'variant_id' => $variant->id,
+            'quantity' => 2,
+        ]))->assertRedirect(route('checkout.index'));
+
+        $this->assertDatabaseHas('cart_items', [
+            'product_id' => $product->id,
+            'product_variant_id' => $variant->id,
+            'quantity' => 2,
+        ]);
+    }
+
+    public function test_webhook_creates_order_deducts_stock_clears_cart_and_dispatches_delhivery_idempotently(): void
+    {
+        Bus::fake([PushOrderToDelhivery::class]);
+        $this->enableFastCheckout('production', true);
+        Setting::where('key', 'delhivery_enabled')->update(['value' => '1']);
+        Setting::where('key', 'delhivery_api_token')->update(['value' => Crypt::encryptString('dlv_tok_test')]);
+
+        $user = User::factory()->create(['phone' => '9876543210']);
+        $product = Product::factory()->active()->create([
+            'name' => 'Kumkumadi Night Serum',
+            'selling_price' => 599.00,
+            'mrp' => 799.00,
+            'gst_rate' => 12,
+            'stock' => 15,
+        ]);
+
+        $this->actingAs($user, 'web')->post(route('cart.add', $product), ['quantity' => 2]);
+        $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
+
+        $srOrderId = '686233cd1ff136306c2bf410';
+        $payload = [
+            'order_id' => $srOrderId,
+            'cart_data' => [
+                'items' => [
+                    [
+                        'variant_id' => (string) (ShiprocketCheckoutService::SIMPLE_PRODUCT_VARIANT_OFFSET + $product->id),
+                        'quantity' => 2,
+                    ],
+                ],
+            ],
+            'status' => 'SUCCESS',
+            'source' => 'm-web',
+            'phone' => '9876543210',
+            'email' => $user->email,
+            'shipping_plan' => 'Express',
+            'shipping_address' => [
+                'first_name' => 'Priya',
+                'last_name' => 'Sharma',
+                'phone' => '9876543210',
+                'line1' => '42 MG Road',
+                'line2' => 'Indiranagar',
+                'city' => 'Bengaluru',
+                'pincode' => '560038',
+                'state' => 'Karnataka',
+                'country' => 'India',
+                'email' => $user->email,
+            ],
+            'shipping_charges' => 0,
+            'rto_prediction' => 'low',
+            'edd' => '2026-12-12',
+            'payment_type' => 'PREPAID',
+            'payment_status' => 'Success',
+            'payments' => [
+                [
+                    'txn_id' => 'pay_sr_998877',
+                    'payment_status' => 'Success',
+                    'gateway' => 'Razorpay',
+                    'payment_method' => 'UPI',
+                    'amount' => 1148.00,
+                ],
+            ],
+            'coupon_codes' => ['SAVE50'],
+            'coupon_discount' => 50.00,
+            'prepaid_discount' => 0,
+            'total_discount' => 50.00,
+            'cod_charges' => 0,
+            'subtotal_price' => 1198.00,
+            'total_amount_payable' => 1148.00,
+            'fastrr_order_id' => '113535525',
+            'cart_id' => '686233ce4b87c76957f1108d',
+            'custom_attributes' => [
+                'vanriti_cart_id' => (string) $cart->id,
+            ],
+        ];
+
+        $raw = json_encode($payload);
+        $validHmac = base64_encode(hash_hmac('sha256', $raw, $this->apiSecret, true));
+
+        // 1. Tampered signature rejected
+        $this->call('POST', route('fast-checkout.webhook'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_API_HMAC_SHA256' => 'invalid-hmac-sig',
+        ], $raw)->assertStatus(401);
+
+        // 2. Valid signed webhook creates order cleanly
+        $this->call('POST', route('fast-checkout.webhook'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_API_HMAC_SHA256' => $validHmac,
+        ], $raw)
+            ->assertOk()
+            ->assertJson(['ok' => true, 'status' => 'created']);
+
+        $order = Order::where('fast_checkout_order_id', $srOrderId)->firstOrFail();
+        $this->assertSame('shiprocket_fast_checkout', $order->checkout_source);
+        $this->assertSame('shiprocket', $order->fast_checkout_provider);
+        $this->assertSame('paid', $order->payment_status);
+        $this->assertSame('confirmed', $order->order_status);
+        $this->assertSame('prepaid', $order->payment_method);
+        $this->assertEquals(1148.00, (float) $order->grand_total);
+        $this->assertEquals(0.0, (float) $order->amount_due);
+        $this->assertEquals(1148.00, (float) $order->amount_paid);
+        $this->assertSame(1, $order->items()->count());
+        $this->assertSame(13, (int) $product->fresh()->stock);
+        $this->assertSame(0, $cart->fresh()->items()->count());
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->id,
+            'payment_reference' => 'pay_sr_998877',
+            'status' => 'paid',
+        ]);
+
+        Bus::assertDispatched(PushOrderToDelhivery::class, fn ($job) => $job->order->id === $order->id);
+
+        // 3. Replaying duplicate webhook is strictly idempotent
+        $this->call('POST', route('fast-checkout.webhook'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_API_HMAC_SHA256' => $validHmac,
+        ], $raw)
+            ->assertOk()
+            ->assertJson(['ok' => true, 'status' => 'duplicate', 'order_number' => $order->order_number]);
+
+        $this->assertSame(1, Order::where('fast_checkout_order_id', $srOrderId)->count());
+        $this->assertSame(13, (int) $product->fresh()->stock);
+    }
+
+    public function test_unsigned_webhook_verifies_via_shiprocket_order_details_api(): void
+    {
+        $this->enableFastCheckout('production', false);
+
+        $product = Product::factory()->active()->create([
+            'name' => 'Triphala Churna',
+            'selling_price' => 250.00,
+            'stock' => 20,
+        ]);
+
+        $srOrderId = '686233cd1ff136306c2bf555';
+
+        Http::fake([
+            'https://checkout-api.shiprocket.com/api/v1/custom-platform-order/details' => Http::response([
+                'ok' => true,
+                'result' => [
+                    'order_id' => $srOrderId,
+                    'status' => 'SUCCESS',
+                    'phone' => '9811122233',
+                    'email' => 'buyer@example.com',
+                    'shipping_address' => [
+                        'first_name' => 'Rohan',
+                        'last_name' => 'Verma',
+                        'phone' => '9811122233',
+                        'line1' => '15 Sector 14',
+                        'city' => 'Gurugram',
+                        'state' => 'Haryana',
+                        'pincode' => '122001',
+                        'country' => 'India',
+                    ],
+                    'cart_data' => [
+                        'items' => [
+                            [
+                                'variant_id' => (string) (ShiprocketCheckoutService::SIMPLE_PRODUCT_VARIANT_OFFSET + $product->id),
+                                'quantity' => 1,
+                            ],
+                        ],
+                    ],
+                    'payment_type' => 'CASH_ON_DELIVERY',
+                    'payment_status' => 'Pending',
+                    'shipping_charges' => 49,
+                    'subtotal_price' => 250,
+                    'total_amount_payable' => 299,
+                ],
+            ], 200),
+        ]);
+
+        $this->postJson(route('fast-checkout.webhook'), [
+            'order_id' => $srOrderId,
+            'status' => 'SUCCESS',
+        ])->assertOk()->assertJson(['ok' => true, 'status' => 'created']);
+
+        $order = Order::where('fast_checkout_order_id', $srOrderId)->firstOrFail();
+        $this->assertSame('cod', $order->payment_method);
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertEquals(299.00, (float) $order->grand_total);
+    }
+
+    public function test_complete_redirect_reconciles_order_and_allows_guest_receipt_view(): void
+    {
+        $this->enableFastCheckout('staging', false);
+        $product = Product::factory()->active()->create(['selling_price' => 400, 'stock' => 10]);
+
+        $srOrderId = '686233cd1ff136306c2bf888';
+
+        Http::fake([
+            'https://fastrr-api-dev.pickrr.com/api/v1/access-token/checkout' => Http::response([
+                'ok' => true,
+                'result' => [
+                    'token' => 'tok_guest_1',
+                    'expires_at' => '2026-12-08T18:00:00Z',
+                    'data' => ['order_id' => $srOrderId],
+                ],
+            ], 200),
+            'https://fastrr-api-dev.pickrr.com/api/v1/custom-platform-order/details' => Http::response([
+                'ok' => true,
+                'result' => [
+                    'order_id' => $srOrderId,
+                    'status' => 'SUCCESS',
+                    'phone' => '9988776655',
+                    'email' => 'guest@example.com',
+                    'shipping_address' => [
+                        'first_name' => 'Ananya',
+                        'last_name' => 'Roy',
+                        'phone' => '9988776655',
+                        'line1' => '88 Park Street',
+                        'city' => 'Kolkata',
+                        'state' => 'West Bengal',
+                        'pincode' => '700016',
+                        'country' => 'India',
+                    ],
+                    'cart_data' => [
+                        'items' => [
+                            [
+                                'variant_id' => (string) (ShiprocketCheckoutService::SIMPLE_PRODUCT_VARIANT_OFFSET + $product->id),
+                                'quantity' => 1,
+                            ],
+                        ],
+                    ],
+                    'payment_type' => 'PREPAID',
+                    'payment_status' => 'Success',
+                    'shipping_charges' => 0,
+                    'subtotal_price' => 400,
+                    'total_amount_payable' => 400,
+                ],
+            ], 200),
+        ]);
+
+        // Initiate Buy Now in this session so pending order ID is tracked
+        $sessionRes = $this->postJson(route('fast-checkout.session'), [
+            'mode' => 'buy_now',
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ]);
+        $this->assertSame(200, $sessionRes->status(), (string) $sessionRes->getContent());
+        $sessionRes->assertOk();
+
+        $redirectRes = $this->get(route('fast-checkout.complete', [
+            'oid' => $srOrderId,
+            'ost' => 'SUCCESS',
+        ]));
+
+        $order = Order::where('fast_checkout_order_id', $srOrderId)->firstOrFail();
+        $redirectRes->assertRedirect(route('fast-checkout.receipt', $order));
+
+        $this->get(route('fast-checkout.receipt', $order))
+            ->assertOk()
+            ->assertSee($order->order_number);
+    }
+
+    public function test_catalog_pull_endpoints_return_postman_spec_structure(): void
+    {
+        $this->enableFastCheckout('production');
+
+        $category = Category::factory()->active()->create(['name' => 'Skin Care']);
+        $product = Product::factory()->active()->create([
+            'name' => 'Saffron Glow Cream',
+            'selling_price' => 699,
+            'mrp' => 899,
+            'stock' => 30,
+        ]);
+        $product->categories()->attach($category->id, ['is_primary' => true]);
+
+        $this->getJson(route('fast-checkout.catalog.products', ['page' => 1, 'limit' => 50]))
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.products.0.id', $product->id)
+            ->assertJsonPath('data.products.0.title', 'Saffron Glow Cream')
+            ->assertJsonPath('data.products.0.variants.0.id', ShiprocketCheckoutService::SIMPLE_PRODUCT_VARIANT_OFFSET + $product->id)
+            ->assertJsonPath('data.products.0.variants.0.price', '699.00');
+
+        $this->getJson(route('fast-checkout.catalog.collections', ['page' => 1, 'limit' => 50]))
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.collections.0.id', $category->id)
+            ->assertJsonPath('data.collections.0.title', 'Skin Care');
+
+        $this->getJson(route('fast-checkout.catalog.collection-products', ['collection_id' => $category->id]))
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.products.0.id', $product->id);
+    }
+
+    public function test_admin_fast_checkout_ping_and_sync_catalog_work(): void
+    {
+        $this->enableFastCheckout('staging');
+
+        $admin = Admin::factory()->create();
+        $superRole = \App\Models\Role::where('slug', 'super-admin')->firstOrFail();
+        $admin->roles()->attach($superRole);
+
+        Category::factory()->active()->create(['name' => 'Hair Care']);
+        Product::factory()->active()->create(['name' => 'Bhringraj Oil', 'stock' => 12]);
+
+        Http::fake([
+            'https://fastrr-api-dev.pickrr.com/api/v1/custom-platform-order/details/list' => Http::response([
+                'ok' => true,
+                'result' => ['total' => 0, 'data' => []],
+            ], 200),
+            'https://fastrr-api-dev.pickrr.com/wh/v1/custom/collection' => Http::response([
+                'ok' => true,
+                'result' => true,
+            ], 200),
+            'https://fastrr-api-dev.pickrr.com/wh/v1/custom/product' => Http::response([
+                'ok' => true,
+                'result' => true,
+            ], 200),
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->getJson(route('admin.fast-checkout.ping'))
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->actingAs($admin, 'admin')
+            ->postJson(route('admin.fast-checkout.sync-catalog'))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('summary.collections', 1)
+            ->assertJsonPath('summary.products', 1)
+            ->assertJsonPath('summary.failed', 0);
+    }
+}

@@ -572,4 +572,92 @@ if (! function_exists('seo_social_urls')) {
     }
 }
 
+if (! function_exists('header_announcement_raw_items')) {
+    /**
+     * All configured announcement marquee items (including inactive), normalized for Admin editing.
+     *
+     * @return list<array{badge: string, text: string, url: string, active: bool}>
+     */
+    function header_announcement_raw_items(): array
+    {
+        $raw = setting('announce_bar_items');
+        $decoded = is_string($raw) && trim($raw) !== '' ? json_decode($raw, true) : null;
+
+        if (! is_array($decoded)) {
+            return [
+                [
+                    'badge' => '',
+                    'text' => 'Free shipping above {free_shipping_threshold}',
+                    'url' => '',
+                    'active' => true,
+                ],
+                [
+                    'badge' => 'WELCOME10',
+                    'text' => 'for 10% off your first order',
+                    'url' => '',
+                    'active' => true,
+                ],
+            ];
+        }
+
+        $items = [];
+        foreach ($decoded as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $badge = trim((string) ($item['badge'] ?? ''));
+            $text = trim((string) ($item['text'] ?? ''));
+            $url = trim((string) ($item['url'] ?? ''));
+            $active = array_key_exists('active', $item) ? (bool) $item['active'] : true;
+
+            if ($badge === '' && $text === '') {
+                continue;
+            }
+
+            if ($url !== '' && ! preg_match('#^(https?://|/)#i', $url)) {
+                $url = '';
+            }
+
+            $items[] = [
+                'badge' => $badge,
+                'text' => $text,
+                'url' => $url,
+                'active' => $active,
+            ];
+        }
+
+        return $items;
+    }
+}
+
+if (! function_exists('header_announcement_tags')) {
+    /**
+     * Active announcement marquee tags ready for storefront header rendering.
+     *
+     * @return list<array{badge: string, text: string, url: string}>
+     */
+    function header_announcement_tags(): array
+    {
+        $threshold = (string) setting('free_shipping_threshold', 499);
+        $tags = [];
+
+        foreach (header_announcement_raw_items() as $item) {
+            if (! $item['active']) {
+                continue;
+            }
+
+            $badge = str_replace('{free_shipping_threshold}', $threshold, $item['badge']);
+            $text = str_replace('{free_shipping_threshold}', $threshold, $item['text']);
+
+            $tags[] = [
+                'badge' => $badge,
+                'text' => $text,
+                'url' => $item['url'],
+            ];
+        }
+
+        return $tags;
+    }
+}
+
 

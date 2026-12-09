@@ -418,7 +418,11 @@
                                     <form method="POST" action="{{ route('cart.add', $taggedProduct) }}" class="m-0">
                                         @csrf
                                         <input type="hidden" name="quantity" value="1">
-                                        <button type="submit" class="btn vr-reel-card-buy-btn">
+                                        <button type="submit"
+                                                class="btn vr-reel-card-buy-btn js-card-buy-now"
+                                                data-product-id="{{ $taggedProduct->id }}"
+                                                data-quantity="1"
+                                                data-fallback-url="{{ route('fast-checkout.fallback', ['product_id' => $taggedProduct->id, 'quantity' => 1]) }}">
                                             Buy Now
                                         </button>
                                     </form>
@@ -689,7 +693,8 @@
         function updateArrows() {
             var items = slider.querySelectorAll('.vr-slider-item, .vr-reel-card, .vr-review-card');
             var maxScroll = slider.scrollWidth - slider.clientWidth;
-            var canScroll = maxScroll > 8 || items.length > 5;
+            var desktopSlots = slider.classList.contains('vr-product-slider') ? 4 : 5;
+            var canScroll = maxScroll > 8 || items.length > desktopSlots;
 
             if (!canScroll) {
                 prevBtn.style.opacity = '0';

@@ -1212,6 +1212,12 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
           });
     }
 
+    document.querySelectorAll('.js-pdp-buy').forEach(function (buyBtn) {
+        buyBtn.addEventListener('click', function () {
+            form.setAttribute('data-intent', 'buy');
+        });
+    });
+
     form.addEventListener('submit', function (e) {
         var submitter = e.submitter || null;
         var intent = form.getAttribute('data-intent');
@@ -1221,6 +1227,20 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
             || (!!submitter && (submitter.classList.contains('js-pdp-buy') || submitter.classList.contains('js-bar-buy')));
 
         if (isBuy) {
+            if (window.vrFastCheckoutEnabled && typeof window.vrLaunchFastCheckout === 'function') {
+                e.preventDefault();
+                e.stopPropagation();
+                var checkedVar = form.querySelector('input[name="variant_id"]:checked');
+                var buyBtnMain = submitter || form.querySelector('.js-pdp-buy');
+                window.vrLaunchFastCheckout(e, {
+                    mode: 'buy_now',
+                    productId: {{ (int) $product->id }},
+                    variantId: checkedVar ? parseInt(checkedVar.value, 10) : null,
+                    quantity: parseInt((mainQty && mainQty.value) || '1', 10) || 1
+                }, buyBtnMain);
+                return;
+            }
+
             if (isGuest()) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1285,6 +1305,17 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
             if (buyNowInput) buyNowInput.value = isBuy ? '1' : '0';
 
             if (isBuy) {
+                if (window.vrFastCheckoutEnabled && typeof window.vrLaunchFastCheckout === 'function') {
+                    var checkedBarVar = form.querySelector('input[name="variant_id"]:checked');
+                    window.vrLaunchFastCheckout(null, {
+                        mode: 'buy_now',
+                        productId: {{ (int) $product->id }},
+                        variantId: checkedBarVar ? parseInt(checkedBarVar.value, 10) : null,
+                        quantity: parseInt((form.querySelector('input[name="quantity"]')?.value) || '1', 10) || 1
+                    }, btn);
+                    return;
+                }
+
                 if (isGuest()) {
                     ajaxAdd(btn, function () {
                         if (window.vrLoginModal && typeof window.vrLoginModal.open === 'function') {

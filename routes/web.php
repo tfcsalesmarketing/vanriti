@@ -8,6 +8,8 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DadiController;
 use App\Http\Controllers\FaqController;
+use App\Http\Controllers\FastCheckoutController;
+use App\Http\Controllers\FastCheckoutWebhookController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MarketplaceClickController;
 use App\Http\Controllers\MediaController;
@@ -156,6 +158,26 @@ Route::post('/checkout/whatsapp-pay/{token}/verify', [WhatsAppPaymentController:
 // ---------- Delhivery One status webhook (server-to-server, secret verified) ----------
 Route::post('/delhivery/webhook', [DelhiveryWebhookController::class, 'handle'])
     ->name('delhivery.webhook')
+    ->middleware('throttle:120,1');
+
+// ---------- Shiprocket Fast Checkout (session token, neutral webhook & catalog pull) ----------
+Route::post('/fast-checkout/session', [FastCheckoutController::class, 'createSession'])
+    ->name('fast-checkout.session')
+    ->middleware('throttle:60,1');
+Route::get('/fast-checkout/fallback', [FastCheckoutController::class, 'fallback'])
+    ->name('fast-checkout.fallback');
+Route::get('/fast-checkout/complete', [FastCheckoutController::class, 'completeRedirect'])
+    ->name('fast-checkout.complete');
+Route::get('/fast-checkout/receipt/{order}', [FastCheckoutController::class, 'receipt'])
+    ->name('fast-checkout.receipt');
+Route::get('/fast-checkout/catalog/products', [FastCheckoutController::class, 'catalogProducts'])
+    ->name('fast-checkout.catalog.products');
+Route::get('/fast-checkout/catalog/collections', [FastCheckoutController::class, 'catalogCollections'])
+    ->name('fast-checkout.catalog.collections');
+Route::get('/fast-checkout/catalog/collection-products', [FastCheckoutController::class, 'catalogCollectionProducts'])
+    ->name('fast-checkout.catalog.collection-products');
+Route::post('/webhooks/fast-checkout', [FastCheckoutWebhookController::class, 'handle'])
+    ->name('fast-checkout.webhook')
     ->middleware('throttle:120,1');
 
 // ---------- Track order ----------

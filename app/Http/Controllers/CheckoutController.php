@@ -690,6 +690,11 @@ class CheckoutController extends Controller
     {
         abort_if($order->user_id !== auth('web')->id(), 403);
 
+        return $this->renderSuccessView($order);
+    }
+
+    public function renderSuccessView(Order $order): View
+    {
         $order->load(['items', 'payments', 'shipments.trackingEvents']);
 
         $shippingInfoPayload = null;

@@ -38,6 +38,11 @@
                         <option value="production" {{ $val === 'production' || blank($val) ? 'selected' : '' }}>Production (track.delhivery.com)</option>
                         <option value="staging" {{ $val === 'staging' ? 'selected' : '' }}>Staging / Sandbox (staging-express.delhivery.com)</option>
                     </select>
+                @elseif ($key === 'fast_checkout_environment')
+                    <select name="{{ $key }}" class="form-select form-select-sm">
+                        <option value="production" {{ $val === 'production' || blank($val) ? 'selected' : '' }}>Production (checkout-api.shiprocket.com)</option>
+                        <option value="staging" {{ $val === 'staging' ? 'selected' : '' }}>Staging / Sandbox (fastrr-api-dev.pickrr.com)</option>
+                    </select>
                 @elseif ($key === 'delhivery_shipping_mode')
                     <select name="{{ $key }}" class="form-select form-select-sm">
                         <option value="Surface" {{ $val === 'Surface' || blank($val) ? 'selected' : '' }}>Surface</option>
@@ -64,7 +69,7 @@
 
     $checkoutGroups = ['orders', 'shipping', 'tax', 'returns'];
     $storeGroups = ['general', 'seo'];
-    $knownGroups = ['general', 'seo', 'orders', 'shipping', 'tax', 'returns', 'payment', 'delhivery', 'whatsapp'];
+    $knownGroups = ['general', 'seo', 'orders', 'shipping', 'tax', 'returns', 'payment', 'fast_checkout', 'delhivery', 'whatsapp'];
     $otherGroups = $settingsGrouped->keys()->diff($knownGroups);
 @endphp
 
@@ -99,6 +104,11 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="tab-payment-btn" data-bs-toggle="pill" data-bs-target="#pane-payment" type="button" role="tab">
                 <i class="bi bi-credit-card"></i><span>Payments &amp; Razorpay</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-fast-checkout-btn" data-bs-toggle="pill" data-bs-target="#pane-fast-checkout" type="button" role="tab">
+                <i class="bi bi-lightning-charge"></i><span>Fast Checkout</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -273,6 +283,87 @@
                                     </div>
                                     <small class="text-muted d-block mt-2" style="font-size:0.72rem; line-height:1.4;">
                                         <strong>Setup Instructions:</strong> In Razorpay Dashboard &rarr; <em>Settings</em> &rarr; <em>Webhooks</em> &rarr; <em>Add New Webhook</em>, paste the URL above, enter any secret you choose, and select Active Events: <code>payment.captured</code> and <code>payment.failed</code>. Then paste that exact secret into the <strong>Razorpay Webhook Secret</strong> field above and click <em>Save All Settings</em>.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </div>
+
+        {{-- Pane 3B: Shiprocket Fast Checkout --}}
+        <div class="tab-pane fade" id="pane-fast-checkout" role="tabpanel">
+            @if (isset($settingsGrouped['fast_checkout']))
+                <div class="card table-card">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2.5">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-lightning-charge text-muted"></i>
+                            <span>Shiprocket Fast Checkout (1-Click Headless Checkout)</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-xs btn-outline-primary btn-sm py-0.5 px-2" onclick="syncFastCheckoutCatalog(this)">
+                                <i class="bi bi-arrow-repeat me-1"></i>Sync Catalog Now
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-success btn-sm py-0.5 px-2" onclick="testFastCheckout(this)">
+                                <i class="bi bi-wifi me-1"></i>Test Connection
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="row g-3">
+                            @foreach ($settingsGrouped['fast_checkout'] as $setting)
+                                <div class="{{ $setting->type === 'boolean' ? 'col-12 col-md-6' : 'col-12 col-md-4' }}">
+                                    @php $renderSettingField($setting); @endphp
+                                </div>
+                            @endforeach
+
+                            <div class="col-12 mt-3">
+                                @php
+                                    $fcWebhookSecret = (string) (secret_setting('fast_checkout_webhook_secret', '') ?: secret_setting('fast_checkout_api_secret', ''));
+                                    $fcWebhookUrl = url('/webhooks/fast-checkout');
+                                    $fcProductsUrl = url('/fast-checkout/catalog/products');
+                                    $fcCollectionsUrl = url('/fast-checkout/catalog/collections');
+                                    $fcCollectionProductsUrl = url('/fast-checkout/catalog/collection-products');
+                                @endphp
+                                <div class="alert alert-light border small mb-0 p-3 rounded-3">
+                                    <div class="fw-semibold mb-1 text-dark"><i class="bi bi-broadcast me-1 text-primary"></i>Shiprocket Fast Checkout Endpoints &amp; Webhook URLs</div>
+                                    <span class="text-muted d-block mb-2" style="font-size:0.75rem;">Configure these neutral URLs in your Shiprocket Checkout seller dashboard (free of restricted keywords like shiprocket/kartrocket/sr/kr):</span>
+
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold mb-1">Order Webhook URL (POST)</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="fc-webhook-url">{{ $fcWebhookUrl }}</code>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('fc-webhook-url').textContent); if(window.vrToast) window.vrToast('Copied Webhook URL!');" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
+                                        </div>
+                                    </div>
+
+                                    <div class="row g-2">
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Catalog Products API (GET)</label>
+                                            <div class="d-flex align-items-center gap-1">
+                                                <code class="bg-white px-2 py-1 rounded border w-100 font-monospace" style="font-size:0.72rem;" id="fc-products-url">{{ $fcProductsUrl }}</code>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('fc-products-url').textContent)" title="Copy"><i class="bi bi-clipboard"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Catalog Collections API (GET)</label>
+                                            <div class="d-flex align-items-center gap-1">
+                                                <code class="bg-white px-2 py-1 rounded border w-100 font-monospace" style="font-size:0.72rem;" id="fc-collections-url">{{ $fcCollectionsUrl }}</code>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('fc-collections-url').textContent)" title="Copy"><i class="bi bi-clipboard"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Collection Products API (GET)</label>
+                                            <div class="d-flex align-items-center gap-1">
+                                                <code class="bg-white px-2 py-1 rounded border w-100 font-monospace" style="font-size:0.72rem;" id="fc-coll-prod-url">{{ $fcCollectionProductsUrl }}</code>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('fc-coll-prod-url').textContent)" title="Copy"><i class="bi bi-clipboard"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <small class="text-muted d-block mt-2" style="font-size:0.72rem; line-height:1.35;">
+                                        When enabled, every product card displays a <strong>Buy Now</strong> fast checkout button alongside <strong>Add to Cart</strong>, and completed orders automatically sync inventory, invoices, customer notifications, and <strong>Delhivery One</strong> dispatch.
                                     </small>
                                 </div>
                             </div>
@@ -553,6 +644,85 @@ function testDelhivery(btn) {
             btn.innerHTML = orig;
             btn.disabled = false;
         }, 3500);
+    });
+}
+
+function testFastCheckout(btn) {
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Testing…';
+
+    const keyInput = document.querySelector('input[name="fast_checkout_api_key"]');
+    const secretInput = document.querySelector('input[name="fast_checkout_api_secret"]');
+    const envSelect = document.querySelector('select[name="fast_checkout_environment"]');
+
+    let url = '{{ route('admin.fast-checkout.ping') }}';
+    const params = new URLSearchParams();
+    if (keyInput && keyInput.value.trim()) params.append('api_key', keyInput.value.trim());
+    if (secretInput && secretInput.value.trim()) params.append('api_secret', secretInput.value.trim());
+    if (envSelect && envSelect.value) params.append('environment', envSelect.value);
+    if (params.toString()) url += '?' + params.toString();
+
+    fetch(url, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            btn.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Connected!';
+            btn.classList.replace('btn-outline-success', 'btn-success');
+            if (typeof showToast === 'function') showToast(data.message, 'success');
+        } else {
+            const msg = data.message || 'Connection failed';
+            btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Failed';
+            btn.classList.replace('btn-outline-success', 'btn-outline-danger');
+            if (typeof vrAlert === 'function') vrAlert(msg, { title: 'Fast Checkout Connection Failed', type: 'danger' });
+            else alert('Fast Checkout Connection Failed:\n\n' + msg);
+        }
+        setTimeout(() => {
+            btn.innerHTML = orig;
+            btn.disabled = false;
+            btn.className = btn.className.replace('btn-outline-danger','btn-outline-success').replace('btn-success','btn-outline-success');
+        }, 3500);
+    })
+    .catch(err => {
+        btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Network Error';
+        if (typeof showToast === 'function') showToast('Network error: ' + err.message, 'error');
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
+    });
+}
+
+function syncFastCheckoutCatalog(btn) {
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Syncing…';
+
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+    fetch('{{ route('admin.fast-checkout.sync-catalog') }}', {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            btn.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Synced!';
+            if (typeof showToast === 'function') showToast(data.message, 'success');
+        } else {
+            btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Sync Failed';
+            if (typeof vrAlert === 'function') vrAlert(data.message || 'Catalog sync failed', { title: 'Catalog Sync Failed', type: 'danger' });
+            else alert(data.message || 'Catalog sync failed');
+        }
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
+    })
+    .catch(err => {
+        btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Error';
+        if (typeof showToast === 'function') showToast('Sync error: ' + err.message, 'error');
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
     });
 }
 </script>

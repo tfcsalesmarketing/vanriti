@@ -268,6 +268,16 @@
         var checkoutBtn = el.closest('#vrDrawerProceedCheckoutBtn, .js-cart-drawer-checkout');
         if (!checkoutBtn) return;
 
+        if (window.vrFastCheckoutEnabled && typeof window.vrLaunchFastCheckout === 'function') {
+            e.preventDefault();
+            e.stopPropagation();
+            window.vrLaunchFastCheckout(e, {
+                mode: 'cart',
+                fallbackUrl: checkoutBtn.href
+            }, checkoutBtn);
+            return;
+        }
+
         var guestMeta = document.querySelector('meta[name="vr-is-guest"]');
         var isGuest = guestMeta && guestMeta.getAttribute('content') === '1';
 

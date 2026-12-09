@@ -76,6 +76,23 @@ class SettingsSeeder extends Seeder
             ['delhivery', 'delhivery_default_length', '20', 'Default Box Length (cm)', 'number'],
             ['delhivery', 'delhivery_default_width', '15', 'Default Box Width (cm)', 'number'],
             ['delhivery', 'delhivery_default_height', '10', 'Default Box Height (cm)', 'number'],
+
+            ['fast_checkout', 'fast_checkout_enabled', '0', 'Enable Shiprocket Fast Checkout', 'boolean'],
+            ['fast_checkout', 'fast_checkout_environment', 'production', 'API Environment', 'select'],
+            ['fast_checkout', 'fast_checkout_api_key', '', 'Shiprocket Checkout API Key', 'text'],
+            ['fast_checkout', 'fast_checkout_api_secret', '', 'Shiprocket Checkout API Secret', 'password'],
+            ['fast_checkout', 'fast_checkout_webhook_secret', '', 'Webhook Signing Secret (Optional Override)', 'password'],
+            ['fast_checkout', 'fast_checkout_catalog_sync_enabled', '1', 'Auto-Push Product & Collection Catalog Updates', 'boolean'],
+            ['fast_checkout', 'fast_checkout_sync_to_delhivery', '1', 'Auto-Dispatch Paid/Confirmed Orders to Delhivery One', 'boolean'],
+
+            ['storefront', 'announce_bar_enabled', '1', 'Enable Header Announcement Bar', 'boolean'],
+            ['storefront', 'announce_marquee_enabled', '1', 'Enable Scrolling Marquee', 'boolean'],
+            ['storefront', 'announce_marquee_speed', '28', 'Marquee Scroll Duration (seconds)', 'number'],
+            ['storefront', 'announce_marquee_pause_on_hover', '1', 'Pause Marquee on Hover', 'boolean'],
+            ['storefront', 'announce_bar_items', json_encode([
+                ['badge' => '', 'text' => 'Free shipping above {free_shipping_threshold}', 'url' => '', 'active' => true],
+                ['badge' => 'WELCOME10', 'text' => 'for 10% off your first order', 'url' => '', 'active' => true],
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 'Announcement Marquee Tags (JSON)', 'textarea'],
         ];
 
         foreach ($settings as [$group, $key, $value, $label, $type]) {

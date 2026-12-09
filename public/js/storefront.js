@@ -624,7 +624,13 @@ document.addEventListener('DOMContentLoaded', function () {
                         setCartCount(data.cartCount);
                     }
                     if (data.cartItemId && !data.redirect_only) {
-                        showCardQty(btn.closest('.vr-card'), data.cartItemId, data.quantity || 1);
+                        if (btn.classList.contains('vr-card-cart-btn')) {
+                            btn.innerHTML = '<i class="bi bi-bag-check-fill" aria-hidden="true"></i><span class="vr-card-cart-badge">' + (data.quantity || 1) + '</span>';
+                            original = btn.innerHTML;
+                            btn.disabled = false;
+                        } else {
+                            showCardQty(btn.closest('.vr-card'), data.cartItemId, data.quantity || 1);
+                        }
                     }
                     if (data.analytics) {
                         window.dataLayer = window.dataLayer || [];
@@ -652,7 +658,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             var rearm = setTimeout(function () {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="bi bi-bag-plus me-1"></i> Add to Cart';
+                btn.innerHTML = original;
             }, 2000);
             btn.rearm = rearm;
         });

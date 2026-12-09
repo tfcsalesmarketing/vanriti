@@ -1063,6 +1063,15 @@
     var checkoutBtn = document.getElementById('vrProceedCheckoutBtn');
     if (!checkoutBtn) return;
     checkoutBtn.addEventListener('click', function (e) {
+        if (window.vrFastCheckoutEnabled && typeof window.vrLaunchFastCheckout === 'function') {
+            e.preventDefault();
+            window.vrLaunchFastCheckout(e, {
+                mode: 'cart',
+                fallbackUrl: checkoutBtn.href
+            }, checkoutBtn);
+            return;
+        }
+
         var guestMeta = document.querySelector('meta[name="vr-is-guest"]');
         var isGuest = guestMeta && guestMeta.getAttribute('content') === '1';
         if (isGuest) {

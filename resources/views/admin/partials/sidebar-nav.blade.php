@@ -6,7 +6,7 @@
     $ordersActive = request()->routeIs('admin.orders.*', 'admin.shipments.*', 'admin.returns.*', 'admin.refunds.*');
     $waActive = request()->routeIs('admin.whatsapp.*');
     $custActive = request()->routeIs('admin.customers.*', 'admin.carts.*', 'admin.wishlists.*', 'admin.push.*', 'admin.coupons.*', 'admin.reviews.*', 'admin.newsletters.*', 'admin.contact-messages.*');
-    $contentActive = request()->routeIs('admin.media.*', 'admin.banners.*', 'admin.reels.*', 'admin.blogs.*', 'admin.pages.*', 'admin.faqs.*');
+    $contentActive = request()->routeIs('admin.storefront-control.*', 'admin.media.*', 'admin.banners.*', 'admin.reels.*', 'admin.blogs.*', 'admin.pages.*', 'admin.faqs.*');
     $sysActive = request()->routeIs('admin.admins.*', 'admin.roles.*', 'admin.activities.*', 'admin.settings.*');
 @endphp
 
@@ -311,7 +311,7 @@
     @endif
 
     {{-- Content & Storefront Dropdown --}}
-    @if ($admin->hasPermission(['view-media', 'manage-media', 'view-banners', 'manage-banners', 'view-blogs', 'manage-blogs', 'view-pages', 'manage-pages', 'view-faqs', 'manage-faqs']))
+    @if ($admin->hasPermission(['view-media', 'manage-media', 'view-banners', 'manage-banners', 'view-blogs', 'manage-blogs', 'view-pages', 'manage-pages', 'view-faqs', 'manage-faqs', 'manage-settings']))
     <li class="nav-item">
         <a class="nav-link sidebar-group-toggle {{ $contentActive ? 'active-parent' : '' }}"
            data-bs-toggle="collapse"
@@ -325,6 +325,14 @@
         </a>
         <div class="collapse {{ $contentActive ? 'show' : '' }}" id="collapseContent">
             <ul class="sidebar-submenu">
+                @if ($admin->hasPermission(['view-banners', 'manage-banners', 'manage-settings']))
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.storefront-control.*') ? 'active' : '' }}"
+                       href="{{ route('admin.storefront-control.index') }}">
+                        <i class="bi bi-megaphone"></i><span>Storefront Control</span>
+                    </a>
+                </li>
+                @endif
                 @if ($admin->hasPermission(['view-media', 'manage-media']))
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.media.*') ? 'active' : '' }}"

@@ -44,6 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'razorpay/webhook',
             'delhivery/webhook',
             'whatsapp/webhook',
+            'webhooks/fast-checkout',
             'push/track-click/*',
         ]);
 

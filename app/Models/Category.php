@@ -12,6 +12,15 @@ class Category extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::saved(function (Category $category): void {
+            if ((bool) setting('fast_checkout_enabled', false) && (bool) setting('fast_checkout_catalog_sync_enabled', true)) {
+                \App\Jobs\PushFastCheckoutCatalogItem::dispatch('category', $category->id)->afterCommit();
+            }
+        });
+    }
+
     protected $fillable = [
         'parent_id',
         'name',

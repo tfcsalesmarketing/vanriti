@@ -64,6 +64,10 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css">
     <link rel="stylesheet" href="{{ asset_version('css/storefront.css') }}">
     <link rel="stylesheet" href="{{ asset_version('css/vr-login-premium.css') }}">
+    @php $srFastCheckout = app(\App\Services\ShiprocketCheckoutService::class); @endphp
+    @if ($srFastCheckout->isEnabled())
+        <link rel="stylesheet" href="{{ $srFastCheckout->uiStyleUrl() }}">
+    @endif
     @stack('styles')
     @stack('head')
     <script nonce="{{ $cspNonce }}" type="application/ld+json">
@@ -366,6 +370,141 @@
             </script>
         @endforeach
     @endif
+    @php $srFastCheckoutBody = app(\App\Services\ShiprocketCheckoutService::class); @endphp
+    @if ($srFastCheckoutBody->isEnabled())
+        <script src="{{ $srFastCheckoutBody->uiScriptUrl() }}"></script>
+    @endif
+    <script nonce="{{ $cspNonce }}">
+    (function () {
+        var fastEnabled = @json($srFastCheckoutBody->isEnabled());
+        var sessionUrl = @json(route('fast-checkout.session'));
+        var fallbackBase = @json(route('fast-checkout.fallback'));
+        var checkoutUrl = @json(route('checkout.index'));
+
+        window.vrFastCheckoutEnabled = !!fastEnabled;
+
+        window.vrLaunchFastCheckout = function (event, opts, btn) {
+            opts = opts || {};
+            var mode = opts.mode || (opts.productId ? 'buy_now' : 'cart');
+            var fallbackUrl = opts.fallbackUrl || (mode === 'buy_now' && opts.productId
+                ? fallbackBase + '?product_id=' + encodeURIComponent(opts.productId)
+                    + (opts.variantId ? '&variant_id=' + encodeURIComponent(opts.variantId) : '')
+                    + '&quantity=' + encodeURIComponent(opts.quantity || 1)
+                : checkoutUrl);
+
+            if (!window.vrFastCheckoutEnabled) {
+                window.location.href = fallbackUrl;
+                return false;
+            }
+
+            if (event && typeof event.preventDefault === 'function') {
+                event.preventDefault();
+            }
+
+            var origHtml = btn ? btn.innerHTML : null;
+            if (btn) {
+                if (btn.disabled) return false;
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Loading...';
+            }
+
+            var restoreBtn = function () {
+                if (btn && origHtml !== null) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            };
+
+            var csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+            fetch(sessionUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify({
+                    mode: mode,
+                    product_id: opts.productId ? parseInt(opts.productId, 10) : null,
+                    variant_id: opts.variantId ? parseInt(opts.variantId, 10) : null,
+                    quantity: opts.quantity ? parseInt(opts.quantity, 10) : 1
+                })
+            })
+            .then(function (r) { return r.json().catch(function () { return {}; }); })
+            .then(function (data) {
+                restoreBtn();
+                var targetFallback = (data && data.fallback_url) ? data.fallback_url : fallbackUrl;
+
+                if (data && data.success && data.token && window.HeadlessCheckout && typeof window.HeadlessCheckout.addToCart === 'function') {
+                    var openOffcanvas = document.querySelector('.offcanvas.show');
+                    if (openOffcanvas && window.bootstrap && window.bootstrap.Offcanvas) {
+                        var drawerInstance = window.bootstrap.Offcanvas.getInstance(openOffcanvas);
+                        if (drawerInstance) drawerInstance.hide();
+                    }
+                    window.HeadlessCheckout.addToCart(event || window.event, data.token, {
+                        fallbackUrl: targetFallback,
+                        isInitiatedFromApp: false
+                    });
+                    return;
+                }
+
+                if (data && data.enabled === true && (!data.success || !window.HeadlessCheckout)) {
+                    var errText = (data && data.message)
+                        ? data.message
+                        : 'Shiprocket Fast Checkout could not load right now. Please try again.';
+                    if (typeof window.vrToast === 'function') {
+                        window.vrToast(errText, 'error');
+                    } else {
+                        alert(errText);
+                    }
+                    return;
+                }
+
+                if (typeof opts.onFallback === 'function') {
+                    opts.onFallback(targetFallback);
+                } else {
+                    window.location.href = targetFallback;
+                }
+            })
+            .catch(function () {
+                restoreBtn();
+                if (typeof opts.onFallback === 'function') {
+                    opts.onFallback(fallbackUrl);
+                } else {
+                    window.location.href = fallbackUrl;
+                }
+            });
+
+            return true;
+        };
+
+        document.addEventListener('click', function (e) {
+            var btn = e.target && e.target.closest ? e.target.closest('.js-card-buy-now') : null;
+            if (!btn || btn.disabled) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            var productId = btn.getAttribute('data-product-id');
+            var variantId = btn.getAttribute('data-variant-id');
+            var fallbackUrl = btn.getAttribute('data-fallback-url');
+            var card = btn.closest('.vr-card');
+            var qtyInput = card ? card.querySelector('.js-card-qty-form input[name="quantity"]') : null;
+            var qty = qtyInput && !card.querySelector('.js-qty-wrap')?.classList.contains('d-none')
+                ? (parseInt(qtyInput.value || '1', 10) || 1)
+                : (parseInt(btn.getAttribute('data-quantity') || '1', 10) || 1);
+
+            window.vrLaunchFastCheckout(e, {
+                mode: 'buy_now',
+                productId: productId,
+                variantId: variantId || null,
+                quantity: qty,
+                fallbackUrl: fallbackUrl
+            }, btn);
+        });
+    })();
+    </script>
     @stack('scripts')
 </body>
 </html>

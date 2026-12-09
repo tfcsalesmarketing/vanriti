@@ -18,9 +18,71 @@
     }
 @endphp
 
-<div class="vr-announce">
-    Free shipping above {{ setting('free_shipping_threshold', 499) }} &middot; <strong>WELCOME10</strong> for 10% off your first order
-</div>
+@php
+    $announceEnabled = (bool) setting('announce_bar_enabled', true);
+    $announceTags = $announceEnabled ? header_announcement_tags() : [];
+    $announceMarquee = (bool) setting('announce_marquee_enabled', true);
+    $announcePause = (bool) setting('announce_marquee_pause_on_hover', true);
+    $announceSpeed = max(8, min(90, (int) setting('announce_marquee_speed', 28)));
+@endphp
+
+@if ($announceEnabled && $announceTags !== [])
+    <div class="vr-announce {{ $announceMarquee ? 'is-marquee' : 'is-static' }} {{ $announcePause ? 'is-pause-hover' : '' }}"
+         @if ($announceMarquee) style="--vr-marquee-duration: {{ $announceSpeed }}s;" @endif>
+        @if ($announceMarquee)
+            <div class="vr-announce-track">
+                @for ($loopPass = 0; $loopPass < 2; $loopPass++)
+                    <div class="vr-announce-group" @if ($loopPass === 1) aria-hidden="true" @endif>
+                        @foreach ($announceTags as $tag)
+                            @if (! $loop->first)
+                                <span class="vr-announce-sep" aria-hidden="true">&bull;</span>
+                            @endif
+                            @if ($tag['url'] !== '')
+                                <a href="{{ $tag['url'] }}" class="vr-announce-tag vr-announce-link" @if ($loopPass === 1) tabindex="-1" @endif>
+                                    @if ($tag['badge'] !== '')
+                                        <strong>{{ $tag['badge'] }}</strong>
+                                    @endif
+                                    <span>{{ $tag['text'] }}</span>
+                                </a>
+                            @else
+                                <span class="vr-announce-tag">
+                                    @if ($tag['badge'] !== '')
+                                        <strong>{{ $tag['badge'] }}</strong>
+                                    @endif
+                                    <span>{{ $tag['text'] }}</span>
+                                </span>
+                            @endif
+                        @endforeach
+                        <span class="vr-announce-sep" aria-hidden="true">&bull;</span>
+                    </div>
+                @endfor
+            </div>
+        @else
+            <div class="vr-announce-static-inner">
+                @foreach ($announceTags as $tag)
+                    @if (! $loop->first)
+                        <span class="vr-announce-sep" aria-hidden="true">&middot;</span>
+                    @endif
+                    @if ($tag['url'] !== '')
+                        <a href="{{ $tag['url'] }}" class="vr-announce-tag vr-announce-link">
+                            @if ($tag['badge'] !== '')
+                                <strong>{{ $tag['badge'] }}</strong>
+                            @endif
+                            <span>{{ $tag['text'] }}</span>
+                        </a>
+                    @else
+                        <span class="vr-announce-tag">
+                            @if ($tag['badge'] !== '')
+                                <strong>{{ $tag['badge'] }}</strong>
+                            @endif
+                            <span>{{ $tag['text'] }}</span>
+                        </span>
+                    @endif
+                @endforeach
+            </div>
+        @endif
+    </div>
+@endif
 
 <nav class="vr-navbar" id="vrNavbar">
     <div class="container">

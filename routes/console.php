@@ -21,3 +21,6 @@ Schedule::command('push:send-abandoned-cart-reminders')->everyThirtyMinutes();
 
 // Sync active Delhivery One shipments (AWB, tracking URL, in-transit & delivery scans)
 Schedule::command('delhivery:sync-tracking')->everyThirtyMinutes();
+
+// Failsafe poll for Shiprocket Fast Checkout completed orders
+Schedule::command('fast-checkout:sync-orders')->everyFifteenMinutes();
