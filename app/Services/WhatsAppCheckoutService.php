@@ -276,6 +276,9 @@ class WhatsAppCheckoutService
             case WhatsAppCheckoutSession::STATUS_AWAITING_PAYMENT_METHOD:
                 return $this->handlePaymentMethodSelection($session, $action, $messageId);
 
+            case WhatsAppCheckoutSession::STATUS_CONFIRMING_COD_NUDGE:
+                return $this->handleCodNudgeSelection($session, $action, $messageId);
+
             case WhatsAppCheckoutSession::STATUS_PAYMENT_PENDING:
                 return $this->handlePaymentPendingInquiry($session, $action, $messageId);
 
@@ -568,7 +571,7 @@ class WhatsAppCheckoutService
         }
 
         if (in_array($action, ['PAY_COD', 'COD', 'CASH ON DELIVERY', 'CASH'], true)) {
-            return $this->finalizeCodOrder($session);
+            return $this->sendCodToPrepaidNudge($session);
         }
 
         if (in_array($action, ['PAY_ONLINE', 'ONLINE', 'ONLINE PAYMENT', 'ONLINE_PAYMENT', 'PAY ONLINE', 'RAZORPAY', 'UPI', 'PREPAID'], true)) {
@@ -581,6 +584,77 @@ class WhatsAppCheckoutService
         );
 
         return ['success' => false, 'error' => 'invalid_payment_method'];
+    }
+
+    /**
+     * Send 2nd-step payment nudge when customer selects COD:
+     * offers 10% instant discount if switched to Prepaid, or continue with COD.
+     */
+    protected function sendCodToPrepaidNudge(WhatsAppCheckoutSession $session): array
+    {
+        $session->transitionTo(WhatsAppCheckoutSession::STATUS_CONFIRMING_COD_NUDGE);
+
+        $subtotal = round((float) $session->subtotal, 2);
+        $discount = round(($subtotal * 10) / 100, 2);
+        $prepaidTotal = round(max(0.0, $subtotal - $discount), 2);
+
+        $body = "Wait! Save *10% (" . format_price($discount) . " OFF)* on your order! 🎁\n\n"
+            . "Switch to *Prepaid (UPI / Cards / NetBanking)* right now:\n"
+            . "• Items Total: " . format_price($subtotal) . "\n"
+            . "• Delivery: FREE 🎉\n"
+            . "• 10% Prepaid Discount: -" . format_price($discount) . "\n"
+            . "• *Payable Online: " . format_price($prepaidTotal) . "*\n\n"
+            . "Would you like to pay online with 10% OFF or proceed with Cash on Delivery (" . format_price($subtotal) . ")?";
+
+        $buttons = [
+            ['id' => 'PAY_PREPAID_10', 'title' => 'Prepaid (10% Off)'],
+            ['id' => 'CONFIRM_COD_FINAL', 'title' => 'Continue with COD'],
+        ];
+
+        $res = $this->sendInteractiveButtonMessage(
+            $session->phone,
+            $body,
+            $buttons,
+            headerText: 'Special Offer: 10% Off!',
+            footerText: 'Tap Prepaid (10% Off) or Continue with COD'
+        );
+
+        if (! ($res['success'] ?? false)) {
+            $this->sendTextMessage(
+                $session->phone,
+                $body . "\n\nReply *PREPAID* to get 10% OFF (" . format_price($prepaidTotal) . ") or *COD* to confirm Cash on Delivery."
+            );
+        }
+
+        return ['success' => true, 'action' => 'cod_prepaid_nudge_sent'];
+    }
+
+    /**
+     * Handle customer's final choice after seeing the 10% Prepaid vs COD nudge.
+     */
+    protected function handleCodNudgeSelection(WhatsAppCheckoutSession $session, string $action, string $messageId): array
+    {
+        if (in_array($action, ['BACK', 'EDIT', 'EDIT_ORDER', 'ADD_ITEMS', 'ADD MORE', 'ADD'], true)) {
+            $session->transitionTo(WhatsAppCheckoutSession::STATUS_AWAITING_ORDER_CONFIRMATION);
+            $this->sendOrderReviewMessage($session);
+
+            return ['success' => true, 'action' => 'review_represented'];
+        }
+
+        if (in_array($action, ['PAY_PREPAID_10', 'PREPAID', 'PAY_ONLINE', 'ONLINE', 'ONLINE PAYMENT', 'ONLINE_PAYMENT', 'PAY ONLINE', 'RAZORPAY', 'UPI', '10% OFF', '10%'], true)) {
+            return $this->initializeRazorpayOrder($session, 10.0);
+        }
+
+        if (in_array($action, ['CONFIRM_COD_FINAL', 'PAY_COD', 'COD', 'CASH ON DELIVERY', 'CASH', 'CONTINUE WITH COD', 'CONTINUE'], true)) {
+            return $this->finalizeCodOrder($session);
+        }
+
+        $this->sendTextMessage(
+            $session->phone,
+            "Please choose an option:\nReply *PREPAID* to claim your *10% discount* or *COD* to place your Cash on Delivery order."
+        );
+
+        return ['success' => false, 'error' => 'invalid_cod_nudge_choice'];
     }
 
     /**
@@ -629,15 +703,23 @@ class WhatsAppCheckoutService
     }
 
     /**
-     * Option B: Razorpay Online Payment initiation.
+     * Option B: Razorpay Online Payment initiation (with optional promotional prepaid discount).
      */
-    public function initializeRazorpayOrder(WhatsAppCheckoutSession $session): array
+    public function initializeRazorpayOrder(WhatsAppCheckoutSession $session, ?float $prepaidDiscountPercent = null): array
     {
         try {
             // Create pending order if not already created
             $order = $session->order;
             if (! $order) {
-                $order = $this->createOrderFromSession($session, 'razorpay');
+                $order = $this->createOrderFromSession($session, 'razorpay', $prepaidDiscountPercent);
+            }
+
+            if ($prepaidDiscountPercent !== null && $prepaidDiscountPercent > 0) {
+                $session->update([
+                    'discount_amount' => (float) $order->prepaid_discount,
+                    'shipping_charge' => 0.0,
+                    'grand_total' => (float) $order->grand_total,
+                ]);
             }
 
             // Create payment record and Razorpay order
@@ -657,11 +739,38 @@ class WhatsAppCheckoutService
 
             $paymentUrl = $this->resolveRazorpayPaymentUrl($session, $order, $gateway);
 
-            $msg = "Please complete your payment of " . format_price($order->grand_total) . " for VANRITI order {$order->order_number}:\n\n"
-                . "👉 {$paymentUrl}\n\n"
-                . "Click the link above to open Razorpay and pay directly via UPI (GPay, PhonePe, Paytm), Cards, or NetBanking. Once paid, your order will be confirmed immediately. 🌿";
+            if ($prepaidDiscountPercent !== null && $prepaidDiscountPercent > 0) {
+                $pctLabel = rtrim(rtrim(number_format($prepaidDiscountPercent, 2), '0'), '.');
+                $bodyText = "🎉 Awesome choice! *{$pctLabel}% Prepaid Discount Applied*\n\n"
+                    . "Order ID: *{$order->order_number}*\n"
+                    . "Items Subtotal: " . format_price($order->subtotal) . "\n"
+                    . "Delivery Charges: FREE 🎉\n"
+                    . "Prepaid Discount ({$pctLabel}%): -" . format_price($order->prepaid_discount) . "\n"
+                    . "*Final Payable Amount: " . format_price($order->grand_total) . "*\n\n"
+                    . "Tap *Pay Now* below to complete your payment safely via UPI (GPay, PhonePe, Paytm), Cards, or NetBanking. Your order will be confirmed immediately! 🌿";
 
-            $this->sendTextMessage($session->phone, $msg);
+                $ctaRes = $this->sendInteractiveCtaUrlMessage(
+                    $session->phone,
+                    $bodyText,
+                    'Pay Now',
+                    $paymentUrl,
+                    headerText: "10% Prepaid Discount Applied!",
+                    footerText: 'Secure Razorpay Payment'
+                );
+
+                if (! ($ctaRes['success'] ?? false)) {
+                    $this->sendTextMessage(
+                        $session->phone,
+                        $bodyText . "\n\n👉 Pay Now: {$paymentUrl}"
+                    );
+                }
+            } else {
+                $msg = "Please complete your payment of " . format_price($order->grand_total) . " for VANRITI order {$order->order_number}:\n\n"
+                    . "👉 {$paymentUrl}\n\n"
+                    . "Click the link above to open Razorpay and pay directly via UPI (GPay, PhonePe, Paytm), Cards, or NetBanking. Once paid, your order will be confirmed immediately. 🌿";
+
+                $this->sendTextMessage($session->phone, $msg);
+            }
 
             return ['success' => true, 'order' => $order, 'payment_url' => $paymentUrl];
         } catch (\Throwable $e) {
@@ -780,9 +889,9 @@ class WhatsAppCheckoutService
     /**
      * Authoritatively creates an internal Order from the session data using OrderService.
      */
-    public function createOrderFromSession(WhatsAppCheckoutSession $session, string $paymentMethod): Order
+    public function createOrderFromSession(WhatsAppCheckoutSession $session, string $paymentMethod, ?float $prepaidDiscountPercent = null): Order
     {
-        return DB::transaction(function () use ($session, $paymentMethod) {
+        return DB::transaction(function () use ($session, $paymentMethod, $prepaidDiscountPercent) {
             $phone = $session->phone;
 
             // 1. Map/create customer user by phone
@@ -834,13 +943,17 @@ class WhatsAppCheckoutService
                 'billing' => $addressData,
                 'shipping' => $addressData,
                 'shipping_method' => 'standard',
-                'shipping_charge' => (float) $session->shipping_charge,
+                'shipping_charge' => 0.0,
                 'payment_method' => $paymentMethod,
-                'skip_prepaid_discount' => true,
+                'skip_prepaid_discount' => $prepaidDiscountPercent === null || $prepaidDiscountPercent <= 0,
                 'checkout_source' => 'whatsapp',
                 'coupon_code' => null,
                 'notes' => 'WhatsApp Commerce Checkout (Customer: ' . $session->phone . ')',
             ];
+
+            if ($prepaidDiscountPercent !== null && $prepaidDiscountPercent > 0) {
+                $orderData['prepaid_discount_percentage'] = $prepaidDiscountPercent;
+            }
 
             $order = $this->orderService->placeOrder($user, $cart, $orderData, clearCart: true);
 
@@ -1028,6 +1141,35 @@ class WhatsAppCheckoutService
                     messageType: 'interactive',
                     metaMessageId: $res['message_id'] ?? null,
                     metadata: ['buttons' => $buttons, 'source' => 'whatsapp_checkout'],
+                    channel: 'vanriti'
+                );
+            } catch (\Throwable $e) {}
+        }
+
+        return $res;
+    }
+
+    /**
+     * Send interactive CTA URL button message and log into conversation.
+     */
+    protected function sendInteractiveCtaUrlMessage(
+        string $to,
+        string $bodyText,
+        string $buttonText,
+        string $url,
+        ?string $headerText = null,
+        ?string $footerText = null
+    ): array {
+        $res = $this->apiService->sendInteractiveCtaUrlMessage($to, $bodyText, $buttonText, $url, $headerText, $footerText);
+        if ($res['success'] ?? false) {
+            try {
+                $body = $bodyText . "\n\n[{$buttonText}: {$url}]";
+                app(\App\Services\WhatsAppChatService::class)->recordOutboundSystemMessage(
+                    phone: $to,
+                    body: $body,
+                    messageType: 'interactive',
+                    metaMessageId: $res['message_id'] ?? null,
+                    metadata: ['cta_url' => $url, 'button_text' => $buttonText, 'source' => 'whatsapp_checkout'],
                     channel: 'vanriti'
                 );
             } catch (\Throwable $e) {}

@@ -19,7 +19,7 @@
                 </div>
             @else
                 <div class="vr-aplus-split-placeholder">
-                    <i class="ri-leaf-line"></i>
+                    <i class="ri-image-line"></i>
                 </div>
             @endif
         </div>
@@ -27,9 +27,7 @@
         <!-- Text Column -->
         <div class="vr-aplus-split-body">
             @if ($subtitle)
-                <span class="vr-aplus-split-sub">
-                    <i class="ri-sparkling-line"></i> {{ $subtitle }}
-                </span>
+                <span class="vr-aplus-split-sub">{{ $subtitle }}</span>
             @endif
 
             @if ($title)

@@ -182,7 +182,17 @@ class WhatsAppChatService
             return '✅ Confirmed Order' . ($orderNo !== '' ? " (#{$orderNo})" : '');
         }
 
-        // 2. Order cancellation (COD or generic)
+        // 2. Order cancellation & reason selection
+        if (str_starts_with($payload, 'COD_CANCEL_REASON_')) {
+            $keys = implode('|', array_keys(\App\Services\CodConfirmationService::CANCEL_REASONS));
+            if (preg_match('/^COD_CANCEL_REASON_('.$keys.')_(.+)$/', $payload, $m)) {
+                $reason = \App\Services\CodConfirmationService::CANCEL_REASONS[$m[1]]['label'] ?? $m[1];
+                $orderNo = trim($m[2]);
+
+                return '📝 Cancel Reason: '.$reason.($orderNo !== '' ? " (#{$orderNo})" : '');
+            }
+        }
+
         if (str_starts_with($payload, 'COD_CANCEL_')) {
             $orderNo = trim(substr($payload, strlen('COD_CANCEL_')));
             return '❌ Cancelled Order' . ($orderNo !== '' ? " (#{$orderNo})" : '');

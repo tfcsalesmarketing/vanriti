@@ -1,10 +1,12 @@
 @php
-    $freeThreshold = (float) (setting('free_shipping_threshold', 499) ?: 499);
+    $rawThreshold = setting('free_shipping_threshold', 0);
+    $rawShipCharge = setting('shipping_charge', 0);
+    $freeThreshold = is_numeric($rawThreshold) ? max(0.0, (float) $rawThreshold) : 0.0;
     $subtotal = (float) ($subtotal ?? 0);
     $count = (int) ($count ?? 0);
-    $remainingForFree = max(0.0, $freeThreshold - $subtotal);
+    $shippingCharge = is_numeric($rawShipCharge) ? max(0.0, (float) $rawShipCharge) : 0.0;
+    $remainingForFree = ($freeThreshold <= 0 || $shippingCharge <= 0) ? 0.0 : max(0.0, $freeThreshold - $subtotal);
     $progressPercent = $freeThreshold > 0 ? min(100, round(($subtotal / $freeThreshold) * 100)) : 100;
-    $shippingCharge = (float) (setting('shipping_charge', 79) ?: 79);
 @endphp
 
 {{-- Free Delivery Goal Bar --}}
@@ -31,7 +33,7 @@
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
             </svg>
-            <span>✨ You've unlocked <strong class="vr-text-green">FREE Delivery</strong></span>
+            <span>You've unlocked <strong class="vr-text-green">FREE Delivery</strong></span>
         </div>
     @endif
 </div>
@@ -48,7 +50,7 @@
                 </svg>
             </div>
             <h6 class="vr-empty-title">Your Shopping Bag is Empty</h6>
-            <p class="vr-empty-desc">Discover our pure Ayurvedic &amp; herbal care for hair, skin and health crafted with amla, beetroot &amp; natural botanicals.</p>
+            <p class="vr-empty-desc">Explore our Ayurvedic haircare, skincare, and daily wellness essentials.</p>
             <a href="{{ route('shop.index') }}" class="vr-btn-explore" onclick="window.vrCartDrawer && window.vrCartDrawer.close()">
                 Explore Collection
             </a>
@@ -147,11 +149,6 @@
 
         {{-- Proceed to Checkout Button --}}
         <button type="button" class="vr-btn-checkout js-cart-drawer-checkout w-100 border-0" id="vrDrawerProceedCheckoutBtn" data-fallback-url="{{ route('cart.index') }}">
-            <span class="vr-btn-leaf-motif" aria-hidden="true">
-                <svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/>
-                </svg>
-            </span>
             <span class="vr-btn-text">Proceed to Checkout</span>
             <svg class="vr-btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -190,8 +187,8 @@
             <div class="vr-trust-divider"></div>
             <div class="vr-trust-item">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#264a25" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M11 20A7 7 0 0 1 4 13c0-4.5 4.5-9 8-11 3.5 2 8 6.5 8 11a7 7 0 0 1-7 7z"></path>
-                    <path d="M12 2v20"></path>
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="9 12 11 14 15 10"></polyline>
                 </svg>
                 <span>100% Authentic</span>
             </div>

@@ -15,25 +15,17 @@ class WhatsAppShippingService
 
     /**
      * Calculate WhatsApp shipping charge.
-     * Business rule:
-     * - Subtotal < ₹499: ₹79 delivery charge.
-     * - Subtotal >= ₹499: Free delivery.
+     * Business rule: Delivery is FREE (₹0) across all WhatsApp orders.
      *
      * @return array{charge: float, free_threshold: float, eligible_for_free: bool, charge_paise: int}
      */
     public function calculate(float $subtotal): array
     {
-        $freeThreshold = (float) (setting('whatsapp_free_shipping_threshold', 499) ?: 499);
-        $standardCharge = (float) (setting('whatsapp_shipping_charge', 79) ?: 79);
-
-        $eligibleForFree = $subtotal >= $freeThreshold || $subtotal <= 0;
-        $charge = $eligibleForFree ? 0.0 : $standardCharge;
-
         return [
-            'charge' => round($charge, 2),
-            'free_threshold' => $freeThreshold,
-            'eligible_for_free' => $eligibleForFree,
-            'charge_paise' => (int) round($charge * 100),
+            'charge' => 0.0,
+            'free_threshold' => 0.0,
+            'eligible_for_free' => true,
+            'charge_paise' => 0,
         ];
     }
 

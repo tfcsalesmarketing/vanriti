@@ -1,16 +1,14 @@
 @php
-    $title = $data['title'] ?? 'The Ayurvedic Daily Ritual';
-    $subtitle = $data['subtitle'] ?? 'Mindful application steps to maximize absorption and energetic benefits.';
+    $title = $data['title'] ?? 'How to Use';
+    $subtitle = $data['subtitle'] ?? 'Step-by-step application guide for daily use.';
     $steps = $data['steps'] ?? [];
     $rawContent = $data['raw_content'] ?? ($product->how_to_use ?: ($product->directions ?? ''));
-    $tip = $data['tip'] ?? 'For optimal results, apply consistently during your morning and evening skincare ritual.';
+    $tip = $data['tip'] ?? 'Use consistently as part of your morning or evening routine for best results.';
 @endphp
 
 <div class="vr-aplus-module vr-aplus-ritual mb-5">
     <div class="vr-aplus-sec-header text-center mb-4">
-        <h3 class="vr-aplus-sec-title">
-            <i class="ri-sparkling-2-line text-warning me-1"></i> {{ $title }}
-        </h3>
+        <h3 class="vr-aplus-sec-title">{{ $title }}</h3>
         @if ($subtitle)
             <p class="vr-aplus-sec-subtitle">{{ $subtitle }}</p>
         @endif
@@ -53,8 +51,8 @@
 
     @if ($tip)
         <div class="vr-aplus-ritual-tip mt-3">
-            <i class="ri-lightbulb-line text-warning me-1"></i>
-            <span><strong>Ayurvedic Tip:</strong> {{ $tip }}</span>
+            <i class="ri-information-line text-success me-1"></i>
+            <span><strong>Usage Tip:</strong> {{ $tip }}</span>
         </div>
     @endif
 </div>

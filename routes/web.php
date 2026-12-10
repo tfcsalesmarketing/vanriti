@@ -174,6 +174,9 @@ Route::get('/fast-checkout/catalog/collection-products', [FastCheckoutController
 Route::post('/webhooks/fast-checkout', [FastCheckoutWebhookController::class, 'handle'])
     ->name('fast-checkout.webhook')
     ->middleware('throttle:120,1');
+Route::post('/webhooks/fast-checkout/abandoned', [FastCheckoutWebhookController::class, 'abandoned'])
+    ->name('fast-checkout.webhook.abandoned')
+    ->middleware('throttle:120,1');
 
 // ---------- Track order ----------
 Route::get('/track', [TrackController::class, 'index'])->name('track');

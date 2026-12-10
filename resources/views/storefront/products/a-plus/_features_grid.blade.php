@@ -18,7 +18,9 @@
     <div class="vr-aplus-features-grid">
         @foreach ($items as $item)
             @php
-                $itemIcon = $item['icon'] ?? 'ri-leaf-line';
+                $rawIcon = $item['icon'] ?? 'ri-check-line';
+                $blockedIcons = ['ri-leaf-line', 'ri-leaf-fill', 'ri-plant-line', 'ri-plant-fill', 'ri-sparkling-line', 'ri-sparkling-fill', 'ri-sparkling-2-line', 'ri-sparkling-2-fill', 'ri-magic-line', 'ri-flashlight-line', 'ri-flashlight-fill'];
+                $itemIcon = in_array($rawIcon, $blockedIcons, true) ? 'ri-check-line' : $rawIcon;
                 $itemImg = $item['image'] ?? null;
                 $itemTitle = $item['title'] ?? '';
                 $itemDesc = $item['description'] ?? '';

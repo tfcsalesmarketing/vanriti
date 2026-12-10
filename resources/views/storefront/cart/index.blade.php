@@ -721,16 +721,16 @@
         @else
             {{-- Free Shipping Banner Card --}}
             @php
-                $freeThreshold = $shipping['free_threshold'] ?? 499;
-                $diff = max(0, $freeThreshold - $subtotal);
-                $pct = min(100, round(($subtotal / $freeThreshold) * 100));
+                $freeThreshold = (float) ($shipping['free_threshold'] ?? 499);
+                $diff = $freeThreshold > 0 ? max(0, $freeThreshold - $subtotal) : 0;
+                $pct = $freeThreshold > 0 ? min(100, round(($subtotal / $freeThreshold) * 100)) : 100;
             @endphp
             <div class="vr-shipping-threshold-card" data-free-threshold="{{ $freeThreshold }}">
                 <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2 mb-2">
                     <div class="d-flex align-items-center gap-2 fw-semibold" style="font-size: 0.95rem; color: #1C3C24;">
                         <i class="ri-truck-line text-success fs-5"></i>
                         @if ($diff <= 0)
-                            <span class="text-success fw-bold">🎉 Congratulations! You have unlocked FREE Shipping!</span>
+                            <span class="text-success fw-bold">Free Shipping unlocked on your order.</span>
                         @else
                             <span>Add <strong class="text-dark">{{ format_price($diff) }}</strong> more to get <strong class="text-dark">FREE Shipping</strong></span>
                         @endif
@@ -741,7 +741,7 @@
                             <i class="ri-gift-line fs-5 text-success"></i>
                             <div>
                                 <div class="fw-bold lh-1" style="font-size: 0.8rem;">Free Shipping</div>
-                                <div class="text-muted" style="font-size: 0.72rem;">on orders above ₹{{ $freeThreshold }}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">@if ($freeThreshold <= 0) on all orders @else on orders above ₹{{ $freeThreshold }} @endif</div>
                             </div>
                         </div>
                     </div>
@@ -782,15 +782,11 @@
                                             </form>
                                         </div>
 
-                                        {{-- Highlights / Tags Row --}}
-                                        <div class="d-flex flex-wrap gap-1.5 my-2">
-                                            @if ($item->variant)
-                                                <span class="vr-item-tag"><i class="ri-price-tag-3-line"></i> {{ $item->variant->name }}</span>
-                                            @endif
-                                            <span class="vr-item-tag"><i class="ri-leaf-line"></i> Natural Ingredients</span>
-                                            <span class="vr-item-tag"><i class="ri-shield-star-line"></i> Chemical Free</span>
-                                            <span class="vr-item-tag d-none d-sm-inline-flex"><i class="ri-sparkling-line"></i> Suitable for All Types</span>
-                                        </div>
+                                        @if ($item->variant)
+                                            <div class="d-flex flex-wrap gap-1.5 my-2">
+                                                <span class="vr-item-tag">{{ $item->variant->name }}</span>
+                                            </div>
+                                        @endif
 
                                         {{-- Price Row --}}
                                         <div class="d-flex align-items-baseline gap-2 mb-3">
@@ -944,7 +940,7 @@
 
                             {{-- Primary Checkout Button --}}
                             <button type="button" class="vr-btn-checkout js-proceed-checkout w-100 border-0" id="vrProceedCheckoutBtn" data-fallback-url="{{ route('cart.index') }}">
-                                <i class="ri-flashlight-fill"></i> Proceed to Checkout <i class="ri-arrow-right-line ms-1"></i>
+                                Proceed to Checkout <i class="ri-arrow-right-line ms-1"></i>
                             </button>
 
                             {{-- Trust Badges 3-Col Strip --}}
@@ -968,31 +964,6 @@
                                             <span>7-Day Returns</span>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Why Choose VANRITI Card --}}
-                        <div class="vr-why-card">
-                            <div class="vr-why-title">
-                                <i class="ri-plant-line text-success"></i> Why Choose VANRITI?
-                            </div>
-                            <div class="vr-why-grid">
-                                <div class="vr-why-box">
-                                    <div class="vr-why-icon-circle"><i class="ri-leaf-line"></i></div>
-                                    <div class="vr-why-label">100% Natural Ingredients</div>
-                                </div>
-                                <div class="vr-why-box">
-                                    <div class="vr-why-icon-circle"><i class="ri-flask-line"></i></div>
-                                    <div class="vr-why-label">No Harmful Chemicals</div>
-                                </div>
-                                <div class="vr-why-box">
-                                    <div class="vr-why-icon-circle"><i class="ri-shield-star-line"></i></div>
-                                    <div class="vr-why-label">India's Trusted Brand</div>
-                                </div>
-                                <div class="vr-why-box">
-                                    <div class="vr-why-icon-circle"><i class="ri-lock-line"></i></div>
-                                    <div class="vr-why-label">Safe & Secure Shopping</div>
                                 </div>
                             </div>
                         </div>

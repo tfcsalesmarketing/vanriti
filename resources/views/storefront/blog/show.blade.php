@@ -305,11 +305,8 @@
 
                     {{-- Mini Newsletter Card --}}
                     <div class="vr-sidebar-newsletter">
-                        <div class="d-flex align-items-center gap-2 mb-2 text-warning small fw-bold text-uppercase" style="letter-spacing: 0.12em;">
-                            <i class="ri-leaf-line"></i> The Vanriti Circle
-                        </div>
-                        <h5>Join Our Inner Circle</h5>
-                        <p>Mindful skincare rituals and timeless natural remedies sent to your inbox.</p>
+                        <h5>Subscribe for Updates</h5>
+                        <p>Skincare guides, haircare tips, and product launches delivered to your inbox.</p>
                         <form action="{{ route('newsletter.subscribe') }}" method="POST">
                             @csrf
                             <input type="email" name="email" required placeholder="Enter your email..." class="form-control" aria-label="Email Address">
@@ -331,7 +328,7 @@
             <div class="vr-popular-header">
                 <div>
                     <span class="vr-popular-eyebrow">
-                        <i class="ri-fire-line"></i> Trending & Popular
+                        More Articles
                     </span>
                     <h2 class="vr-popular-title">Popular Stories From The Journal</h2>
                 </div>

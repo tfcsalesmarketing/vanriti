@@ -112,9 +112,15 @@
             <ul class="sidebar-submenu">
                 @if ($admin->hasPermission(['view-orders', 'manage-orders']))
                 <li class="nav-item">
-                    <a class="nav-link {{ (request()->routeIs('admin.orders.*') && !request()->routeIs('admin.orders.label-cropper') && !request()->routeIs('admin.orders.create')) ? 'active' : '' }}"
+                    <a class="nav-link {{ (request()->routeIs('admin.orders.*') && !request()->routeIs('admin.orders.dropoffs.*') && !request()->routeIs('admin.orders.label-cropper') && !request()->routeIs('admin.orders.create')) ? 'active' : '' }}"
                        href="{{ route('admin.orders.index') }}">
                         <i class="bi bi-receipt"></i><span>All Orders</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.orders.dropoffs.*') ? 'active' : '' }}"
+                       href="{{ route('admin.orders.dropoffs.index') }}">
+                        <i class="bi bi-box-arrow-left text-warning"></i><span>Checkout Drop-offs</span>
                     </a>
                 </li>
                 @if ($admin->hasPermission('manage-orders'))

@@ -17,16 +17,16 @@
                     <div class="vr-auth-hero-body">
                         <ul class="vr-auth-feature-list">
                             <li class="vr-auth-feature-item">
-                                <div class="vr-auth-feature-icon"><i class="ri-gift-line"></i></div>
-                                <div><strong>Exclusive Member Perks</strong><br><small style="opacity: 0.8">Earn reward points &amp; early access to sales</small></div>
+                                <div class="vr-auth-feature-icon"><i class="ri-map-pin-2-line"></i></div>
+                                <div><strong>Saved Addresses</strong><br><small style="opacity: 0.8">Faster checkout with saved delivery details</small></div>
                             </li>
                             <li class="vr-auth-feature-item">
-                                <div class="vr-auth-feature-icon"><i class="ri-flashlight-line"></i></div>
-                                <div><strong>Faster Checkout</strong><br><small style="opacity: 0.8">Saved shipping addresses &amp; instant tracking</small></div>
+                                <div class="vr-auth-feature-icon"><i class="ri-truck-line"></i></div>
+                                <div><strong>Live Order Updates</strong><br><small style="opacity: 0.8">Track orders and download GST invoices</small></div>
                             </li>
                             <li class="vr-auth-feature-item">
                                 <div class="vr-auth-feature-icon"><i class="ri-shield-check-line"></i></div>
-                                <div><strong>Verified Security</strong><br><small style="opacity: 0.8">Instant mobile verification via WhatsApp OTP</small></div>
+                                <div><strong>Verified Security</strong><br><small style="opacity: 0.8">Mobile verification via WhatsApp OTP</small></div>
                             </li>
                         </ul>
                     </div>

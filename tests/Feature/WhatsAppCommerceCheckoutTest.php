@@ -52,7 +52,7 @@ class WhatsAppCommerceCheckoutTest extends TestCase
             'graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.HBgL...']]], 200),
             'api.razorpay.com/v1/orders' => Http::response([
                 'id' => 'order_rp_mock_123',
-                'amount' => 47800,
+                'amount' => 39900,
                 'currency' => 'INR',
                 'receipt' => 'VAN-TEST',
             ], 200),
@@ -64,7 +64,7 @@ class WhatsAppCommerceCheckoutTest extends TestCase
             'api.razorpay.com/v1/payments/*' => Http::response([
                 'id' => 'pay_rp_mock_123',
                 'order_id' => 'order_rp_mock_123',
-                'amount' => 47800,
+                'amount' => 39900,
                 'status' => 'captured',
             ], 200),
         ]);
@@ -114,27 +114,16 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $response->assertStatus(403);
     }
 
-    public function test_shipping_rules_under_499_gets_79_and_over_499_is_free(): void
+    public function test_shipping_rules_always_zero_delivery_charge(): void
     {
         $shippingService = app(WhatsAppShippingService::class);
 
-        // Under 499 => ₹79
-        $calc399 = $shippingService->calculate(399.00);
-        $this->assertEquals(79.0, $calc399['charge']);
-        $this->assertFalse($calc399['eligible_for_free']);
-
-        $calc498 = $shippingService->calculate(498.99);
-        $this->assertEquals(79.0, $calc498['charge']);
-
-        // Exactly 499 => ₹0
-        $calc499 = $shippingService->calculate(499.00);
-        $this->assertEquals(0.0, $calc499['charge']);
-        $this->assertTrue($calc499['eligible_for_free']);
-
-        // Above 499 => ₹0
-        $calc999 = $shippingService->calculate(999.00);
-        $this->assertEquals(0.0, $calc999['charge']);
-        $this->assertTrue($calc999['eligible_for_free']);
+        foreach ([99.00, 399.00, 498.99, 499.00, 999.00] as $subtotal) {
+            $calc = $shippingService->calculate($subtotal);
+            $this->assertEquals(0.0, $calc['charge']);
+            $this->assertTrue($calc['eligible_for_free']);
+            $this->assertEquals(0, $calc['charge_paise']);
+        }
     }
 
     public function test_incoming_catalogue_cart_resolves_products_and_initializes_session(): void
@@ -183,8 +172,8 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $this->assertNotNull($session);
         $this->assertEquals(WhatsAppCheckoutSession::STATUS_COLLECTING_NAME, $session->status);
         $this->assertEquals(399.00, (float) $session->subtotal); // Authoritative backend price, NOT 99999.00
-        $this->assertEquals(79.00, (float) $session->shipping_charge); // Under 499 gets 79
-        $this->assertEquals(478.00, (float) $session->grand_total);
+        $this->assertEquals(0.00, (float) $session->shipping_charge); // Free delivery on all orders
+        $this->assertEquals(399.00, (float) $session->grand_total);
     }
 
     public function test_incoming_cart_rejects_out_of_stock_or_unknown_products(): void
@@ -279,8 +268,8 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $this->assertNotNull($session);
         $this->assertEquals(WhatsAppCheckoutSession::STATUS_COLLECTING_NAME, $session->status);
         $this->assertEquals(299.00, (float) $session->subtotal);
-        $this->assertEquals(79.00, (float) $session->shipping_charge);
-        $this->assertEquals(378.00, (float) $session->grand_total);
+        $this->assertEquals(0.00, (float) $session->shipping_charge);
+        $this->assertEquals(299.00, (float) $session->grand_total);
     }
 
     public function test_conversation_progression_name_pincode_address_confirmation(): void
@@ -394,8 +383,16 @@ class WhatsAppCommerceCheckoutTest extends TestCase
             'expires_at' => now()->addHours(24),
         ]);
 
-        // Customer selects COD
-        $result = $checkoutService->handleIncomingMessage($phone, 'COD', 'msg_cod_select');
+        // Customer selects COD first -> receives 10% Prepaid nudge (no order created yet)
+        $nudgeRes = $checkoutService->handleIncomingMessage($phone, 'COD', 'msg_cod_select');
+        $this->assertTrue($nudgeRes['success']);
+
+        $session->refresh();
+        $this->assertEquals(WhatsAppCheckoutSession::STATUS_CONFIRMING_COD_NUDGE, $session->status);
+        $this->assertNull($session->order_id);
+
+        // Customer chooses Continue with COD -> COD order is placed
+        $result = $checkoutService->handleIncomingMessage($phone, 'CONFIRM_COD_FINAL', 'msg_cod_confirm_final');
         $this->assertTrue($result['success']);
 
         $session->refresh();
@@ -456,8 +453,8 @@ class WhatsAppCommerceCheckoutTest extends TestCase
                 'country' => 'India',
             ],
             'subtotal' => 399.00,
-            'shipping_charge' => 79.00, // < 499 gets 79
-            'grand_total' => 478.00,
+            'shipping_charge' => 0.00,
+            'grand_total' => 399.00,
             'expires_at' => now()->addHours(24),
         ]);
 
@@ -472,14 +469,15 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $this->assertNotEmpty($session->razorpay_order_id);
 
         $order = Order::find($session->order_id);
-        $this->assertEquals(478.00, (float) $order->grand_total);
+        $this->assertEquals(399.00, (float) $order->grand_total);
+        $this->assertEquals(0.00, (float) $order->shipping_charge);
         $this->assertEquals('pending', $order->payment_status);
 
         // Customer opens payment page in browser
         $response = $this->get('/checkout/whatsapp-pay/' . $session->session_token);
         $response->assertStatus(200);
         $response->assertSee('Complete Your Payment');
-        $response->assertSee('478.00');
+        $response->assertSee('399.00');
     }
 
     public function test_razorpay_payment_signature_verification_succeeds_and_marks_order_paid(): void
@@ -516,8 +514,8 @@ class WhatsAppCommerceCheckoutTest extends TestCase
                 'country' => 'India',
             ],
             'subtotal' => 399.00,
-            'shipping_charge' => 79.00,
-            'grand_total' => 478.00,
+            'shipping_charge' => 0.00,
+            'grand_total' => 399.00,
             'expires_at' => now()->addHours(24),
         ]);
 
@@ -581,8 +579,8 @@ class WhatsAppCommerceCheckoutTest extends TestCase
                 'country' => 'India',
             ],
             'subtotal' => 399.00,
-            'shipping_charge' => 79.00,
-            'grand_total' => 478.00,
+            'shipping_charge' => 0.00,
+            'grand_total' => 399.00,
             'expires_at' => now()->addHours(24),
         ]);
 
@@ -657,7 +655,7 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $session = WhatsAppCheckoutSession::findActiveForPhone($phone);
         $this->assertNotNull($session);
         $this->assertEquals(300.00, (float) $session->subtotal);
-        $this->assertEquals(79.00, (float) $session->shipping_charge);
+        $this->assertEquals(0.00, (float) $session->shipping_charge);
         $this->assertCount(1, $session->cart_data['items']);
 
         // 2. Customer provides name, pincode, address
@@ -668,8 +666,8 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $session->refresh();
         $this->assertEquals(WhatsAppCheckoutSession::STATUS_AWAITING_ORDER_CONFIRMATION, $session->status);
         $this->assertEquals(300.00, (float) $session->subtotal);
-        $this->assertEquals(79.00, (float) $session->shipping_charge);
-        $this->assertEquals(379.00, (float) $session->grand_total);
+        $this->assertEquals(0.00, (float) $session->shipping_charge);
+        $this->assertEquals(300.00, (float) $session->grand_total);
 
         // 3. Customer submits 2nd cart with Product 2 only (₹250.00)
         $cart2Res = $checkoutService->handleIncomingCart($phone, $phone, [
@@ -686,22 +684,25 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $this->assertCount(1, $session->cart_data['items']);
         $this->assertEquals('VAN-SKU-250', $session->cart_data['items'][0]['sku']);
         $this->assertEquals(250.00, (float) $session->subtotal);
-        $this->assertEquals(79.00, (float) $session->shipping_charge);
-        $this->assertEquals(329.00, (float) $session->grand_total);
+        $this->assertEquals(0.00, (float) $session->shipping_charge);
+        $this->assertEquals(250.00, (float) $session->grand_total);
 
         // 5. Customer confirms order
         $confirmRes = $checkoutService->handleIncomingMessage($phone, 'CONFIRM_ORDER', 'msg_confirm');
         $this->assertTrue($confirmRes['success']);
 
-        // 6. Customer selects COD
-        $codRes = $checkoutService->handleIncomingMessage($phone, 'PAY_COD', 'msg_cod');
+        // 6. Customer selects COD -> gets 10% Prepaid nudge, then confirms COD again
+        $nudgeRes = $checkoutService->handleIncomingMessage($phone, 'PAY_COD', 'msg_cod_nudge');
+        $this->assertTrue($nudgeRes['success']);
+
+        $codRes = $checkoutService->handleIncomingMessage($phone, 'CONFIRM_COD_FINAL', 'msg_cod');
         $this->assertTrue($codRes['success']);
 
         $session->refresh();
         $order = Order::find($session->order_id);
         $this->assertNotNull($order);
-        $this->assertEquals(329.00, (float) $order->grand_total);
-        $this->assertEquals(79.00, (float) $order->shipping_charge);
+        $this->assertEquals(250.00, (float) $order->grand_total);
+        $this->assertEquals(0.00, (float) $order->shipping_charge);
         $this->assertCount(1, $order->items);
         $this->assertEquals('VAN-SKU-250', $order->items->first()->sku);
     }
@@ -733,7 +734,8 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $checkoutService->handleIncomingMessage($phone, '110001', 'msg_pin_2');
         $checkoutService->handleIncomingMessage($phone, 'Flat 402, Green Valley Apartments', 'msg_addr_2');
         $checkoutService->handleIncomingMessage($phone, 'CONFIRM_ORDER', 'msg_confirm_2');
-        $checkoutService->handleIncomingMessage($phone, 'PAY_COD', 'msg_cod_2');
+        $checkoutService->handleIncomingMessage($phone, 'PAY_COD', 'msg_cod_2_nudge');
+        $checkoutService->handleIncomingMessage($phone, 'CONFIRM_COD_FINAL', 'msg_cod_2');
 
         $session->refresh();
         $order = Order::find($session->order_id);
@@ -776,8 +778,8 @@ class WhatsAppCommerceCheckoutTest extends TestCase
                 'country' => 'India',
             ],
             'subtotal' => 399.00,
-            'shipping_charge' => 79.00,
-            'grand_total' => 478.00,
+            'shipping_charge' => 0.00,
+            'grand_total' => 399.00,
             'expires_at' => now()->addHours(24),
         ]);
 
@@ -805,5 +807,110 @@ class WhatsAppCommerceCheckoutTest extends TestCase
             'diagnostics' => '1',
             'hub_verify_token' => 'vanriti_whatsapp_secret_token',
         ]))->assertStatus(403);
+    }
+
+    public function test_customer_who_switches_from_cod_to_prepaid_nudge_gets_10_percent_off_and_cta_payment_button(): void
+    {
+        $product = $this->createProduct(['selling_price' => 500.00, 'sku' => 'VAN-PREPAID-10']);
+        $phone = '919876543210';
+
+        $checkoutService = app(WhatsAppCheckoutService::class);
+
+        $session = WhatsAppCheckoutSession::create([
+            'session_token' => 'tok_cod_nudge_10',
+            'phone' => $phone,
+            'status' => WhatsAppCheckoutSession::STATUS_AWAITING_PAYMENT_METHOD,
+            'customer_name' => 'Kavya Rao',
+            'pincode' => '560001',
+            'cart_data' => [
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'name' => $product->name,
+                        'sku' => $product->sku,
+                        'quantity' => 1,
+                        'unit_price' => 500.00,
+                        'mrp' => 599.00,
+                        'gst_rate' => 18,
+                        'line_total' => 500.00,
+                    ],
+                ],
+            ],
+            'address_data' => [
+                'address_line1' => '12 MG Road',
+                'city' => 'Bengaluru',
+                'state' => 'Karnataka',
+                'pincode' => '560001',
+                'country' => 'India',
+            ],
+            'subtotal' => 500.00,
+            'shipping_charge' => 0.00,
+            'grand_total' => 500.00,
+            'expires_at' => now()->addHours(24),
+        ]);
+
+        // 1. Customer initially selects COD -> receives 10% Prepaid nudge (no order yet)
+        $nudgeRes = $checkoutService->handleIncomingMessage($phone, 'PAY_COD', 'msg_nudge_1');
+        $this->assertTrue($nudgeRes['success']);
+
+        $session->refresh();
+        $this->assertEquals(WhatsAppCheckoutSession::STATUS_CONFIRMING_COD_NUDGE, $session->status);
+        $this->assertNull($session->order_id);
+
+        Http::assertSent(function ($request) {
+            if (!str_contains($request->url(), 'graph.facebook.com')) {
+                return false;
+            }
+            $interactive = $request->data()['interactive'] ?? [];
+            $buttons = $interactive['action']['buttons'] ?? [];
+            $ids = array_map(fn ($b) => $b['reply']['id'] ?? null, $buttons);
+            return ($interactive['type'] ?? null) === 'button'
+                && in_array('PAY_PREPAID_10', $ids, true)
+                && in_array('CONFIRM_COD_FINAL', $ids, true);
+        });
+
+        // 2. Customer changes mind and chooses Prepaid (10% Off)
+        $prepaidRes = $checkoutService->handleIncomingMessage($phone, 'PAY_PREPAID_10', 'msg_nudge_2');
+        $this->assertTrue($prepaidRes['success']);
+
+        $session->refresh();
+        $this->assertEquals(WhatsAppCheckoutSession::STATUS_PAYMENT_PENDING, $session->status);
+        $this->assertEquals('razorpay', $session->payment_method);
+        $this->assertEquals(50.00, (float) $session->discount_amount);
+        $this->assertEquals(0.00, (float) $session->shipping_charge);
+        $this->assertEquals(450.00, (float) $session->grand_total);
+        $this->assertNotNull($session->order_id);
+
+        $order = Order::find($session->order_id);
+        $this->assertNotNull($order);
+        $this->assertEquals('razorpay', $order->payment_method);
+        $this->assertEquals(0.00, (float) $order->shipping_charge);
+        $this->assertEquals(50.00, (float) $order->prepaid_discount);
+        $this->assertEquals(450.00, (float) $order->grand_total);
+        $this->assertEquals(
+            round((float) $order->grand_total, 2),
+            round((float) $order->taxable_amount + (float) $order->tax_amount, 2)
+        );
+
+        // Verify CTA URL Pay Now button was dispatched with updated totals and order number
+        Http::assertSent(function ($request) use ($order, $session) {
+            if (!str_contains($request->url(), 'graph.facebook.com')) {
+                return false;
+            }
+            $interactive = $request->data()['interactive'] ?? [];
+            if (($interactive['type'] ?? null) !== 'cta_url') {
+                return false;
+            }
+            $bodyText = $interactive['body']['text'] ?? '';
+            $action = $interactive['action'] ?? [];
+            $params = $action['parameters'] ?? [];
+
+            return ($action['name'] ?? null) === 'cta_url'
+                && ($params['display_text'] ?? null) === 'Pay Now'
+                && ($params['url'] ?? '') === 'https://rzp.io/l/mock123'
+                && str_contains($bodyText, $order->order_number)
+                && str_contains($bodyText, '50.00')
+                && str_contains($bodyText, '450.00');
+        });
     }
 }

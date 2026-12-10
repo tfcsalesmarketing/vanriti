@@ -8,15 +8,17 @@ class ShippingService
 {
     public function calculate(float $subtotal, ?Address $address = null, string $method = 'standard'): array
     {
-        $freeThreshold = (float) (setting('free_shipping_threshold', 499) ?: 499);
-        $charge = (float) (setting('shipping_charge', 49) ?: 49);
+        $rawThreshold = setting('free_shipping_threshold', 0);
+        $rawCharge = setting('shipping_charge', 0);
+        $freeThreshold = is_numeric($rawThreshold) ? max(0.0, (float) $rawThreshold) : 0.0;
+        $charge = is_numeric($rawCharge) ? max(0.0, (float) $rawCharge) : 0.0;
 
         if ($address && ! $this->isPincodeServiceable($address->pincode)) {
             throw new \RuntimeException('We are currently not delivering to this pincode.');
         }
 
-        $thresholdExceeded = $subtotal >= $freeThreshold;
-        $shippingCharge = $method === 'express'
+        $thresholdExceeded = $subtotal >= $freeThreshold || $charge <= 0;
+        $shippingCharge = $method === 'express' && $charge > 0
             ? $charge + 50
             : $charge;
 

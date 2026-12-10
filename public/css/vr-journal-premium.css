@@ -18,36 +18,19 @@
 
 /* Journal Hero Header */
 .vr-journal-hero {
-    background: linear-gradient(180deg, #F9F7F1 0%, #F4EFE3 100%);
-    border-bottom: 1px solid rgba(230, 226, 214, 0.7);
-    padding: 3.5rem 0 2.5rem;
+    background: #F7F4EC;
+    border-bottom: 1px solid rgba(230, 226, 214, 0.85);
+    padding: 3.25rem 0 2.5rem;
     position: relative;
-    overflow: hidden;
-}
-.vr-journal-hero::before {
-    content: "";
-    position: absolute;
-    top: -40%;
-    right: -10%;
-    width: 500px;
-    height: 500px;
-    background: radial-gradient(circle, rgba(111, 135, 54, 0.08) 0%, transparent 70%);
-    pointer-events: none;
-    border-radius: 50%;
 }
 .vr-journal-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.78rem;
+    display: inline-block;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--vr-green, #6F8736);
-    background: rgba(111, 135, 54, 0.1);
-    padding: 0.35rem 0.9rem;
-    border-radius: 999px;
-    margin-bottom: 1rem;
+    margin-bottom: 0.65rem;
 }
 .vr-journal-title {
     font-size: clamp(2rem, 4vw, 3.25rem);
@@ -438,24 +421,13 @@
 
 /* Journal Newsletter Strip */
 .vr-journal-newsletter {
-    background: linear-gradient(135deg, var(--vr-green-dark, #263D25) 0%, #1a2a19 100%);
-    border-radius: 24px;
-    padding: 3.5rem 2.5rem;
+    background: var(--vr-green-dark, #263D25);
+    border-radius: 14px;
+    padding: 3rem 2.25rem;
     color: #F7F4EA;
     position: relative;
-    overflow: hidden;
-    box-shadow: 0 20px 45px rgba(26, 42, 25, 0.25);
-    margin-top: 4rem;
-}
-.vr-journal-newsletter::before {
-    content: "";
-    position: absolute;
-    top: -50px;
-    right: -50px;
-    width: 250px;
-    height: 250px;
-    background: radial-gradient(circle, rgba(181, 138, 58, 0.25) 0%, transparent 70%);
-    border-radius: 50%;
+    box-shadow: 0 10px 28px rgba(26, 42, 25, 0.14);
+    margin-top: 3.5rem;
 }
 .vr-journal-newsletter h3 {
     font-size: clamp(1.6rem, 3vw, 2.2rem);
@@ -1081,18 +1053,13 @@
     margin-bottom: 2.25rem;
 }
 .vr-popular-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.74rem;
-    font-weight: 750;
-    letter-spacing: 0.15em;
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #B58A3A;
-    background: rgba(181, 138, 58, 0.12);
-    padding: 0.3rem 0.8rem;
-    border-radius: 999px;
-    margin-bottom: 0.5rem;
+    color: #8A6826;
+    margin-bottom: 0.35rem;
 }
 .vr-popular-title {
     font-size: clamp(1.5rem, 2.8vw, 2.1rem);

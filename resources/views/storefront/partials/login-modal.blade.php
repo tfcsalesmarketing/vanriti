@@ -28,51 +28,38 @@
 
                 {{-- Left Brand Showcase (Desktop only >= 768px) --}}
                 <div class="vr-modal-brand-col">
-                    {{-- Decorative Botanical Leaf --}}
-                    <div class="vr-brand-leaf-art" aria-hidden="true">
-                        <svg viewBox="0 0 200 240" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M100 10 C50 60 20 120 20 170 C20 210 50 230 100 230 C150 230 180 210 180 170 C180 120 150 60 100 10 Z"
-                                  fill="rgba(111,135,54,0.12)" stroke="rgba(181,138,58,0.3)" stroke-width="1.2"/>
-                            <path d="M100 25 V220" stroke="rgba(181,138,58,0.25)" stroke-width="1.2"/>
-                            <path d="M100 70 C75 95 45 115 35 125" stroke="rgba(181,138,58,0.2)" stroke-width="1"/>
-                            <path d="M100 95 C125 120 155 140 165 150" stroke="rgba(181,138,58,0.2)" stroke-width="1"/>
-                            <path d="M100 130 C75 155 50 175 40 185" stroke="rgba(181,138,58,0.2)" stroke-width="1"/>
-                            <path d="M100 155 C125 180 150 195 160 205" stroke="rgba(181,138,58,0.2)" stroke-width="1"/>
-                        </svg>
-                    </div>
-
                     <div class="vr-brand-content-wrap">
                         <div class="vr-brand-badge-circle">
                             @if ($loginLogo)
                                 <img src="{{ image_url($loginLogo, 'favicon.ico') }}" alt="{{ store_name() }}" class="vr-brand-logo-img">
                             @else
-                                <i class="ri-leaf-line vr-brand-fallback-icon"></i>
+                                <i class="ri-store-2-line vr-brand-fallback-icon"></i>
                             @endif
                         </div>
 
                         <div class="vr-brand-name">{{ strtoupper(store_name()) }}</div>
-                        <div class="vr-brand-tagline">{{ setting('store_tagline', 'Pure by Nature • Botanical Wellness') }}</div>
+                        <div class="vr-brand-tagline">{{ setting('store_tagline', 'Pure by Nature') }}</div>
 
                         <div class="vr-brand-perks-list">
                             <div class="vr-perk-item">
                                 <div class="vr-perk-icon-circle"><i class="ri-whatsapp-fill"></i></div>
                                 <div class="vr-perk-text">
-                                    <strong>Instant 1-Click Login</strong>
-                                    <span>Code sent direct to WhatsApp</span>
+                                    <strong>Quick WhatsApp Login</strong>
+                                    <span>OTP sent directly to your WhatsApp</span>
                                 </div>
                             </div>
                             <div class="vr-perk-item">
                                 <div class="vr-perk-icon-circle"><i class="ri-shield-check-fill"></i></div>
                                 <div class="vr-perk-text">
-                                    <strong>100% Safe &amp; Verified</strong>
+                                    <strong>Safe &amp; Verified</strong>
                                     <span>Encrypted customer checkout</span>
                                 </div>
                             </div>
                             <div class="vr-perk-item">
-                                <div class="vr-perk-icon-circle"><i class="ri-magic-line"></i></div>
+                                <div class="vr-perk-icon-circle"><i class="ri-lock-password-line"></i></div>
                                 <div class="vr-perk-text">
-                                    <strong>WhatsApp OTP Verification</strong>
-                                    <span>Fast verification for your account</span>
+                                    <strong>No Password Required</strong>
+                                    <span>Sign in using a one-time code</span>
                                 </div>
                             </div>
                         </div>
@@ -87,11 +74,8 @@
                 <div class="vr-modal-form-col">
                     {{-- Header --}}
                     <div class="vr-form-headline-wrap">
-                        <div class="vr-form-kicker">
-                            <span class="vr-kicker-sparkle">✨</span> FAST SIGN-IN
-                        </div>
-                        <h4 class="vr-form-heading" id="vrLoginModalTitle">Welcome to {{ store_name() }}</h4>
-                        <p class="vr-login-heading" id="vrLoginModalSubtitle">Quick WhatsApp verification for fast login</p>
+                        <h4 class="vr-form-heading" id="vrLoginModalTitle">Sign in to {{ store_name() }}</h4>
+                        <p class="vr-login-heading" id="vrLoginModalSubtitle">Enter your WhatsApp number for OTP verification</p>
                     </div>
 
                     {{-- ── PANEL 1: WhatsApp OTP (Default & Recommended) ── --}}
@@ -111,7 +95,6 @@
                                 </label>
                                 <div class="vr-phone-field">
                                     <div class="vr-prefix-tag">
-                                        <span class="vr-flag-emoji">🇮🇳</span>
                                         <span class="vr-prefix-num">+91</span>
                                     </div>
                                     <input type="tel" name="phone" id="vrLoginModalOtpPhone"
@@ -138,10 +121,10 @@
 
                             <div class="vr-auto-signup-banner">
                                 <div class="vr-auto-signup-icon">
-                                    <i class="ri-sparkling-fill"></i>
+                                    <i class="ri-information-line"></i>
                                 </div>
                                 <div class="vr-auto-signup-text">
-                                    <strong>New to {{ store_name() }}?</strong> No registration needed. Your account will be created automatically upon verification!
+                                    <strong>New customer?</strong> Your account is created automatically after WhatsApp verification.
                                 </div>
                             </div>
                         </div>

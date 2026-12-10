@@ -149,7 +149,7 @@ class ProductAPlusContentTest extends TestCase
         $response = $this->get(route('product.show', $this->product->slug));
 
         $response->assertOk();
-        $response->assertSee('Enhanced Ayurvedic Experience');
+        $response->assertSee('Ingredients & Formulation Details');
         $response->assertSee('Handcrafted Golden Elixir');
         $response->assertSee('Ancient Radiance Secret');
         $response->assertSee('Proven Radiant Results');
@@ -166,7 +166,7 @@ class ProductAPlusContentTest extends TestCase
         $response = $this->get(route('product.show', $this->product->slug));
 
         $response->assertOk();
-        $response->assertSee('Enhanced Ayurvedic Experience');
+        $response->assertSee('Ingredients & Formulation Details');
         $response->assertSee('Botanical Standards & Product Attributes');
         $response->assertSee('Traditional Botanicals');
         $response->assertSee('Time-Honored Botanical Care');

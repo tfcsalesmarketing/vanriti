@@ -118,7 +118,7 @@ class MetaPurchaseConfirmedOrderTest extends TestCase
         $this->assertTrue($confirmed);
 
         $order->refresh();
-        $this->assertSame('processing', $order->order_status);
+        $this->assertSame('confirmed', $order->order_status);
 
         // 5. VERIFY: Now Meta CAPI Purchase is dispatched and ledger row is recorded
         $this->assertSame(1, AnalyticsConversion::where('event_type', 'purchase')->where('order_number', $order->order_number)->count());

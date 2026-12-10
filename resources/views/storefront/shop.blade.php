@@ -72,21 +72,13 @@
 
 <div class="container py-4">
     <div class="mb-4">
-        <h1 class="h4 fw-bold mb-1 d-flex align-items-center flex-wrap gap-2" style="color:var(--vr-green-dark);">
+        <h1 class="h4 fw-bold mb-1" style="color:var(--vr-green-dark);">
             @if ($query !== '')
-                <span>Search results for '{{ $query }}'</span>
+                Search results for '{{ $query }}'
             @elseif ($flagTitle)
-                <span>{{ $flagTitle }}</span>
+                {{ $flagTitle }}
             @else
-                <span>Shop</span>
-            @endif
-
-            @if (!empty($isFeatured))
-                <span class="vr-flag-badge vr-flag-featured" style="font-size:0.68rem;"><i class="ri-sparkling-fill"></i> Featured</span>
-            @elseif (!empty($isBestseller))
-                <span class="vr-flag-badge vr-flag-bestseller" style="font-size:0.68rem;"><i class="ri-fire-fill"></i> Bestseller</span>
-            @elseif (!empty($isNewArrival))
-                <span class="vr-flag-badge vr-flag-new" style="font-size:0.68rem;"><i class="ri-sparkles-line"></i> New Arrival</span>
+                Shop
             @endif
         </h1>
         <p class="text-muted small mb-0">{{ $products->total() }} product{{ $products->total() === 1 ? '' : 's' }}</p>

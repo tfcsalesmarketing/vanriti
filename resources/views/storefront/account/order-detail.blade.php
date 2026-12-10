@@ -71,7 +71,7 @@
                                 @else
                                     <div class="mt-2">
                                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-1 px-2.5" style="font-size:0.75rem;">
-                                            <i class="bi bi-patch-check-fill me-1"></i>Reviewed &bull; {{ $item->review->rating }} ★
+                                            <i class="bi bi-patch-check-fill me-1"></i>Reviewed &bull; {{ $item->review->rating }}/5
                                         </span>
                                     </div>
                                 @endif
@@ -218,7 +218,7 @@
                         @endif
                         @if ((float) $order->prepaid_discount > 0)
                             <div class="d-flex justify-content-between text-success">
-                                <span><i class="ri-flashlight-line me-1"></i>Prepaid Instant Discount</span>
+                                <span>Prepaid Discount</span>
                                 <span class="fw-semibold">- {{ format_price($order->prepaid_discount) }}</span>
                             </div>
                         @endif

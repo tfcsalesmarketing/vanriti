@@ -19,6 +19,7 @@ class WhatsAppCheckoutSession extends Model
     public const STATUS_COLLECTING_ADDRESS = 'collecting_address';
     public const STATUS_AWAITING_ORDER_CONFIRMATION = 'awaiting_order_confirmation';
     public const STATUS_AWAITING_PAYMENT_METHOD = 'awaiting_payment_method';
+    public const STATUS_CONFIRMING_COD_NUDGE = 'confirming_cod_nudge';
     public const STATUS_PAYMENT_PENDING = 'payment_pending';
     public const STATUS_ORDER_CONFIRMED = 'order_confirmed';
     public const STATUS_CANCELLED = 'cancelled';
@@ -75,6 +76,7 @@ class WhatsAppCheckoutSession extends Model
                 self::STATUS_COLLECTING_ADDRESS,
                 self::STATUS_AWAITING_ORDER_CONFIRMATION,
                 self::STATUS_AWAITING_PAYMENT_METHOD,
+                self::STATUS_CONFIRMING_COD_NUDGE,
                 self::STATUS_PAYMENT_PENDING,
             ])
             ->update(['status' => self::STATUS_EXPIRED]);

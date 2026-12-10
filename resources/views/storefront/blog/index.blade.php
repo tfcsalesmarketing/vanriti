@@ -36,11 +36,11 @@
 <section class="vr-journal-hero">
     <div class="container text-center">
         <div class="vr-journal-eyebrow">
-            <i class="ri-leaf-line"></i> The {{ store_name() }} Journal
+            The {{ store_name() }} Journal
         </div>
-        <h1 class="vr-journal-title">Stories, Wellness Rituals & Pure Living</h1>
+        <h1 class="vr-journal-title">Stories, Recipes &amp; Care Guides</h1>
         <p class="vr-journal-lead">
-            Thoughtful guides on clean botanicals, conscious self-care rituals, and timeless natural wellness curated for your everyday lifestyle.
+            Practical guides on haircare, skincare routines, and everyday Ayurvedic living.
         </p>
 
         {{-- Filter Navigation & Search --}}
@@ -167,16 +167,12 @@
             </div>
         @endif
 
-        {{-- Luxury Journal Newsletter Banner --}}
         <div class="vr-journal-newsletter">
             <div class="row align-items-center g-4">
                 <div class="col-lg-6">
-                    <div class="d-inline-flex align-items-center gap-2 mb-2 text-warning small fw-bold text-uppercase" style="letter-spacing: 0.15em;">
-                        <i class="ri-mail-star-line"></i> The Vanriti Circle
-                    </div>
-                    <h3>Rituals, Recipes & Timeless Wellness</h3>
+                    <h3>Subscribe to The {{ store_name() }} Journal</h3>
                     <p class="mb-0">
-                        Join our quiet circle. Receive mindful skincare rituals, natural remedies, and exclusive seasonal formulations directly to your inbox.
+                        Get skincare guides, new product updates, and subscriber-only offers in your inbox.
                     </p>
                 </div>
                 <div class="col-lg-6">
@@ -186,7 +182,7 @@
                             <input type="email" name="email" required placeholder="Enter your email address..." class="form-control" aria-label="Email Address">
                             <button type="submit" class="btn">Subscribe</button>
                         </div>
-                        <div class="small opacity-75 mt-2 ps-2">No spam. Only meaningful, slow living wisdom. Unsubscribe anytime.</div>
+                        <div class="small opacity-75 mt-2 ps-2">Unsubscribe anytime.</div>
                     </form>
                 </div>
             </div>

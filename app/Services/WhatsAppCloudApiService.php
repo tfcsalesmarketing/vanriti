@@ -226,6 +226,130 @@ class WhatsAppCloudApiService
     }
 
     /**
+     * Send an interactive list message (up to 10 selectable rows across sections).
+     *
+     * @param  array<int, array{title?: string, rows: array<int, array{id: string, title: string, description?: string}>}>  $sections
+     */
+    public function sendInteractiveListMessage(
+        string $to,
+        string $bodyText,
+        string $buttonText,
+        array $sections,
+        ?string $headerText = null,
+        ?string $footerText = null
+    ): array {
+        if (! $this->isConfigured()) {
+            return ['success' => false, 'message' => 'WhatsApp Cloud API is not configured.'];
+        }
+
+        $to = $this->formatRecipientPhone($to);
+
+        $formattedSections = [];
+        foreach ($sections as $section) {
+            $rows = [];
+            foreach (array_slice($section['rows'] ?? [], 0, 10) as $row) {
+                $item = [
+                    'id' => (string) \Illuminate\Support\Str::limit((string) ($row['id'] ?? ''), 200, ''),
+                    'title' => (string) \Illuminate\Support\Str::limit((string) ($row['title'] ?? ''), 24, ''),
+                ];
+                if (! empty($row['description'])) {
+                    $item['description'] = (string) \Illuminate\Support\Str::limit((string) $row['description'], 72, '');
+                }
+                $rows[] = $item;
+            }
+            if ($rows !== []) {
+                $formattedSections[] = [
+                    'title' => (string) \Illuminate\Support\Str::limit((string) ($section['title'] ?? 'Options'), 24, ''),
+                    'rows' => $rows,
+                ];
+            }
+        }
+
+        $interactive = [
+            'type' => 'list',
+            'body' => ['text' => $bodyText],
+            'action' => [
+                'button' => (string) \Illuminate\Support\Str::limit($buttonText, 20, ''),
+                'sections' => $formattedSections,
+            ],
+        ];
+
+        if ($headerText) {
+            $interactive['header'] = [
+                'type' => 'text',
+                'text' => (string) \Illuminate\Support\Str::limit($headerText, 60, ''),
+            ];
+        }
+
+        if ($footerText) {
+            $interactive['footer'] = [
+                'text' => (string) \Illuminate\Support\Str::limit($footerText, 60, ''),
+            ];
+        }
+
+        $payload = [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $to,
+            'type' => 'interactive',
+            'interactive' => $interactive,
+        ];
+
+        return $this->postMessage($payload);
+    }
+
+    /**
+     * Send interactive Call-To-Action URL button message (e.g. Pay Now payment link button).
+     */
+    public function sendInteractiveCtaUrlMessage(
+        string $to,
+        string $bodyText,
+        string $buttonText,
+        string $url,
+        ?string $headerText = null,
+        ?string $footerText = null
+    ): array {
+        if (! $this->isConfigured()) {
+            return ['success' => false, 'message' => 'WhatsApp Cloud API is not configured.'];
+        }
+
+        $to = $this->formatRecipientPhone($to);
+
+        $interactive = [
+            'type' => 'cta_url',
+            'body' => ['text' => $bodyText],
+            'action' => [
+                'name' => 'cta_url',
+                'parameters' => [
+                    'display_text' => (string) \Illuminate\Support\Str::limit($buttonText, 20, ''),
+                    'url' => $url,
+                ],
+            ],
+        ];
+
+        if ($headerText) {
+            $interactive['header'] = [
+                'type' => 'text',
+                'text' => (string) \Illuminate\Support\Str::limit($headerText, 60, ''),
+            ];
+        }
+
+        if ($footerText) {
+            $interactive['footer'] = [
+                'text' => (string) \Illuminate\Support\Str::limit($footerText, 60, ''),
+            ];
+        }
+
+        return $this->postMessage([
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $to,
+            'type' => 'interactive',
+            'interactive' => $interactive,
+        ]);
+    }
+
+    /**
      * Send catalogue message or multi-product message if catalog_id is configured,
      * otherwise falls back to a curated text showcase with direct shopping link.
      */

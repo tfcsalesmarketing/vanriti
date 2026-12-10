@@ -762,7 +762,7 @@ class OrderController extends Controller
 
         $oldStatus = $order->order_status;
         $order->update([
-            'order_status' => 'processing',
+            'order_status' => 'confirmed',
             'internal_notes' => trim(($order->internal_notes ? $order->internal_notes . "\n" : '') . '[' . now()->format('d M Y H:i') . '] COD confirmed manually by admin ' . auth('admin')->user()?->name),
         ]);
 
@@ -770,15 +770,17 @@ class OrderController extends Controller
             auth('admin')->user(),
             $order,
             $oldStatus,
-            'processing',
+            'confirmed',
             'COD confirmed manually by admin.'
         );
 
-        if ((bool) setting('delhivery_auto_push', false)) {
-            \App\Jobs\PushOrderToDelhivery::dispatch($order);
+        if ((bool) setting('delhivery_auto_push', false) || ($order->checkout_source === 'shiprocket_fast_checkout' && (bool) setting('fast_checkout_sync_to_delhivery', true))) {
+            if ((bool) setting('delhivery_enabled', false)) {
+                \App\Jobs\PushOrderToDelhivery::dispatch($order);
+            }
         }
 
-        return back()->with('success', "Order #{$order->order_number} COD confirmed and moved to processing!");
+        return back()->with('success', "Order #{$order->order_number} COD confirmed!");
     }
 
     public function resendCodPrompt(Order $order): RedirectResponse

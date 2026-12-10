@@ -45,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'delhivery/webhook',
             'whatsapp/webhook',
             'webhooks/fast-checkout',
+            'webhooks/fast-checkout/abandoned',
             'push/track-click/*',
         ]);
 

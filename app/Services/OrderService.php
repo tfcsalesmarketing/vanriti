@@ -110,14 +110,16 @@ class OrderService
             $subtotal = round($subtotal, 2);
             $couponDiscount = 0.0;
 
-            // Prepaid Discount (Instant 2% or configured percentage for online/prepaid payments)
-            $prepaidDiscountEnabled = (bool) setting('prepaid_discount_enabled', true);
-            $prepaidPercentage = $prepaidDiscountEnabled ? max(0.0, (float) setting('prepaid_discount_percentage', 2.0)) : 0.0;
+            // Prepaid Discount (configured percentage or explicit checkout override for online/prepaid payments)
+            $hasOverridePct = array_key_exists('prepaid_discount_percentage', $orderData) && is_numeric($orderData['prepaid_discount_percentage']);
+            $prepaidDiscountEnabled = $hasOverridePct || (bool) setting('prepaid_discount_enabled', true);
+            $prepaidPercentage = $hasOverridePct
+                ? max(0.0, (float) $orderData['prepaid_discount_percentage'])
+                : ($prepaidDiscountEnabled ? max(0.0, (float) setting('prepaid_discount_percentage', 2.0)) : 0.0);
             $isPrepaid = in_array($orderData['payment_method'] ?? '', ['razorpay', 'upi', 'prepaid'], true);
 
             $prepaidDiscount = 0.0;
             if ($isPrepaid && empty($orderData['skip_prepaid_discount']) && $prepaidPercentage > 0 && $subtotal > 0) {
-                // Additional 2% discount on the order subtotal before coupon discount
                 $prepaidDiscount = round(($subtotal * $prepaidPercentage) / 100, 2);
             }
 

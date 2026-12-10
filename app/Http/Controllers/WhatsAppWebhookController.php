@@ -171,6 +171,8 @@ class WhatsAppWebhookController extends Controller
                     if (str_starts_with($buttonPayload, 'COD_CONFIRM_')) {
                         $orderNumber = substr($buttonPayload, strlen('COD_CONFIRM_'));
                         app(\App\Services\CodConfirmationService::class)->handleCustomerConfirm($orderNumber, $from);
+                    } elseif (str_starts_with($buttonPayload, 'COD_CANCEL_REASON_')) {
+                        app(\App\Services\CodConfirmationService::class)->handleCancelReasonSelection($buttonPayload, $from);
                     } elseif (str_starts_with($buttonPayload, 'COD_CANCEL_')) {
                         $orderNumber = substr($buttonPayload, strlen('COD_CANCEL_'));
                         app(\App\Services\CodConfirmationService::class)->handleCustomerCancel($orderNumber, $from);
@@ -193,6 +195,8 @@ class WhatsAppWebhookController extends Controller
                     if (str_starts_with($buttonId, 'COD_CONFIRM_')) {
                         $orderNumber = substr($buttonId, strlen('COD_CONFIRM_'));
                         app(\App\Services\CodConfirmationService::class)->handleCustomerConfirm($orderNumber, $from);
+                    } elseif (str_starts_with($buttonId, 'COD_CANCEL_REASON_')) {
+                        app(\App\Services\CodConfirmationService::class)->handleCancelReasonSelection($buttonId, $from);
                     } elseif (str_starts_with($buttonId, 'COD_CANCEL_')) {
                         $orderNumber = substr($buttonId, strlen('COD_CANCEL_'));
                         app(\App\Services\CodConfirmationService::class)->handleCustomerCancel($orderNumber, $from);

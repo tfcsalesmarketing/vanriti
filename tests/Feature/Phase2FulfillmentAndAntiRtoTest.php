@@ -123,7 +123,8 @@ class Phase2FulfillmentAndAntiRtoTest extends TestCase
 
         // Mock WhatsApp Cloud API so no live HTTP calls happen
         $this->mock(WhatsAppCloudApiService::class, function ($mock) {
-            $mock->shouldReceive('sendTextMessage')->andReturn(['messages' => [['id' => 'wamid.123']]]);
+            $mock->shouldReceive('sendTextMessage')->andReturn(['success' => true, 'messages' => [['id' => 'wamid.123']]]);
+            $mock->shouldReceive('sendInteractiveListMessage')->once()->andReturn(['success' => true, 'messages' => [['id' => 'wamid.list123']]]);
         });
 
         // Test Customer Confirms
@@ -131,9 +132,9 @@ class Phase2FulfillmentAndAntiRtoTest extends TestCase
         $this->assertTrue($confirmResult);
 
         $order->refresh();
-        $this->assertSame('processing', $order->order_status);
+        $this->assertSame('confirmed', $order->order_status);
 
-        // Put to pending again to test Cancellation
+        // Put to pending again to test Cancellation + 5-option reason prompt + reason selection
         $order->update(['order_status' => 'pending']);
         $cancelResult = app(CodConfirmationService::class)->handleCustomerCancel('VR-COD-2001', '9876543210');
         $this->assertTrue($cancelResult);
@@ -144,5 +145,13 @@ class Phase2FulfillmentAndAntiRtoTest extends TestCase
         // Stock restored (10 + 2 = 12)
         $variant->refresh();
         $this->assertSame(12, $variant->stock);
+
+        // Selecting one of the 5 WhatsApp cancellation reasons stores it on the order
+        $reasonSaved = app(CodConfirmationService::class)->handleCancelReasonSelection(
+            'COD_CANCEL_REASON_too_expensive_VR-COD-2001',
+            '9876543210'
+        );
+        $this->assertTrue($reasonSaved);
+        $this->assertSame('Product is too expensive', $order->fresh()->cancellation_reason);
     }
 }

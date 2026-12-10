@@ -1,15 +1,13 @@
 @php
-    $title = $data['title'] ?? 'Featured Botanical Ingredients';
-    $subtitle = $data['subtitle'] ?? 'Key plant botanicals present in this formulation.';
+    $title = $data['title'] ?? 'Key Ingredients';
+    $subtitle = $data['subtitle'] ?? 'Primary ingredients used in this formulation.';
     $items = $data['items'] ?? [];
     $rawContent = $data['raw_content'] ?? ($product->ingredients ?? '');
 @endphp
 
 <div class="vr-aplus-module vr-aplus-ingredients mb-5">
     <div class="vr-aplus-sec-header text-center mb-4">
-        <h3 class="vr-aplus-sec-title">
-            <i class="ri-leaf-line text-success me-1"></i> {{ $title }}
-        </h3>
+        <h3 class="vr-aplus-sec-title">{{ $title }}</h3>
         @if ($subtitle)
             <p class="vr-aplus-sec-subtitle">{{ $subtitle }}</p>
         @endif
@@ -30,7 +28,7 @@
                             <img src="{{ image_url($herbImg, 'favicon.ico') }}" alt="{{ $herbName }}" class="vr-aplus-herb-img" loading="lazy">
                         @else
                             <div class="vr-aplus-herb-fallback-icon">
-                                <i class="ri-plant-line"></i>
+                                <span class="fw-bold">{{ strtoupper(mb_substr($herbName ?: 'V', 0, 1)) }}</span>
                             </div>
                         @endif
                     </div>

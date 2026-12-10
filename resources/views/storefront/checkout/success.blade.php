@@ -73,7 +73,7 @@
 
                         @if ((float) $order->prepaid_discount > 0)
                             <div class="d-flex justify-content-between small mb-2 text-success">
-                                <span><i class="ri-flashlight-line me-1"></i>Prepaid Instant Discount</span>
+                                <span>Prepaid Discount</span>
                                 <span class="fw-semibold">- {{ format_price($order->prepaid_discount) }}</span>
                             </div>
                         @endif

@@ -158,7 +158,7 @@
 <div class="offcanvas offcanvas-start vr-app-drawer" tabindex="-1" id="vrCategoryPanel" aria-labelledby="vrCategoryPanelLabel">
     <div class="offcanvas-header vr-drawer-header">
         <div class="d-flex align-items-center gap-2">
-            <div class="vr-header-icon-box"><i class="ri-leaf-fill"></i></div>
+            <div class="vr-header-icon-box"><i class="ri-apps-2-line"></i></div>
             <div>
                 <h6 class="offcanvas-title fw-bold mb-0" id="vrCategoryPanelLabel">Explore Categories</h6>
                 <span class="small text-muted">Browse items by category</span>
@@ -306,10 +306,10 @@
             <span class="vr-dock-label">Menu</span>
         </button>
 
-        {{-- Item 2: Category (Leaf Icon) --}}
+        {{-- Item 2: Category --}}
         <button type="button" class="vr-dock-item" data-bs-toggle="offcanvas" data-bs-target="#vrCategoryPanel" aria-controls="vrCategoryPanel" aria-label="Browse categories">
             <div class="vr-dock-icon">
-                <i class="ri-leaf-line" aria-hidden="true"></i>
+                <i class="ri-apps-2-line" aria-hidden="true"></i>
             </div>
             <span class="vr-dock-label">Category</span>
         </button>

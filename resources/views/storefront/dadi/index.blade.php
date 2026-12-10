@@ -100,7 +100,7 @@
 
                                 <ul class="dadi-onboard-list">
                                     <li class="dadi-onboard-list-item">
-                                        <span class="dadi-onboard-list-icon"><i class="ri-leaf-fill"></i></span>
+                                        <span class="dadi-onboard-list-icon"><i class="ri-user-heart-line"></i></span>
                                         <span class="dadi-onboard-list-body">
                                             <strong>Baal</strong>
                                             <small>Jhadna, dryness, dandruff, oiliness</small>
@@ -114,7 +114,7 @@
                                         </span>
                                     </li>
                                     <li class="dadi-onboard-list-item">
-                                        <span class="dadi-onboard-list-icon"><i class="ri-sparkling-2-fill"></i></span>
+                                        <span class="dadi-onboard-list-icon"><i class="ri-heart-pulse-line"></i></span>
                                         <span class="dadi-onboard-list-body">
                                             <strong>Wellness</strong>
                                             <small>Neend, stress, energy, dincharya</small>

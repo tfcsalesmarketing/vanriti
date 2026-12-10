@@ -391,7 +391,7 @@
                         </span>
                         <span class="vr-pdp-status-pill">
                             <i class="ri-shield-check-fill"></i>
-                            <span>Free Delivery &gt; {{ format_price(setting('free_shipping_threshold', 499)) }}</span>
+                            <span>{{ (float) setting('free_shipping_threshold', 0) <= 0 ? 'Free Delivery' : 'Free Delivery > ' . format_price(setting('free_shipping_threshold', 499)) }}</span>
                         </span>
                     </div>
                 </div>
@@ -407,7 +407,7 @@
                     </div>
                     <div class="vr-pdp-trust-info">
                         <span class="vr-pdp-trust-title">Free Shipping</span>
-                        <span class="vr-pdp-trust-desc">Above {{ format_price(setting('free_shipping_threshold', 499)) }}</span>
+                        <span class="vr-pdp-trust-desc">{{ (float) setting('free_shipping_threshold', 0) <= 0 ? 'On All Orders' : 'Above ' . format_price(setting('free_shipping_threshold', 499)) }}</span>
                     </div>
                 </div>
 
@@ -433,7 +433,7 @@
 
                 <div class="vr-pdp-trust-card">
                     <div class="vr-pdp-trust-icon">
-                        <i class="ri-leaf-line"></i>
+                        <i class="ri-verified-badge-line"></i>
                     </div>
                     <div class="vr-pdp-trust-info">
                         <span class="vr-pdp-trust-title">100% Ayurvedic</span>
@@ -1165,7 +1165,7 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
                   if (window.vrLoginModal && typeof window.vrLoginModal.open === 'function') {
                       window.vrLoginModal.pendingForm = form;
                       window.vrLoginModal.open({
-                          title: '⚡ Fast Checkout with WhatsApp',
+                          title: 'Sign in with WhatsApp',
                           purpose: 'fast_checkout',
                           redirect: '{{ route('cart.index') }}'
                       });
@@ -1244,7 +1244,7 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
                 ajaxAdd(buyBtn, function () {
                     if (window.vrLoginModal && typeof window.vrLoginModal.open === 'function') {
                         window.vrLoginModal.open({
-                            title: '⚡ Fast Checkout with WhatsApp',
+                            title: 'Sign in with WhatsApp',
                             purpose: 'fast_checkout',
                             redirect: '{{ route('cart.index') }}'
                         });
@@ -1316,7 +1316,7 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
                     ajaxAdd(btn, function () {
                         if (window.vrLoginModal && typeof window.vrLoginModal.open === 'function') {
                             window.vrLoginModal.open({
-                                title: '⚡ Fast Checkout with WhatsApp',
+                                title: 'Sign in with WhatsApp',
                                 purpose: 'fast_checkout',
                                 redirect: '{{ route('cart.index') }}'
                             });
@@ -1516,7 +1516,7 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
             resultBox.classList.remove('d-none');
             dateEl.textContent = 'Delivery by ' + (data.estimated_delivery || '3-5 days');
             noteEl.textContent = data.dispatch_note || 'Dispatches within 24 hours';
-            locationEl.textContent = data.location_display ? '📍 ' + data.location_display : '';
+            locationEl.textContent = data.location_display ? data.location_display : '';
             if (codText) {
                 codText.textContent = data.cod_available ? 'COD Available' : 'Prepaid Only';
                 var codIcon = document.querySelector('#vrPdpCodBadge i');
@@ -1606,7 +1606,7 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
             msg.className = 'small mt-1.5 fw-semibold ' + (data.success ? 'text-success' : 'text-danger');
             msg.textContent = data.message;
             if (data.success) {
-                btn.textContent = 'Subscribed ✓';
+                btn.textContent = 'Subscribed';
             } else {
                 btn.disabled = false;
                 btn.textContent = 'Notify Me';

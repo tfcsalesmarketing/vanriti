@@ -322,6 +322,9 @@
                                 @php
                                     $fcWebhookSecret = (string) (secret_setting('fast_checkout_webhook_secret', '') ?: secret_setting('fast_checkout_api_secret', ''));
                                     $fcWebhookUrl = url('/webhooks/fast-checkout');
+                                    $fcAbandonWebhookUrl = $fcWebhookSecret !== ''
+                                        ? url('/webhooks/fast-checkout/abandoned').'?token='.urlencode($fcWebhookSecret)
+                                        : url('/webhooks/fast-checkout/abandoned');
                                     $fcProductsUrl = url('/fast-checkout/catalog/products');
                                     $fcCollectionsUrl = url('/fast-checkout/catalog/collections');
                                     $fcCollectionProductsUrl = url('/fast-checkout/catalog/collection-products');
@@ -336,6 +339,15 @@
                                             <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="fc-webhook-url">{{ $fcWebhookUrl }}</code>
                                             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('fc-webhook-url').textContent); if(window.vrToast) window.vrToast('Copied Webhook URL!');" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
                                         </div>
+                                    </div>
+
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold mb-1">Abandon Cart / Drop-off Reason Webhook URL (POST)</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="fc-abandon-webhook-url">{{ $fcAbandonWebhookUrl }}</code>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('fc-abandon-webhook-url').textContent); if(window.vrToast) window.vrToast('Copied Abandon Cart Webhook URL!');" title="Copy Abandon Cart Webhook URL"><i class="bi bi-clipboard"></i></button>
+                                        </div>
+                                        <small class="text-muted d-block mt-1" style="font-size:0.71rem;">In Shiprocket/Fastrr Dashboard &rarr; Settings &rarr; Webhooks &rarr; Add Webhook &rarr; select <strong>Abandon Cart</strong> to capture customer exit feedback &amp; drop-off reasons in <a href="{{ route('admin.orders.dropoffs.index') }}">Checkout Drop-offs</a>.</small>
                                     </div>
 
                                     <div class="row g-2">

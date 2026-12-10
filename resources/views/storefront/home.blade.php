@@ -86,7 +86,7 @@
                     <i class="bi bi-truck"></i>
                     <div>
                         <div class="t-title">Free Shipping</div>
-                        <div class="t-sub">On orders above {{ format_price(setting('free_shipping_threshold', 499)) }}</div>
+                        <div class="t-sub">{{ (float) setting('free_shipping_threshold', 0) <= 0 ? 'On all orders' : 'On orders above ' . format_price(setting('free_shipping_threshold', 499)) }}</div>
                     </div>
                 </div>
             </div>
@@ -110,10 +110,10 @@
             </div>
             <div class="col-6 col-lg-3">
                 <div class="t-item">
-                    <i class="bi bi-flower1"></i>
+                    <i class="bi bi-shield-check"></i>
                     <div>
                         <div class="t-title">Cruelty-Free</div>
-                        <div class="t-sub">100% natural &amp; kind</div>
+                        <div class="t-sub">Lab-tested &amp; authentic</div>
                     </div>
                 </div>
             </div>
@@ -133,11 +133,8 @@
     <div class="container">
         <div class="d-flex align-items-end justify-content-between mb-3 mb-md-4 vr-animate-in">
             <div>
-                <div class="vr-section-kicker" style="color: var(--vr-pink);">
-                    <i class="ri-sparkling-fill"></i> FEATURED COLLECTION &amp; BESTSELLERS
-                </div>
                 <h2 class="vr-section-title mb-1">Featured &amp; Bestsellers</h2>
-                <p class="vr-section-sub mb-0">Handpicked favourites, bestsellers, and fresh batches</p>
+                <p class="vr-section-sub mb-0">Customer favourites, bestsellers, and new arrivals</p>
             </div>
             <div class="d-flex align-items-center gap-2 gap-md-3">
                 <a href="{{ route('shop.index', ['is_featured' => 1]) }}" class="vr-link-more d-none d-md-inline-flex">Featured</a>
@@ -173,11 +170,8 @@
 <section class="vr-home-cat-showcase py-4 py-md-5">
     <div class="container">
         <div class="mb-4 text-center vr-animate-in">
-            <div class="vr-section-kicker justify-content-center" style="color: var(--vr-pink);">
-                <i class="ri-grid-fill"></i> TOP CATEGORIES
-            </div>
             <h2 class="vr-section-title mb-1">Shop by Category</h2>
-            <p class="vr-section-sub mb-0">Pure botanical formulations crafted for your routine</p>
+            <p class="vr-section-sub mb-0">Browse essentials across haircare, skincare, and daily wellness</p>
         </div>
         <div class="vr-cat-showcase-row justify-content-center vr-stagger">
             @foreach ($showcaseCategories as $showCat)
@@ -209,11 +203,10 @@
                 <div class="container">
                     <div class="d-flex align-items-end justify-content-between mb-3 mb-md-4 vr-animate-in">
                         <div>
-                            <div class="vr-section-kicker" style="color: var(--vr-pink);">
-                                <i class="ri-leaf-line"></i> BOTANICAL ESSENTIALS
-                            </div>
                             <h2 class="vr-section-title mb-1">{{ $catSection->name }}</h2>
-                            <p class="vr-section-sub mb-0">{{ $catSection->description ?: 'Explore authentic handcrafted herbal formulations' }}</p>
+                            @if ($catSection->description)
+                                <p class="vr-section-sub mb-0">{{ $catSection->description }}</p>
+                            @endif
                         </div>
                         <a href="{{ route('shop.category', $catSection->slug) }}" class="vr-link-more">
                             View all <i class="bi bi-arrow-right"></i>
@@ -249,11 +242,8 @@
     <div class="container">
         <div class="d-flex align-items-end justify-content-between mb-3 mb-md-4 vr-animate-in">
             <div>
-                <div class="vr-section-kicker" style="color: var(--vr-pink);">
-                    <i class="ri-heart-fill"></i> VERIFIED EXPERIENCES
-                </div>
                 <h2 class="vr-section-title mb-1">Customer Reviews &amp; Stories</h2>
-                <p class="vr-section-sub mb-0">Genuine testimonials from verified buyers of our Ayurvedic range</p>
+                <p class="vr-section-sub mb-0">Feedback from verified buyers</p>
             </div>
             <a href="{{ route('shop.index') }}" class="vr-link-more">Shop all products <i class="bi bi-arrow-right"></i></a>
         </div>
@@ -535,11 +525,8 @@
         <div class="container">
             <div class="d-flex align-items-end justify-content-between mb-4 vr-animate-in">
                 <div>
-                    <div class="vr-section-kicker text-muted">
-                        <i class="ri-book-open-line text-success"></i> THE VANRITI JOURNAL
-                    </div>
-                    <h2 class="vr-section-title mb-1">Rituals, Recipes &amp; Wellness</h2>
-                    <p class="vr-section-sub mb-0">Mindful herbal guides and natural care rituals curated by our botanists</p>
+                    <h2 class="vr-section-title mb-1">The {{ store_name() }} Journal</h2>
+                    <p class="vr-section-sub mb-0">Practical guides, recipes, and everyday care tips</p>
                 </div>
                 <a href="{{ route('blog.index') }}" class="vr-link-more">
                     View all stories <i class="bi bi-arrow-right"></i>
@@ -601,9 +588,8 @@
     <div class="container">
         <div class="vr-cta-band p-4 p-md-5 text-center vr-animate-in">
             <div class="cta-inner">
-                <div class="vr-kicker justify-content-center mb-2">PURE BY NATURE</div>
-                <h2 class="vr-section-title mb-2">Join the {{ strtoupper(store_name()) }} family</h2>
-                <p class="vr-section-sub mx-auto mb-4" style="max-width:520px;">Get skincare tips, early access to new drops and exclusive offers straight to your inbox.</p>
+                <h2 class="vr-section-title mb-2">Stay updated with {{ store_name() }}</h2>
+                <p class="vr-section-sub mx-auto mb-4" style="max-width:520px;">Get product launch updates, skincare guides and subscriber-only offers in your inbox.</p>
                 <form class="mx-auto d-flex gap-2" style="max-width:460px;" action="{{ route('newsletter.subscribe') }}" method="POST" novalidate>
                     @csrf
                     <div class="flex-grow-1">

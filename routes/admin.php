@@ -102,6 +102,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('inventory', [InventoryController::class, 'index'])->name('inventory.index')->middleware('permission:view-inventory,manage-inventory');
 
         Route::get('orders', [OrderController::class, 'index'])->name('orders.index')->middleware('permission:view-orders,manage-orders');
+        Route::get('orders-dropoffs', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'dropoffs'])->name('orders.dropoffs.index')->middleware('permission:view-orders,manage-orders');
+        Route::post('orders-dropoffs/{dropoff}/recover', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'sendRecovery'])->name('orders.dropoffs.recover')->middleware('permission:manage-orders');
+        Route::delete('orders-dropoffs/{dropoff}', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'destroyDropoff'])->name('orders.dropoffs.destroy')->middleware('permission:manage-orders');
         Route::get('orders/create', [OrderController::class, 'create'])->name('orders.create')->middleware('permission:manage-orders');
         Route::post('orders', [OrderController::class, 'store'])->name('orders.store')->middleware('permission:manage-orders');
         Route::get('orders-search-customers', [OrderController::class, 'searchCustomers'])->name('orders.search-customers')->middleware('permission:manage-orders');

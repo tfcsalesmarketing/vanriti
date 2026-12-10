@@ -7,6 +7,7 @@ use App\Jobs\SendOpenAiCapiOrder;
 use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Category;
+use App\Models\FastCheckoutDropoff;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
@@ -572,6 +573,12 @@ class ShiprocketCheckoutService
         }
 
         if ($srStatus !== 'SUCCESS') {
+            try {
+                $this->recordDropoff($payload, $sourceContext);
+            } catch (\Throwable $e) {
+                Log::warning('Fast Checkout drop-off capture failed', ['order_id' => $srOrderId, 'error' => $e->getMessage()]);
+            }
+
             return [
                 'status' => 'ignored',
                 'order' => Order::where('fast_checkout_order_id', $srOrderId)->first(),
@@ -769,7 +776,8 @@ class ShiprocketCheckoutService
                 'fast_checkout_provider' => 'shiprocket',
                 'fast_checkout_order_id' => $srOrderId,
                 'fast_checkout_cart_id' => $cartId !== '' ? $cartId : null,
-                'order_status' => ($isPaid || ($isPartialCod && $amountPaid > 0) || (bool) setting('auto_confirm_orders', true)) ? 'confirmed' : 'pending',
+                // Prepaid & Partial COD confirm automatically; pure COD waits on hold for WhatsApp confirmation
+                'order_status' => (! $isCod && ($isPaid || ($isPartialCod && $amountPaid > 0) || (bool) setting('auto_confirm_orders', true))) ? 'confirmed' : 'pending',
                 'internal_notes' => trim(implode(' | ', array_filter([
                     'Shiprocket Fast Checkout ('.$sourceContext.')',
                     $fastrrOrderId !== '' ? 'Fastrr Order #'.$fastrrOrderId : null,
@@ -841,7 +849,7 @@ class ShiprocketCheckoutService
 
             $historyPaymentLabel = $isPartialCod
                 ? 'Partial COD: ₹'.number_format($amountPaid, 2).' Paid Online, ₹'.number_format($amountDue, 2).' COD Due'
-                : ($isPaid ? 'Prepaid Verified' : 'COD');
+                : ($isPaid ? 'Prepaid Verified' : 'COD — On Hold awaiting WhatsApp confirmation');
 
             OrderStatusHistory::create([
                 'order_id' => $order->id,
@@ -862,10 +870,14 @@ class ShiprocketCheckoutService
             return $result;
         }
 
-        // Post-commit side effects: notifications, conversion ledgers, and Delhivery One fulfillment.
+        // Post-commit side effects: notifications, conversion ledgers, COD confirmation prompt, and Delhivery One fulfillment.
         try {
             $notify = app(NotificationService::class);
-            if ($order->payment_status === 'paid') {
+            if ($order->payment_method === 'cod') {
+                // Keep COD on hold; notify via email/DB as pending and send 1-Tap WhatsApp COD confirmation
+                $notify->orderStatusChanged($order, 'pending');
+                app(CodConfirmationService::class)->dispatchPrompt($order);
+            } elseif ($order->payment_status === 'paid') {
                 $notify->paymentSuccessful($order);
             } else {
                 $notify->orderPlaced($order);
@@ -894,13 +906,256 @@ class ShiprocketCheckoutService
             Log::warning('Fast Checkout analytics dispatch error', ['order' => $order->order_number, 'error' => $e->getMessage()]);
         }
 
-        if ((bool) setting('fast_checkout_sync_to_delhivery', true) && (bool) setting('delhivery_enabled', false)) {
-            if (in_array($order->payment_status, ['paid', 'partially_paid'], true) || $order->order_status === 'confirmed') {
-                PushOrderToDelhivery::dispatch($order);
+        if (! $order->isCodLike() || $order->isPartialCod()) {
+            if ((bool) setting('fast_checkout_sync_to_delhivery', true) && (bool) setting('delhivery_enabled', false)) {
+                if (in_array($order->payment_status, ['paid', 'partially_paid'], true) || $order->order_status === 'confirmed') {
+                    PushOrderToDelhivery::dispatch($order);
+                }
             }
         }
 
+        try {
+            $this->markMatchingDropoffsRecovered($order);
+        } catch (\Throwable) {
+            // Best-effort tracking link
+        }
+
         return ['status' => 'created', 'order' => $order];
+    }
+
+    /**
+     * Persist an abandoned / dropped-off Shiprocket Fastrr checkout session
+     * along with the customer's exit feedback reason, stage, items, and raw payload.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function recordDropoff(array $payload, string $source = 'webhook'): FastCheckoutDropoff
+    {
+        $nested = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+        $data = $nested !== [] ? array_merge($payload, $nested) : $payload;
+
+        $customer = is_array($data['customer'] ?? null) ? $data['customer'] : [];
+        $shipAddr = is_array($data['shipping_address'] ?? null) ? $data['shipping_address'] : [];
+        $pricing = is_array($data['pricing'] ?? null) ? $data['pricing'] : [];
+
+        $srOrderId = trim((string) ($data['order_id'] ?? $data['fastrr_order_id'] ?? $data['checkout_id'] ?? ''));
+        $srCartId = trim((string) ($data['cart_id'] ?? $data['fastrr_cart_id'] ?? $data['cart_token'] ?? ''));
+
+        $eventType = Str::limit(
+            strtolower(trim((string) ($data['event'] ?? $data['event_type'] ?? $data['webhook_event'] ?? 'abandoned'))),
+            60,
+            ''
+        ) ?: 'abandoned';
+
+        $status = Str::limit(
+            strtoupper(trim((string) ($data['status'] ?? $data['payment_status'] ?? $data['checkout_status'] ?? 'ABANDONED'))),
+            60,
+            ''
+        ) ?: 'ABANDONED';
+
+        $stage = $this->firstNonEmptyString([
+            $data['checkout_stage'] ?? null,
+            $data['stage'] ?? null,
+            $data['last_step'] ?? null,
+            $data['step'] ?? null,
+            $data['abandon_stage'] ?? null,
+        ], 80);
+
+        $firstPayment = is_array($data['payments'] ?? null) && ! empty($data['payments']) && is_array($data['payments'][0])
+            ? $data['payments'][0]
+            : [];
+        $exitFeedback = is_array($data['exit_feedback'] ?? null) ? $data['exit_feedback'] : [];
+        $feedbackObj = is_array($data['feedback'] ?? null) ? $data['feedback'] : [];
+
+        $reason = $this->firstNonEmptyString([
+            $data['dropoff_reason'] ?? null,
+            $data['drop_off_reason'] ?? null,
+            $data['abandon_reason'] ?? null,
+            $data['abandonment_reason'] ?? null,
+            $data['exit_reason'] ?? null,
+            $data['cancellation_reason'] ?? null,
+            $data['cancel_reason'] ?? null,
+            $data['feedback_reason'] ?? null,
+            $data['customer_reason'] ?? null,
+            $exitFeedback['reason'] ?? null,
+            $exitFeedback['comment'] ?? null,
+            $feedbackObj['reason'] ?? null,
+            $feedbackObj['message'] ?? null,
+            $feedbackObj['comment'] ?? null,
+            $data['reason'] ?? null,
+            $data['feedback'] ?? null,
+            $data['failure_reason'] ?? null,
+            $data['error_message'] ?? null,
+            $firstPayment['error_description'] ?? null,
+            $firstPayment['failure_reason'] ?? null,
+        ], 255);
+
+        $rawPhone = (string) ($data['phone'] ?? $customer['phone'] ?? $shipAddr['phone'] ?? '');
+        $cleanPhone = $this->normalizeIndianPhone($rawPhone);
+        $email = $this->cleanEmail($data['email'] ?? $customer['email'] ?? $shipAddr['email'] ?? null);
+
+        $name = $this->firstNonEmptyString([
+            $this->combineName(
+                $customer['first_name'] ?? ($shipAddr['first_name'] ?? null),
+                $customer['last_name'] ?? ($shipAddr['last_name'] ?? null),
+                ''
+            ),
+            $customer['name'] ?? null,
+            $data['name'] ?? null,
+        ], 120);
+
+        $userId = null;
+        if ($cleanPhone !== '' || $email !== null) {
+            $user = User::query()
+                ->when($cleanPhone !== '', fn ($q) => $q->where('phone', $cleanPhone)->orWhere('phone', '91'.$cleanPhone)->orWhere('phone', '+91'.$cleanPhone))
+                ->when($email !== null, fn ($q) => $cleanPhone !== '' ? $q->orWhere('email', $email) : $q->where('email', $email))
+                ->first();
+            $userId = $user?->id;
+        }
+
+        $incomingItems = $data['cart_data']['items'] ?? $data['items'] ?? $data['line_items'] ?? [];
+        $parsedItems = [];
+        $computedTotal = 0.0;
+        $itemsCount = 0;
+
+        if (is_array($incomingItems)) {
+            foreach ($incomingItems as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $variantKey = $item['variant_id'] ?? $item['product_id'] ?? '';
+                [$product, $variant] = $variantKey !== '' ? $this->resolveItemIds($variantKey) : [null, null];
+
+                $qty = max(1, (int) ($item['quantity'] ?? 1));
+                $price = isset($item['price']) && is_numeric($item['price'])
+                    ? round((float) $item['price'], 2)
+                    : round((float) ($variant?->selling_price ?? $product?->selling_price ?? 0), 2);
+
+                $itemName = $product
+                    ? ($product->name.($variant ? ' - '.$variant->name : ''))
+                    : ($item['name'] ?? $item['title'] ?? 'Product');
+
+                $parsedItems[] = [
+                    'product_id' => $product?->id,
+                    'product_variant_id' => $variant?->id,
+                    'sku' => $variant?->sku ?? $product?->sku ?? ($item['sku'] ?? null),
+                    'name' => $itemName,
+                    'quantity' => $qty,
+                    'price' => $price,
+                    'image_url' => $product ? $this->resolveProductImageUrl($product, $variant) : ($item['image_url'] ?? null),
+                ];
+
+                $computedTotal += round($price * $qty, 2);
+                $itemsCount += $qty;
+            }
+        }
+
+        $totalCandidate = $data['total_amount_payable']
+            ?? $pricing['total']
+            ?? $data['subtotal_price']
+            ?? $data['total']
+            ?? $data['cart_total']
+            ?? $data['amount']
+            ?? null;
+        $cartTotal = is_numeric($totalCandidate) && (float) $totalCandidate > 0
+            ? round((float) $totalCandidate, 2)
+            : round($computedTotal, 2);
+
+        $checkoutUrl = $this->firstNonEmptyString([
+            $data['checkout_url'] ?? null,
+            $data['abandoned_checkout_url'] ?? null,
+            $data['recovery_url'] ?? null,
+            $data['resume_url'] ?? null,
+        ], 1000);
+
+        $existing = null;
+        if ($srCartId !== '') {
+            $existing = FastCheckoutDropoff::where('fastrr_cart_id', $srCartId)->latest('id')->first();
+        }
+        if (! $existing && $srOrderId !== '') {
+            $existing = FastCheckoutDropoff::where('fastrr_order_id', $srOrderId)->latest('id')->first();
+        }
+
+        $attributes = [
+            'user_id' => $userId ?? $existing?->user_id,
+            'fastrr_order_id' => $srOrderId !== '' ? $srOrderId : $existing?->fastrr_order_id,
+            'fastrr_cart_id' => $srCartId !== '' ? $srCartId : $existing?->fastrr_cart_id,
+            'event_type' => $eventType,
+            'status' => $status,
+            'checkout_stage' => $stage ?: $existing?->checkout_stage,
+            'dropoff_reason' => $reason ?: $existing?->dropoff_reason,
+            'customer_name' => $name ?: $existing?->customer_name,
+            'customer_phone' => $cleanPhone !== '' ? $cleanPhone : $existing?->customer_phone,
+            'customer_email' => $email ?: $existing?->customer_email,
+            'cart_total' => $cartTotal > 0 ? $cartTotal : ($existing?->cart_total ?? 0),
+            'items_count' => $itemsCount > 0 ? $itemsCount : ($existing?->items_count ?? 0),
+            'items' => $parsedItems !== [] ? $parsedItems : ($existing?->items ?? []),
+            'checkout_url' => $checkoutUrl ?: $existing?->checkout_url,
+            'source' => $source,
+            'raw_payload' => $payload,
+            'dropped_at' => $existing?->dropped_at ?? now(),
+        ];
+
+        if ($existing) {
+            $existing->update($attributes);
+
+            return $existing->fresh();
+        }
+
+        return FastCheckoutDropoff::create($attributes);
+    }
+
+    protected function markMatchingDropoffsRecovered(Order $order): void
+    {
+        $srOrderId = trim((string) ($order->fast_checkout_order_id ?? ''));
+        $srCartId = trim((string) ($order->fast_checkout_cart_id ?? ''));
+        $phone = $this->normalizeIndianPhone((string) ($order->shipping_mobile ?? ''));
+
+        if ($srOrderId === '' && $srCartId === '' && $phone === '') {
+            return;
+        }
+
+        FastCheckoutDropoff::query()
+            ->where('is_recovered', false)
+            ->where(function ($q) use ($srOrderId, $srCartId, $phone) {
+                $hasClause = false;
+                if ($srOrderId !== '') {
+                    $q->where('fastrr_order_id', $srOrderId);
+                    $hasClause = true;
+                }
+                if ($srCartId !== '') {
+                    $hasClause ? $q->orWhere('fastrr_cart_id', $srCartId) : $q->where('fastrr_cart_id', $srCartId);
+                    $hasClause = true;
+                }
+                if ($phone !== '') {
+                    $fn = fn ($sub) => $sub->where('customer_phone', $phone)->where('created_at', '>=', now()->subHours(48));
+                    $hasClause ? $q->orWhere($fn) : $q->where($fn);
+                }
+            })
+            ->update([
+                'is_recovered' => true,
+                'recovered_at' => now(),
+                'order_id' => $order->id,
+            ]);
+    }
+
+    /**
+     * @param  array<int, mixed>  $candidates
+     */
+    protected function firstNonEmptyString(array $candidates, int $maxLength = 255): ?string
+    {
+        foreach ($candidates as $candidate) {
+            if (! is_scalar($candidate)) {
+                continue;
+            }
+            $value = trim((string) $candidate);
+            if ($value !== '') {
+                return Str::limit($value, $maxLength, '');
+            }
+        }
+
+        return null;
     }
 
     /**

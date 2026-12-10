@@ -364,6 +364,11 @@
                                 <span class="badge badge-soft-{{ $orderClasses[$order->order_status] ?? 'secondary' }}">
                                     {{ ucwords(str_replace('_', ' ', $order->order_status)) }}
                                 </span>
+                                @if ($order->payment_method === 'cod' && $order->order_status === 'pending')
+                                    <div class="text-warning-emphasis mt-1 fw-semibold" style="font-size:0.7rem; line-height:1.2;">
+                                        <i class="bi bi-pause-circle"></i> Hold (Awaiting COD Confirm)
+                                    </div>
+                                @endif
                             </td>
                             <td class="text-end">
                                 <div class="d-flex gap-1 justify-content-end align-items-center">

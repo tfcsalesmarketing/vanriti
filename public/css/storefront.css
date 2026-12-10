@@ -1941,9 +1941,9 @@ img { max-width: 100%; height: auto; }
 
 /* ---------- Trust Bar ---------- */
 .vr-trust {
-    background: linear-gradient(135deg, var(--vr-green-soft) 0%, rgba(238, 242, 227, 0.5) 100%);
-    border-top: 1px solid rgba(230, 226, 214, 0.4);
-    border-bottom: 1px solid rgba(230, 226, 214, 0.4);
+    background: #F7F5EF;
+    border-top: 1px solid rgba(230, 226, 214, 0.7);
+    border-bottom: 1px solid rgba(230, 226, 214, 0.7);
 }
 
 .vr-trust .t-item {
@@ -2680,31 +2680,11 @@ img { max-width: 100%; height: auto; }
 
 /* ---------- CTA Band ---------- */
 .vr-cta-band {
-    background: linear-gradient(135deg, var(--vr-green-soft) 0%, rgba(238, 242, 227, 0.6) 100%);
+    background: #F6F3EB;
     border-radius: var(--vr-radius);
     position: relative;
     overflow: hidden;
-    border: 1px solid rgba(230, 226, 214, 0.4);
-}
-.vr-cta-band::before {
-    content: "";
-    position: absolute;
-    right: -80px;
-    top: -80px;
-    width: 280px;
-    height: 280px;
-    border-radius: 50%;
-    background: rgba(111, 135, 54, 0.08);
-}
-.vr-cta-band::after {
-    content: "";
-    position: absolute;
-    left: -40px;
-    bottom: -60px;
-    width: 200px;
-    height: 200px;
-    border-radius: 50%;
-    background: rgba(111, 135, 54, 0.05);
+    border: 1px solid #E5DFD2;
 }
 .vr-cta-band .cta-inner { position: relative; z-index: 1; }
 
@@ -4453,14 +4433,6 @@ img { max-width: 100%; height: auto; }
     z-index: 1;
 }
 
-.vr-login-brand-leaf {
-    margin-top: 1.5rem;
-    font-size: 2rem;
-    opacity: 0.25;
-    position: relative;
-    z-index: 1;
-}
-
 /* ---- Form Panel (right) ---- */
 .vr-login-form {
     padding: 1.75rem 1.75rem 1.5rem;
@@ -6034,16 +6006,6 @@ img { max-width: 100%; height: auto; }
 .vr-btn-checkout:active {
     transform: scale(0.99);
 }
-.vr-btn-leaf-motif {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    opacity: 0.22;
-    pointer-events: none;
-    display: flex;
-    align-items: center;
-}
 .vr-btn-text {
     position: relative;
     z-index: 1;
@@ -6570,11 +6532,11 @@ img { max-width: 100%; height: auto; }
 
 /* Module 1: Hero Banner */
 .vr-aplus-hero-card {
-    background: linear-gradient(135deg, #1e3a24 0%, #2f5436 60%, #3e6d47 100%);
-    border-radius: 20px;
+    background: #1E3A24;
+    border-radius: 12px;
     overflow: hidden;
     color: #ffffff;
-    box-shadow: 0 12px 35px rgba(30, 58, 36, 0.12);
+    box-shadow: 0 8px 24px rgba(30, 58, 36, 0.1);
     display: flex;
     flex-direction: column;
     position: relative;
@@ -6604,18 +6566,13 @@ img { max-width: 100%; height: auto; }
 }
 
 .vr-aplus-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: rgba(255, 255, 255, 0.15);
-    color: #f7eedb;
+    display: inline-block;
+    color: #E5D4B3;
     font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    padding: 3px 10px;
-    border-radius: 999px;
-    margin-bottom: 12px;
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
 }
 
 .vr-aplus-hero-title {

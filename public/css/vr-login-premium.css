@@ -117,23 +117,6 @@
     }
 }
 
-/* Decorative Background Leaf */
-.vr-brand-leaf-art {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    opacity: 0.55;
-}
-
-.vr-brand-leaf-art svg {
-    width: 260px;
-    height: 280px;
-    transform: rotate(-10deg) scale(1.1);
-}
-
 .vr-brand-content-wrap {
     position: relative;
     z-index: 2;
@@ -206,9 +189,8 @@
     gap: 0.75rem;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
+    border-radius: 10px;
     padding: 0.55rem 0.75rem;
-    backdrop-filter: blur(4px);
 }
 
 .vr-perk-icon-circle {
@@ -278,25 +260,6 @@
 .vr-form-headline-wrap {
     margin-bottom: 1.15rem;
     padding-right: 2.5rem; /* prevent overlap with close button */
-}
-
-.vr-form-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: #253E27;
-    background: #EEF3E8;
-    border: 1px solid #D6E3CB;
-    padding: 0.2rem 0.6rem;
-    border-radius: 6px;
-    margin-bottom: 0.45rem;
-}
-
-.vr-kicker-sparkle {
-    font-size: 0.75rem;
 }
 
 .vr-form-heading {

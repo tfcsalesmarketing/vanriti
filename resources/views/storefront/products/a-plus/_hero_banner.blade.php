@@ -17,9 +17,7 @@
 
         <div class="vr-aplus-hero-content">
             @if ($eyebrow)
-                <span class="vr-aplus-eyebrow">
-                    <i class="ri-sparkling-fill"></i> {{ $eyebrow }}
-                </span>
+                <span class="vr-aplus-eyebrow">{{ $eyebrow }}</span>
             @endif
 
             @if ($title)

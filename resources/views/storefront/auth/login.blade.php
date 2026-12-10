@@ -17,16 +17,16 @@
                     <div class="vr-auth-hero-body">
                         <ul class="vr-auth-feature-list">
                             <li class="vr-auth-feature-item">
-                                <div class="vr-auth-feature-icon"><i class="ri-leaf-line"></i></div>
-                                <div><strong>100% Pure &amp; Organic</strong><br><small style="opacity: 0.8">Sustainably sourced natural wellness &amp; care</small></div>
+                                <div class="vr-auth-feature-icon"><i class="ri-verified-badge-line"></i></div>
+                                <div><strong>Authentic Products</strong><br><small style="opacity: 0.8">Direct from {{ store_name() }} with batch freshness</small></div>
                             </li>
                             <li class="vr-auth-feature-item">
-                                <div class="vr-auth-feature-icon"><i class="ri-shield-flash-line"></i></div>
-                                <div><strong>Instant WhatsApp OTP</strong><br><small style="opacity: 0.8">One-click secure login without typing passwords</small></div>
+                                <div class="vr-auth-feature-icon"><i class="ri-whatsapp-line"></i></div>
+                                <div><strong>WhatsApp OTP Login</strong><br><small style="opacity: 0.8">Sign in with a one-time code on WhatsApp</small></div>
                             </li>
                             <li class="vr-auth-feature-item">
                                 <div class="vr-auth-feature-icon"><i class="ri-truck-line"></i></div>
-                                <div><strong>Fast Express Delivery</strong><br><small style="opacity: 0.8">Track your orders live directly from your account</small></div>
+                                <div><strong>Order Tracking</strong><br><small style="opacity: 0.8">Track shipments and returns from your account</small></div>
                             </li>
                         </ul>
                     </div>

@@ -248,8 +248,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var shippingEl = document.getElementById('vrSummaryShipping');
         var totalEl = document.getElementById('vrSummaryTotal');
-        var freeThreshold = parseFloat(document.querySelector('.vr-shipping-banner')?.dataset.freeThreshold) || 499;
-        var shippingCharge = subtotal >= freeThreshold ? 0 : 49;
+        var rawThresh = document.querySelector('.vr-shipping-banner, .vr-shipping-threshold-card')?.dataset.freeThreshold;
+        var parsedThresh = rawThresh !== undefined ? parseFloat(rawThresh) : NaN;
+        var freeThreshold = Number.isFinite(parsedThresh) ? parsedThresh : 0;
+        var shippingCharge = (freeThreshold <= 0 || subtotal >= freeThreshold) ? 0 : 49;
         var total = subtotal + shippingCharge;
         if (shippingEl) {
             shippingEl.textContent = shippingCharge <= 0 ? 'FREE' : formatPrice(shippingCharge);
@@ -257,10 +259,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (totalEl) totalEl.textContent = formatPrice(total);
 
-        var banner = document.querySelector('.vr-shipping-banner');
+        var banner = document.querySelector('.vr-shipping-banner, .vr-shipping-threshold-card');
         if (banner) {
-            var diff = Math.max(0, freeThreshold - subtotal);
-            var pct = Math.min(100, Math.round((subtotal / freeThreshold) * 100));
+            var diff = freeThreshold > 0 ? Math.max(0, freeThreshold - subtotal) : 0;
+            var pct = freeThreshold > 0 ? Math.min(100, Math.round((subtotal / freeThreshold) * 100)) : 100;
             var textEl = banner.querySelector('.d-flex.align-items-center.gap-2');
             if (textEl) {
                 if (diff <= 0) {
