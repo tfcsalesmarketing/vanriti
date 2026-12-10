@@ -30,7 +30,7 @@ class OrderController extends Controller
     ];
 
     protected array $paymentStatuses = [
-        'pending', 'processing', 'paid', 'failed', 'cancelled', 'refunded', 'partially_refunded',
+        'pending', 'processing', 'partially_paid', 'paid', 'failed', 'cancelled', 'refunded', 'partially_refunded',
     ];
 
     protected array $tabs = [
@@ -165,9 +165,9 @@ class OrderController extends Controller
                 // Successfully placed orders waiting to be manifested in Delhivery One
                 $query->whereNotIn('order_status', ['cancelled', 'failed', 'delivered'])
                     ->where(function (Builder $q) {
-                        $q->where('payment_status', 'paid')
+                        $q->whereIn('payment_status', ['paid', 'partially_paid'])
                             ->orWhere(function (Builder $sub) {
-                                $sub->where('payment_method', 'cod')
+                                $sub->whereIn('payment_method', ['cod', 'partial_cod'])
                                     ->whereNotIn('payment_status', ['failed', 'cancelled']);
                             });
                     })
@@ -183,7 +183,7 @@ class OrderController extends Controller
                         $q->whereIn('payment_status', ['failed', 'cancelled'])
                             ->orWhere('order_status', 'failed')
                             ->orWhere(function (Builder $sub) {
-                                $sub->where('payment_method', '!=', 'cod')
+                                $sub->whereNotIn('payment_method', ['cod', 'partial_cod'])
                                     ->whereIn('payment_status', ['pending', 'processing']);
                             });
                     })
@@ -261,6 +261,7 @@ class OrderController extends Controller
             'paymentStatuses' => $this->paymentStatuses,
             'paymentMethods' => [
                 'cod' => 'Cash on Delivery (COD)',
+                'partial_cod' => 'Partial COD (Advance + Balance)',
                 'prepaid' => 'Prepaid / UPI',
                 'bank_transfer' => 'Bank Transfer / NEFT / IMPS',
                 'razorpay' => 'Razorpay / Online',
@@ -279,8 +280,8 @@ class OrderController extends Controller
         }
 
         $validated = $request->validate([
-            'payment_method' => 'required|in:cod,prepaid,upi,bank_transfer,razorpay',
-            'payment_status' => 'required|in:paid,pending,failed,cancelled',
+            'payment_method' => 'required|in:cod,partial_cod,prepaid,upi,bank_transfer,razorpay',
+            'payment_status' => 'required|in:paid,partially_paid,pending,failed,cancelled',
             'payment_reference' => 'nullable|string|max:100',
             'amount_paid' => 'nullable|numeric|min:0',
             'reason' => 'nullable|string|max:500',
@@ -485,35 +486,43 @@ class OrderController extends Controller
                 .' — '.$reason,
         ]);
 
-        $payment = $order->payments()->latest()->first();
+        $pendingPayment = $order->payments()->whereIn('status', ['pending', 'processing'])->latest()->first();
+        $latestPayment = $order->payments()->latest()->first();
         $amount = (float) $order->amount_due;
 
         if ($newStatus === 'paid') {
-            if ($payment) {
-                $payment->update([
+            if ($pendingPayment) {
+                $pendingPayment->update([
                     'status' => 'paid',
-                    'paid_at' => $payment->paid_at ?? now(),
-                    'amount' => $amount > 0 ? $amount : $order->grand_total,
+                    'paid_at' => $pendingPayment->paid_at ?? now(),
+                    'amount' => $amount > 0 ? $amount : (float) $pendingPayment->amount,
                 ]);
-            } else {
-                $payment = Payment::create([
+            } elseif (! $latestPayment || ((float) $order->amount_paid > 0 && $amount > 0)) {
+                Payment::create([
                     'order_id' => $order->id,
-                    'method' => 'manual',
+                    'method' => $order->isPartialCod() ? 'cod' : 'manual',
+                    'gateway' => $order->isPartialCod() ? 'cod' : 'manual',
                     'amount' => $amount > 0 ? $amount : $order->grand_total,
                     'status' => 'paid',
                     'paid_at' => now(),
                 ]);
+            } elseif ($latestPayment) {
+                $latestPayment->update([
+                    'status' => 'paid',
+                    'paid_at' => $latestPayment->paid_at ?? now(),
+                    'amount' => $amount > 0 ? $amount : $order->grand_total,
+                ]);
             }
 
-            $totalPaid = (float) $order->payments()->where('status', 'paid')->sum('amount');
+            $totalPaid = min((float) $order->grand_total, (float) $order->payments()->where('status', 'paid')->sum('amount'));
             $outstanding = (float) $order->grand_total - $totalPaid;
 
             $order->update([
                 'amount_paid' => $totalPaid,
                 'amount_due' => max(0, $outstanding),
             ]);
-        } elseif ($payment) {
-            $payment->update([
+        } elseif ($latestPayment) {
+            $latestPayment->update([
                 'status' => $newStatus,
                 'failed_at' => now(),
             ]);
@@ -806,6 +815,7 @@ class OrderController extends Controller
             'paymentStatuses' => ['paid' => 'Paid (Payment Collected)', 'pending' => 'Pending (Collect on Delivery / Unsettled)'],
             'paymentMethods' => [
                 'cod' => 'Cash on Delivery (COD)',
+                'partial_cod' => 'Partial COD (Advance + Balance)',
                 'prepaid' => 'Prepaid / UPI',
                 'bank_transfer' => 'Bank Transfer / NEFT / IMPS',
                 'razorpay' => 'Razorpay / Online',

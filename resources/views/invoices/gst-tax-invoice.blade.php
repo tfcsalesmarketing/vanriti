@@ -842,6 +842,8 @@
                                             <div style="font-weight:700; color:#14361E;">
                                                 @if ($order->payment_method === 'cod')
                                                     Cash on Delivery (COD)
+                                                @elseif ($order->payment_method === 'partial_cod')
+                                                    Partial COD (Prepaid + COD)
                                                 @elseif ($order->payment_method === 'razorpay')
                                                     Online Payment (Razorpay)
                                                 @else
@@ -855,7 +857,7 @@
                                                 @if (in_array(strtolower((string)$order->payment_status), ['paid', 'captured', 'success'], true))
                                                     <span style="background:#CDE8D4; color:#144420; padding:2px 7px; border-radius:4px; font-weight:700; font-size:8.5px;">Paid</span>
                                                 @else
-                                                    <span style="background:#FFF3CD; color:#856404; padding:2px 7px; border-radius:4px; font-weight:700; font-size:8.5px;">{{ ucfirst($order->payment_status ?: 'Pending') }}</span>
+                                                    <span style="background:#FFF3CD; color:#856404; padding:2px 7px; border-radius:4px; font-weight:700; font-size:8.5px;">{{ ucwords(str_replace('_', ' ', (string) ($order->payment_status ?: 'Pending'))) }}</span>
                                                 @endif
                                             </div>
                                         </td>

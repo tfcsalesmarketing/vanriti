@@ -46,8 +46,14 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html, body {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
+}
+
+@media (min-width: 992px) {
+    html {
+        scroll-padding-top: 96px;
+    }
 }
 
 body {
@@ -206,15 +212,25 @@ img { max-width: 100%; height: auto; }
 .vr-navbar {
     background: #fff;
     border-bottom: 1px solid rgba(230, 226, 214, 0.5);
-    position: sticky;
-    top: 0;
-    z-index: 1040;
-    transition: box-shadow var(--vr-transition);
+    position: relative;
+    z-index: 1030;
+    transition: box-shadow var(--vr-transition), background var(--vr-transition);
 }
 
-.vr-navbar.scrolled {
-    background: #fff;
-    box-shadow: 0 4px 24px rgba(38, 61, 37, 0.08);
+@media (min-width: 992px) {
+    .vr-navbar {
+        position: sticky;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+    }
+
+    .vr-navbar.scrolled {
+        background: rgba(255, 255, 255, 0.97);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 4px 24px rgba(38, 61, 37, 0.08);
+    }
 }
 
 .vr-brand {

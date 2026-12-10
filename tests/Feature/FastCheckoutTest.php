@@ -555,4 +555,212 @@ class FastCheckoutTest extends TestCase
             ->assertJsonPath('success', false)
             ->assertJsonPath('message', 'Invalid credentials');
     }
+
+    public function test_partial_cod_webhook_splits_paid_advance_and_cod_due_pushes_cod_balance_to_delhivery_and_settles_in_admin(): void
+    {
+        Bus::fake([PushOrderToDelhivery::class]);
+        $this->enableFastCheckout('production', true);
+        Setting::updateOrCreate(['key' => 'delhivery_enabled'], ['value' => '1']);
+        Setting::updateOrCreate(['key' => 'delhivery_environment'], ['value' => 'production']);
+        Setting::updateOrCreate(['key' => 'delhivery_api_token'], ['value' => Crypt::encryptString('dlv_tok_test')]);
+        Setting::updateOrCreate(['key' => 'delhivery_pickup_location'], ['value' => 'VANRITI_WH']);
+
+        $product = Product::factory()->active()->create([
+            'name' => 'Kesar Brightening Cream',
+            'selling_price' => 1499.00,
+            'mrp' => 1699.00,
+            'gst_rate' => 12,
+            'stock' => 10,
+        ]);
+
+        $srOrderId = '686233cd1ff136306c2bf999';
+        $payload = [
+            'order_id' => $srOrderId,
+            'cart_data' => [
+                'items' => [
+                    [
+                        'variant_id' => (string) (ShiprocketCheckoutService::SIMPLE_PRODUCT_VARIANT_OFFSET + $product->id),
+                        'quantity' => 1,
+                    ],
+                ],
+            ],
+            'status' => 'SUCCESS',
+            'phone' => '9876543210',
+            'email' => 'partial@example.com',
+            'shipping_address' => [
+                'first_name' => 'Riya',
+                'last_name' => 'Kapoor',
+                'phone' => '9876543210',
+                'line1' => '18 Park Street',
+                'city' => 'Mumbai',
+                'pincode' => '400001',
+                'state' => 'Maharashtra',
+                'country' => 'India',
+                'email' => 'partial@example.com',
+            ],
+            'payment_type' => 'PARTIAL_COD',
+            'payment_status' => 'Success',
+            'payments' => [
+                [
+                    'txn_id' => 'pay_adv_299',
+                    'payment_status' => 'Success',
+                    'gateway' => 'Razorpay',
+                    'payment_method' => 'UPI',
+                    'amount' => 299.00,
+                ],
+            ],
+            'subtotal_price' => 1499.00,
+            'total_amount_payable' => 1499.00,
+            'shipping_charges' => 0,
+            'cod_charges' => 0,
+        ];
+
+        $raw = json_encode($payload);
+        $hmac = base64_encode(hash_hmac('sha256', $raw, $this->apiSecret, true));
+
+        $this->call('POST', route('fast-checkout.webhook'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_API_HMAC_SHA256' => $hmac,
+        ], $raw)->assertOk()->assertJson(['ok' => true]);
+
+        $order = Order::where('fast_checkout_order_id', $srOrderId)->firstOrFail();
+
+        $this->assertSame('partial_cod', $order->payment_method);
+        $this->assertSame('partially_paid', $order->payment_status);
+        $this->assertSame('confirmed', $order->order_status);
+        $this->assertEqualsWithDelta(1499.00, (float) $order->grand_total, 0.01);
+        $this->assertEqualsWithDelta(299.00, (float) $order->amount_paid, 0.01);
+        $this->assertEqualsWithDelta(1200.00, (float) $order->amount_due, 0.01);
+        $this->assertEqualsWithDelta(1200.00, $order->codCollectibleAmount(), 0.01);
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->id,
+            'payment_reference' => 'pay_adv_299',
+            'amount' => 299.00,
+            'status' => 'paid',
+        ]);
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $order->id,
+            'payment_reference' => $srOrderId.'-COD',
+            'method' => 'cod',
+            'amount' => 1200.00,
+            'status' => 'pending',
+        ]);
+
+        Bus::assertDispatched(PushOrderToDelhivery::class, fn ($job) => $job->order->is($order));
+
+        // Admin sees Partial COD order on Pending tab before Delhivery manifest, with filters
+        $admin = Admin::factory()->create();
+        $admin->roles()->attach(\App\Models\Role::where('slug', 'super-admin')->firstOrFail());
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.orders.index', ['tab' => 'pending', 'payment_method' => 'partial_cod', 'payment_status' => 'partially_paid']))
+            ->assertOk()
+            ->assertSee($order->order_number)
+            ->assertSee('Partial COD');
+
+        // Delhivery manifest push MUST declare COD with only the ₹1,200 balance due, not ₹1,499
+        Http::fake([
+            'track.delhivery.com/api/cmu/create.json' => Http::response([
+                'success' => true,
+                'packages' => [['status' => 'Success', 'waybill' => 'DLV-PCOD-1001']],
+            ], 200),
+        ]);
+
+        $dlvRes = app(\App\Services\DelhiveryService::class)->pushOrder($order->fresh(['items', 'shipments']));
+        $this->assertTrue((bool) ($dlvRes['success'] ?? false));
+
+        Http::assertSent(function ($request) {
+            if (! str_contains($request->url(), '/api/cmu/create.json')) {
+                return false;
+            }
+            $data = json_decode((string) $request['data'], true);
+            $shipment = $data['shipments'][0] ?? [];
+
+            return ($shipment['payment_mode'] ?? '') === 'COD'
+                && abs((float) ($shipment['cod_amount'] ?? 0) - 1200.0) < 0.01
+                && abs((float) ($shipment['total_amount'] ?? 0) - 1499.0) < 0.01;
+        });
+
+        // After manifest push, order moves to Ready to Ship tab with Partial COD filters working
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.orders.index', ['tab' => 'ready_to_ship', 'payment_method' => 'partial_cod', 'payment_status' => 'partially_paid']))
+            ->assertOk()
+            ->assertSee($order->order_number)
+            ->assertSee('Partial COD');
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Partial COD Order');
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.orders.edit', $order))
+            ->assertOk()
+            ->assertSee('Partially Paid');
+
+        // Mark balance collected -> sum of paid legs = 299 + 1200 = 1499
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.orders.payment-status', $order), [
+                'payment_status' => 'paid',
+                'reason' => 'COD balance collected by Delhivery rider',
+            ])
+            ->assertRedirect();
+
+        $settled = $order->fresh();
+        $this->assertSame('paid', $settled->payment_status);
+        $this->assertEqualsWithDelta(1499.00, (float) $settled->amount_paid, 0.01);
+        $this->assertEqualsWithDelta(0.00, (float) $settled->amount_due, 0.01);
+        $this->assertEqualsWithDelta(0.00, $settled->codCollectibleAmount(), 0.01);
+        $this->assertEqualsWithDelta(1499.00, (float) $settled->payments()->where('status', 'paid')->sum('amount'), 0.01);
+    }
+
+    public function test_partial_cod_detects_split_from_advance_amount_key_fallback(): void
+    {
+        $this->enableFastCheckout('production', false);
+
+        $product = Product::factory()->active()->create([
+            'selling_price' => 1000.00,
+            'gst_rate' => 18,
+            'stock' => 10,
+        ]);
+
+        $srOrderId = '686233cd1ff136306c2bfa01';
+        $res = app(ShiprocketCheckoutService::class)->reconcileOrder([
+            'order_id' => $srOrderId,
+            'status' => 'SUCCESS',
+            'phone' => '9876543210',
+            'email' => 'split@example.com',
+            'shipping_address' => [
+                'first_name' => 'Meera',
+                'last_name' => 'Nair',
+                'line1' => '10 MG Road',
+                'city' => 'Bengaluru',
+                'pincode' => '560001',
+                'state' => 'Karnataka',
+                'country' => 'India',
+            ],
+            'cart_data' => [
+                'items' => [
+                    [
+                        'variant_id' => (string) (ShiprocketCheckoutService::SIMPLE_PRODUCT_VARIANT_OFFSET + $product->id),
+                        'quantity' => 1,
+                    ],
+                ],
+            ],
+            'payment_type' => 'PREPAID',
+            'payment_status' => 'Success',
+            'prepaid_amount_paid' => 200.00,
+            'subtotal_price' => 1000.00,
+            'total_amount_payable' => 1000.00,
+        ], 'webhook');
+
+        $this->assertSame('created', $res['status']);
+        /** @var Order $order */
+        $order = $res['order'];
+        $this->assertSame('partial_cod', $order->payment_method);
+        $this->assertSame('partially_paid', $order->payment_status);
+        $this->assertEqualsWithDelta(200.00, (float) $order->amount_paid, 0.01);
+        $this->assertEqualsWithDelta(800.00, (float) $order->amount_due, 0.01);
+    }
 }

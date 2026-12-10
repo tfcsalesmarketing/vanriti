@@ -704,10 +704,14 @@ class ShiprocketCheckoutService
                 ? round((float) $payload['total_amount_payable'], 2)
                 : round(max(0, $subtotal + $shippingCharge - $totalOrderDiscount), 2);
 
-            $paymentType = strtoupper(trim((string) ($payload['payment_type'] ?? 'PREPAID')));
-            $isCod = $paymentType === 'CASH_ON_DELIVERY';
-            $srPayStatus = strtolower(trim((string) ($payload['payment_status'] ?? '')));
-            $isPaid = ! $isCod && $srPayStatus === 'success';
+            $paymentInfo = $this->resolveFastCheckoutPaymentBreakdown($payload, $grandTotal);
+            $paymentMethod = $paymentInfo['payment_method'];
+            $paymentStatus = $paymentInfo['payment_status'];
+            $amountPaid = $paymentInfo['amount_paid'];
+            $amountDue = $paymentInfo['amount_due'];
+            $isPaid = $paymentInfo['is_paid'];
+            $isPartialCod = $paymentInfo['is_partial_cod'];
+            $isCod = $paymentInfo['is_cod'];
 
             $couponCodes = $payload['coupon_codes'] ?? [];
             $primaryCoupon = is_array($couponCodes) && $couponCodes !== []
@@ -757,15 +761,15 @@ class ShiprocketCheckoutService
                 'sgst_amount' => $taxSplit['sgst'],
                 'igst_amount' => $taxSplit['igst'],
                 'grand_total' => $grandTotal,
-                'amount_due' => $isPaid ? 0.0 : $grandTotal,
-                'amount_paid' => $isPaid ? $grandTotal : 0.0,
-                'payment_method' => $isCod ? 'cod' : 'prepaid',
-                'payment_status' => $isPaid ? 'paid' : 'pending',
+                'amount_due' => $amountDue,
+                'amount_paid' => $amountPaid,
+                'payment_method' => $paymentMethod,
+                'payment_status' => $paymentStatus,
                 'checkout_source' => 'shiprocket_fast_checkout',
                 'fast_checkout_provider' => 'shiprocket',
                 'fast_checkout_order_id' => $srOrderId,
                 'fast_checkout_cart_id' => $cartId !== '' ? $cartId : null,
-                'order_status' => $isPaid || (bool) setting('auto_confirm_orders', true) ? 'confirmed' : 'pending',
+                'order_status' => ($isPaid || ($isPartialCod && $amountPaid > 0) || (bool) setting('auto_confirm_orders', true)) ? 'confirmed' : 'pending',
                 'internal_notes' => trim(implode(' | ', array_filter([
                     'Shiprocket Fast Checkout ('.$sourceContext.')',
                     $fastrrOrderId !== '' ? 'Fastrr Order #'.$fastrrOrderId : null,
@@ -795,28 +799,55 @@ class ShiprocketCheckoutService
                 );
             }
 
-            $firstPayment = is_array($payload['payments'] ?? null) && ! empty($payload['payments'])
-                ? $payload['payments'][0]
-                : [];
+            $firstPayment = $paymentInfo['first_online_payment'];
 
-            Payment::create([
-                'order_id' => $order->id,
-                'payment_reference' => $firstPayment['txn_id'] ?? $firstPayment['pg_transaction_id'] ?? $srOrderId,
-                'gateway' => strtolower((string) ($firstPayment['gateway'] ?? 'shiprocket_checkout')),
-                'method' => $isCod ? 'cod' : strtolower((string) ($firstPayment['payment_method'] ?? 'prepaid')),
-                'amount' => $grandTotal,
-                'status' => $isPaid ? 'paid' : 'pending',
-                'gateway_response' => $payload,
-                'paid_at' => $isPaid ? now() : null,
-            ]);
+            if ($isPartialCod) {
+                if ($amountPaid > 0) {
+                    Payment::create([
+                        'order_id' => $order->id,
+                        'payment_reference' => $firstPayment['txn_id'] ?? $firstPayment['pg_transaction_id'] ?? $srOrderId,
+                        'gateway' => strtolower((string) ($firstPayment['gateway'] ?? 'shiprocket_checkout')),
+                        'method' => strtolower((string) ($firstPayment['payment_method'] ?? 'prepaid')),
+                        'amount' => $amountPaid,
+                        'status' => 'paid',
+                        'gateway_response' => $payload,
+                        'paid_at' => now(),
+                    ]);
+                }
+
+                if ($amountDue > 0) {
+                    Payment::create([
+                        'order_id' => $order->id,
+                        'payment_reference' => $srOrderId.'-COD',
+                        'gateway' => 'cod',
+                        'method' => 'cod',
+                        'amount' => $amountDue,
+                        'status' => 'pending',
+                        'gateway_response' => ['partial_cod_balance' => true, 'fastrr_order_id' => $srOrderId],
+                    ]);
+                }
+            } else {
+                Payment::create([
+                    'order_id' => $order->id,
+                    'payment_reference' => $firstPayment['txn_id'] ?? $firstPayment['pg_transaction_id'] ?? $srOrderId,
+                    'gateway' => strtolower((string) ($firstPayment['gateway'] ?? 'shiprocket_checkout')),
+                    'method' => $isCod ? 'cod' : strtolower((string) ($firstPayment['payment_method'] ?? 'prepaid')),
+                    'amount' => $grandTotal,
+                    'status' => $isPaid ? 'paid' : 'pending',
+                    'gateway_response' => $payload,
+                    'paid_at' => $isPaid ? now() : null,
+                ]);
+            }
+
+            $historyPaymentLabel = $isPartialCod
+                ? 'Partial COD: ₹'.number_format($amountPaid, 2).' Paid Online, ₹'.number_format($amountDue, 2).' COD Due'
+                : ($isPaid ? 'Prepaid Verified' : 'COD');
 
             OrderStatusHistory::create([
                 'order_id' => $order->id,
                 'status' => $order->order_status,
                 'old_status' => null,
-                'description' => 'Order received via Shiprocket Fast Checkout ('
-                    .($isPaid ? 'Prepaid Verified' : 'COD')
-                    .').',
+                'description' => "Order received via Shiprocket Fast Checkout ({$historyPaymentLabel}).",
             ]);
 
             // Clear user's cart so checked-out items don't linger in bag
@@ -864,12 +895,126 @@ class ShiprocketCheckoutService
         }
 
         if ((bool) setting('fast_checkout_sync_to_delhivery', true) && (bool) setting('delhivery_enabled', false)) {
-            if ($order->payment_status === 'paid' || $order->order_status === 'confirmed') {
+            if (in_array($order->payment_status, ['paid', 'partially_paid'], true) || $order->order_status === 'confirmed') {
                 PushOrderToDelhivery::dispatch($order);
             }
         }
 
         return ['status' => 'created', 'order' => $order];
+    }
+
+    /**
+     * Resolve payment_method, payment_status, amount_paid, and amount_due from a Fastrr payload,
+     * supporting Prepaid, COD, and Partial COD (advance online + remaining COD balance).
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{
+     *     payment_method: string,
+     *     payment_status: string,
+     *     amount_paid: float,
+     *     amount_due: float,
+     *     is_paid: bool,
+     *     is_partial_cod: bool,
+     *     is_cod: bool,
+     *     first_online_payment: array<string, mixed>
+     * }
+     */
+    protected function resolveFastCheckoutPaymentBreakdown(array $payload, float $grandTotal): array
+    {
+        $rawType = strtoupper(trim((string) ($payload['payment_type'] ?? 'PREPAID')));
+        $normalizedType = str_replace(['-', ' '], '_', $rawType);
+        $srPayStatus = strtolower(trim((string) ($payload['payment_status'] ?? '')));
+
+        $paymentsList = is_array($payload['payments'] ?? null) ? $payload['payments'] : [];
+        $onlinePaidSum = 0.0;
+        $firstOnlinePayment = [];
+
+        foreach ($paymentsList as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+            if ($firstOnlinePayment === [] && strtoupper((string) ($entry['payment_method'] ?? '')) !== 'COD') {
+                $firstOnlinePayment = $entry;
+            }
+            $entryStatus = strtolower(trim((string) ($entry['payment_status'] ?? $entry['status'] ?? $srPayStatus)));
+            $entryMethod = strtolower(trim((string) ($entry['payment_method'] ?? '')));
+            if ($entryMethod !== 'cod' && in_array($entryStatus, ['success', 'paid', 'captured'], true)) {
+                $onlinePaidSum += max(0.0, (float) ($entry['amount'] ?? 0));
+            }
+        }
+
+        if ($firstOnlinePayment === [] && ! empty($paymentsList) && is_array($paymentsList[0])) {
+            $firstOnlinePayment = $paymentsList[0];
+        }
+
+        $onlinePaidSum = round($onlinePaidSum, 2);
+
+        $explicitAdvance = null;
+        foreach (['prepaid_amount_paid', 'advance_amount', 'partial_cod_amount', 'paid_amount'] as $advKey) {
+            if (isset($payload[$advKey]) && is_numeric($payload[$advKey])) {
+                $explicitAdvance = round(max(0.0, (float) $payload[$advKey]), 2);
+                break;
+            }
+        }
+
+        $explicitCodDue = null;
+        foreach (['cod_amount_due', 'cod_amount', 'balance_due'] as $dueKey) {
+            if (isset($payload[$dueKey]) && is_numeric($payload[$dueKey])) {
+                $explicitCodDue = round(max(0.0, (float) $payload[$dueKey]), 2);
+                break;
+            }
+        }
+
+        $advancePaid = $onlinePaidSum > 0
+            ? $onlinePaidSum
+            : ($explicitAdvance ?? ($explicitCodDue !== null ? max(0.0, round($grandTotal - $explicitCodDue, 2)) : 0.0));
+
+        $isExplicitCod = in_array($normalizedType, ['CASH_ON_DELIVERY', 'COD'], true);
+        $isExplicitPartialCod = in_array($normalizedType, ['PARTIAL_COD', 'PARTIALCOD'], true);
+        $isSplitDetected = ! $isExplicitCod && $advancePaid > 0 && $grandTotal > 0 && $advancePaid < ($grandTotal - 0.01);
+
+        if ($isExplicitPartialCod || $isSplitDetected) {
+            $amountPaid = min($grandTotal, round($advancePaid, 2));
+            $amountDue = max(0.0, round($grandTotal - $amountPaid, 2));
+            $status = $amountDue <= 0.0 ? 'paid' : ($amountPaid > 0.0 ? 'partially_paid' : 'pending');
+
+            return [
+                'payment_method' => 'partial_cod',
+                'payment_status' => $status,
+                'amount_paid' => $amountPaid,
+                'amount_due' => $amountDue,
+                'is_paid' => $status === 'paid',
+                'is_partial_cod' => true,
+                'is_cod' => false,
+                'first_online_payment' => $firstOnlinePayment,
+            ];
+        }
+
+        if ($isExplicitCod) {
+            return [
+                'payment_method' => 'cod',
+                'payment_status' => 'pending',
+                'amount_paid' => 0.0,
+                'amount_due' => $grandTotal,
+                'is_paid' => false,
+                'is_partial_cod' => false,
+                'is_cod' => true,
+                'first_online_payment' => $firstOnlinePayment,
+            ];
+        }
+
+        $isPaid = in_array($srPayStatus, ['success', 'paid', 'captured'], true);
+
+        return [
+            'payment_method' => 'prepaid',
+            'payment_status' => $isPaid ? 'paid' : 'pending',
+            'amount_paid' => $isPaid ? $grandTotal : 0.0,
+            'amount_due' => $isPaid ? 0.0 : $grandTotal,
+            'is_paid' => $isPaid,
+            'is_partial_cod' => false,
+            'is_cod' => false,
+            'first_online_payment' => $firstOnlinePayment,
+        ];
     }
 
     /**

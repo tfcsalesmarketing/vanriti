@@ -900,13 +900,42 @@ class OrderService
             $amountPaid = (float) $order->amount_paid;
             $amountDue = (float) $order->amount_due;
 
-            $payment = $order->payments()->latest()->first();
+            $pendingPayment = $order->payments()->whereIn('status', ['pending', 'processing'])->latest()->first();
+            $payment = $pendingPayment ?: $order->payments()->latest()->first();
 
             if ($newStatus === 'paid') {
-                $amountPaid = $customAmount !== null ? $customAmount : $grandTotal;
+                $amountPaid = $customAmount !== null ? min($grandTotal, max(0.0, $customAmount)) : $grandTotal;
                 $amountDue = max(0.0, round($grandTotal - $amountPaid, 2));
 
-                if ($payment) {
+                if ($pendingPayment) {
+                    $pendingLegAmount = round(max(0.0, $amountPaid - (float) $order->payments()->where('status', 'paid')->sum('amount')), 2);
+                    $pendingPayment->update([
+                        'method' => $newMethod === 'partial_cod' ? 'cod' : $newMethod,
+                        'gateway' => in_array($newMethod, ['upi', 'bank_transfer', 'razorpay'], true) ? $newMethod : ($newMethod === 'partial_cod' ? 'cod' : 'manual'),
+                        'status' => 'paid',
+                        'amount' => $pendingLegAmount > 0 ? $pendingLegAmount : (float) $pendingPayment->amount,
+                        'payment_reference' => $reference ?: ($pendingPayment->payment_reference ?: ('MANUAL-'.strtoupper(Str::random(10)))),
+                        'paid_at' => $pendingPayment->paid_at ?? now(),
+                    ]);
+                } elseif ($payment && ((float) $order->amount_paid > 0) && ((float) $order->amount_due > 0)) {
+                    $balance = round(max(0.0, $amountPaid - (float) $order->amount_paid), 2);
+                    if ($balance > 0) {
+                        Payment::create([
+                            'order_id' => $order->id,
+                            'method' => $newMethod === 'partial_cod' ? 'cod' : $newMethod,
+                            'gateway' => 'manual',
+                            'status' => 'paid',
+                            'amount' => $balance,
+                            'payment_reference' => $reference ?: ('MANUAL-'.strtoupper(Str::random(10))),
+                            'paid_at' => now(),
+                            'gateway_response' => [
+                                'updated_by' => 'admin',
+                                'admin_name' => $admin?->name,
+                                'reason' => $reason,
+                            ],
+                        ]);
+                    }
+                } elseif ($payment) {
                     $payment->update([
                         'method' => $newMethod,
                         'gateway' => in_array($newMethod, ['upi', 'bank_transfer', 'razorpay'], true) ? $newMethod : 'manual',
@@ -916,7 +945,7 @@ class OrderService
                         'paid_at' => $payment->paid_at ?? now(),
                     ]);
                 } else {
-                    $payment = Payment::create([
+                    Payment::create([
                         'order_id' => $order->id,
                         'method' => $newMethod,
                         'gateway' => in_array($newMethod, ['upi', 'bank_transfer', 'razorpay'], true) ? $newMethod : 'manual',
@@ -929,6 +958,27 @@ class OrderService
                             'admin_name' => $admin?->name,
                             'reason' => $reason,
                         ],
+                    ]);
+                }
+            } elseif ($newStatus === 'partially_paid') {
+                $amountPaid = $customAmount !== null ? min($grandTotal, max(0.0, $customAmount)) : (float) $order->amount_paid;
+                $amountDue = max(0.0, round($grandTotal - $amountPaid, 2));
+                $paidLeg = $order->payments()->where('status', 'paid')->latest()->first();
+
+                if ($paidLeg) {
+                    $paidLeg->update([
+                        'amount' => $amountPaid,
+                        'payment_reference' => $reference ?: $paidLeg->payment_reference,
+                    ]);
+                } elseif ($amountPaid > 0) {
+                    Payment::create([
+                        'order_id' => $order->id,
+                        'method' => $newMethod === 'partial_cod' ? 'upi' : $newMethod,
+                        'gateway' => 'manual',
+                        'status' => 'paid',
+                        'amount' => $amountPaid,
+                        'payment_reference' => $reference ?: ('ADV-'.strtoupper(Str::random(10))),
+                        'paid_at' => now(),
                     ]);
                 }
             } elseif ($newStatus === 'pending') {

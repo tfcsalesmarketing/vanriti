@@ -5,7 +5,7 @@
 @section('content')
 @php
     $oClass = ['cancelled'=>'danger','failed'=>'danger','delivered'=>'success','shipped'=>'info','out_for_delivery'=>'info','pending'=>'secondary','confirmed'=>'primary','processing'=>'warning','packed'=>'warning'];
-    $pClass = ['paid'=>'success','refunded'=>'secondary','partially_refunded'=>'warning','pending'=>'secondary','processing'=>'info','failed'=>'danger','cancelled'=>'danger'];
+    $pClass = ['paid'=>'success','partially_paid'=>'info','refunded'=>'secondary','partially_refunded'=>'warning','pending'=>'secondary','processing'=>'info','failed'=>'danger','cancelled'=>'danger'];
 @endphp
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -110,6 +110,7 @@
                             <label class="form-label small fw-semibold text-muted">Payment Status <span class="text-danger">*</span></label>
                             <select name="payment_status" id="orderPaymentStatusSelect" class="form-select form-select-sm" required>
                                 <option value="paid" {{ $order->payment_status === 'paid' ? 'selected' : '' }}>Paid</option>
+                                <option value="partially_paid" {{ $order->payment_status === 'partially_paid' ? 'selected' : '' }}>Partially Paid</option>
                                 <option value="pending" {{ $order->payment_status === 'pending' ? 'selected' : '' }}>Pending</option>
                                 <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Failed</option>
                                 <option value="cancelled" {{ $order->payment_status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>

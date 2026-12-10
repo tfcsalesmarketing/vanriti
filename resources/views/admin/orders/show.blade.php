@@ -72,6 +72,26 @@
     </div>
 </div>
 
+@if ($order->isPartialCod())
+    <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-3 rounded-3 shadow-xs">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-wallet2 fs-4 text-info-emphasis"></i>
+            <div>
+                <strong class="d-block text-dark">Partial COD Order</strong>
+                <span class="small text-muted">
+                    Advance Paid Online: <strong>{{ format_price($order->amount_paid) }}</strong> &bull;
+                    COD Balance Due on Delivery (Delhivery Collect Amount): <strong>{{ format_price($order->amount_due) }}</strong>
+                </span>
+            </div>
+        </div>
+        @if ((float) $order->amount_due > 0 && $order->payment_status !== 'paid')
+            <a href="{{ route('admin.orders.edit', $order) }}#paymentCard" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-check2-circle me-1"></i>Mark Balance Settled
+            </a>
+        @endif
+    </div>
+@endif
+
 @if ($order->payment_method === 'cod' && in_array($order->order_status, ['on_hold', 'pending']))
     <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-3 rounded-3 shadow-xs">
         <div class="d-flex align-items-center gap-2">

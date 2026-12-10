@@ -5,8 +5,8 @@
     $prepaidCount = 0;
 
     foreach ($orders as $o) {
-        if ($o->payment_method === 'cod') {
-            $totalCodAmount += (float) $o->grand_total;
+        if ($o->isCodLike() && $o->codCollectibleAmount() > 0) {
+            $totalCodAmount += $o->codCollectibleAmount();
             $codCount++;
         } else {
             $prepaidCount++;
@@ -222,8 +222,10 @@
                         </td>
                         <td class="text-center">{{ $order->items->sum('quantity') }}</td>
                         <td class="text-end">
-                            @if ($order->payment_method === 'cod')
-                                <strong style="color: #b45309;">COD: {{ format_price($order->grand_total) }}</strong>
+                            @if ($order->isPartialCod() && $order->codCollectibleAmount() > 0)
+                                <strong style="color: #b45309;">Partial COD Due: {{ format_price($order->codCollectibleAmount()) }}</strong>
+                            @elseif ($order->isCodLike() && $order->codCollectibleAmount() > 0)
+                                <strong style="color: #b45309;">COD: {{ format_price($order->codCollectibleAmount()) }}</strong>
                             @else
                                 <span style="color: #15803d; font-weight: 600;">Prepaid</span>
                             @endif

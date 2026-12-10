@@ -341,8 +341,8 @@ class EcommerceDataService
             return false;
         }
 
-        // Paid online orders are confirmed purchases
-        if ($order->payment_status === 'paid') {
+        // Paid or Partial COD (advance collected) online orders are confirmed purchases
+        if (in_array($order->payment_status, ['paid', 'partially_paid'], true)) {
             return true;
         }
 

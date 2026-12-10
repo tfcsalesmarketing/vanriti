@@ -108,6 +108,39 @@ class Order extends Model
         return (float) $this->prepaid_discount > 0;
     }
 
+    public function isPartialCod(): bool
+    {
+        return strtolower((string) $this->payment_method) === 'partial_cod';
+    }
+
+    public function isCodLike(): bool
+    {
+        return in_array(strtolower((string) $this->payment_method), ['cod', 'partial_cod'], true);
+    }
+
+    /**
+     * Cash balance that the courier must collect upon delivery.
+     * For Partial COD orders, this returns only the unpaid balance (amount_due),
+     * never the full grand_total.
+     */
+    public function codCollectibleAmount(): float
+    {
+        if (! $this->isCodLike()) {
+            return 0.0;
+        }
+
+        if (strtolower((string) $this->payment_status) === 'paid') {
+            return 0.0;
+        }
+
+        $due = round((float) $this->amount_due, 2);
+        if ($this->isPartialCod()) {
+            return max(0.0, $due);
+        }
+
+        return $due > 0 ? $due : round((float) $this->grand_total, 2);
+    }
+
     public function invoiceNumber(): string
     {
         return $this->invoice_number ?: 'INV-' . $this->order_number;

@@ -33,8 +33,8 @@
     $consigneePin = $pkg['pin'] ?? ($pkg['consignee']['pincode'] ?? ($order?->shipping_pincode ?? ''));
     $consigneePhone = $pkg['contact'] ?? ($pkg['consignee']['phone'] ?? ($order?->shipping_mobile ?? ''));
     $orderNo = $pkg['oid'] ?? ($pkg['order_id'] ?? ($order?->order_number ?? ''));
-    $pt = strtoupper((string) ($pkg['pt'] ?? ($pkg['payment_mode'] ?? ($order?->payment_method === 'cod' ? 'COD' : 'Prepaid'))));
-    $codAmt = $pkg['cod'] ?? ($pkg['cod_amount'] ?? ($order?->payment_method === 'cod' ? $order?->grand_total : 0));
+    $pt = strtoupper((string) ($pkg['pt'] ?? ($pkg['payment_mode'] ?? ($order?->codCollectibleAmount() > 0 ? 'COD' : 'Prepaid'))));
+    $codAmt = $pkg['cod'] ?? ($pkg['cod_amount'] ?? ($order ? $order->codCollectibleAmount() : 0));
     $sortCode = $pkg['sort_code'] ?? ($pkg['st_code'] ?? '');
     $sellerName = $pkg['cl'] ?? ($pkg['shipper']['name'] ?? setting('store_name', 'VANRITI'));
     $returnAdd = $pkg['radd'] ?? ($pkg['shipper']['address'] ?? setting('store_address', ''));

@@ -226,8 +226,8 @@ class AnalyticsCommandCenterService
             ->whereNotIn('o.order_status', self::EXCLUDED_ORDER_STATUSES)
             ->whereNotIn('o.payment_status', self::EXCLUDED_PAYMENT_STATUSES)
             ->where(function ($q) {
-                $q->where('o.payment_method', 'cod')
-                    ->orWhere('o.payment_status', 'paid');
+                $q->whereIn('o.payment_method', ['cod', 'partial_cod'])
+                    ->orWhereIn('o.payment_status', ['paid', 'partially_paid']);
             });
     }
 
@@ -1257,8 +1257,8 @@ class AnalyticsCommandCenterService
             ->whereNotIn('o.order_status', self::EXCLUDED_ORDER_STATUSES)
             ->whereNotIn('o.payment_status', self::EXCLUDED_PAYMENT_STATUSES)
             ->where(function ($q) {
-                $q->where('o.payment_method', 'cod')
-                    ->orWhere('o.payment_status', 'paid');
+                $q->whereIn('o.payment_method', ['cod', 'partial_cod'])
+                    ->orWhereIn('o.payment_status', ['paid', 'partially_paid']);
             })
             ->whereIn('o.order_number', DB::table('analytics_conversions as ac')
                 ->whereBetween('ac.created_at', [$bounds['from'], $bounds['to']])

@@ -443,7 +443,8 @@ class DelhiveryService
             ? 'Express'
             : (string) setting('delhivery_shipping_mode', 'Surface');
 
-        $isCod = strtolower((string) $order->payment_method) === 'cod';
+        $codAmount = $order->codCollectibleAmount();
+        $isCod = $codAmount > 0;
         $phone = preg_replace('/\D/', '', (string) $order->shipping_mobile);
         if (strlen($phone) > 10 && str_starts_with($phone, '91')) {
             $phone = substr($phone, 2);
@@ -460,7 +461,7 @@ class DelhiveryService
             'order' => $order->order_number,
             'payment_mode' => $isCod ? 'COD' : 'Prepaid',
             'products_desc' => $productsDesc,
-            'cod_amount' => $isCod ? (string) $order->grand_total : '0',
+            'cod_amount' => $isCod ? (string) $codAmount : '0',
             'order_date' => $order->created_at?->format('Y-m-d H:i:s') ?? now()->format('Y-m-d H:i:s'),
             'total_amount' => (string) $order->grand_total,
             'seller_name' => (string) setting('store_name', 'VANRITI'),

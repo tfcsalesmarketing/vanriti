@@ -25,7 +25,7 @@
         'confirmed' => 'primary', 'processing' => 'warning', 'packed' => 'warning',
     ];
     $paymentClasses = [
-        'paid' => 'success', 'refunded' => 'secondary', 'partially_refunded' => 'warning',
+        'paid' => 'success', 'partially_paid' => 'info', 'refunded' => 'secondary', 'partially_refunded' => 'warning',
         'pending' => 'secondary', 'processing' => 'info', 'failed' => 'danger', 'cancelled' => 'danger',
     ];
 @endphp
@@ -159,6 +159,8 @@
                 <select name="payment_method" class="form-select form-select-sm js-auto-submit">
                     <option value="">All Payment Methods</option>
                     <option value="cod" {{ request('payment_method') === 'cod' ? 'selected' : '' }}>Cash on Delivery (COD)</option>
+                    <option value="partial_cod" {{ request('payment_method') === 'partial_cod' ? 'selected' : '' }}>Partial COD (Advance + Balance)</option>
+                    <option value="prepaid" {{ request('payment_method') === 'prepaid' ? 'selected' : '' }}>Prepaid (Fast Checkout)</option>
                     <option value="razorpay" {{ request('payment_method') === 'razorpay' ? 'selected' : '' }}>Online / Prepaid (Razorpay)</option>
                     <option value="manual" {{ request('payment_method') === 'manual' ? 'selected' : '' }}>Manual / Bank Transfer</option>
                 </select>
@@ -342,6 +344,12 @@
                                 <span class="badge badge-soft-{{ $paymentClasses[$order->payment_status] ?? 'secondary' }}">
                                     {{ ucwords(str_replace('_', ' ', $order->payment_status)) }}
                                 </span>
+                                <div class="text-muted mt-1" style="font-size:0.72rem; line-height: 1.25;">
+                                    {{ $order->isPartialCod() ? 'Partial COD' : strtoupper((string) $order->payment_method) }}
+                                    @if ($order->isPartialCod())
+                                        <span class="d-block text-dark">Paid {{ format_price($order->amount_paid) }} &middot; Due {{ format_price($order->amount_due) }}</span>
+                                    @endif
+                                </div>
                                 @if ($failReason && in_array($order->payment_status, ['failed', 'cancelled'], true))
                                     <div class="text-danger small mt-1" style="font-size:0.72rem; max-width: 150px; line-height: 1.2;" title="{{ $failReason }}">
                                         <i class="bi bi-exclamation-circle-fill"></i> {{ Str::limit($failReason, 28) }}
