@@ -9,7 +9,6 @@ use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\CartWishlistController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
-use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DadiProductProfileController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -180,16 +179,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('customers/{user}/toggle', [CustomerController::class, 'toggleStatus'])->name('customers.toggle');
             Route::post('customers/{user}/send-whatsapp', [CustomerController::class, 'sendWhatsApp'])->name('customers.send-whatsapp');
             Route::post('carts/{cart}/send-recovery-whatsapp', [CartWishlistController::class, 'sendRecoveryWhatsApp'])->name('carts.send-recovery-whatsapp');
-        });
-
-        // Coupons
-        Route::get('coupons', [CouponController::class, 'index'])->name('coupons.index')->middleware('permission:view-coupons,manage-coupons');
-        Route::middleware('permission:manage-coupons')->group(function () {
-            Route::get('coupons/create', [CouponController::class, 'create'])->name('coupons.create');
-            Route::post('coupons', [CouponController::class, 'store'])->name('coupons.store');
-            Route::get('coupons/{coupon}/edit', [CouponController::class, 'edit'])->name('coupons.edit');
-            Route::put('coupons/{coupon}', [CouponController::class, 'update'])->name('coupons.update');
-            Route::delete('coupons/{coupon}', [CouponController::class, 'destroy'])->name('coupons.destroy');
         });
 
         // Reviews

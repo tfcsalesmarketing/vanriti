@@ -192,36 +192,7 @@ class MetaBrowserEventsTest extends TestCase
         $this->assertSame(0, substr_count($refresh, 'vrMeta.trackAddToCartFromGa4('));
     }
 
-    public function test_checkout_page_fires_single_initiate_checkout_with_all_items(): void
-    {
-        $this->setPixelId();
-
-        $user = User::factory()->create();
-        $prodA = Product::factory()->active()->create([
-            'sku' => 'MBC-007',
-            'selling_price' => 500.00,
-            'stock' => 10,
-        ]);
-        $prodB = Product::factory()->active()->create([
-            'sku' => 'MBC-008',
-            'selling_price' => 300.00,
-            'stock' => 10,
-        ]);
-        $this->seedCart($user, [
-            ['product' => $prodA, 'quantity' => 2],
-            ['product' => $prodB, 'quantity' => 1],
-        ]);
-
-        $html = $this->actingAs($user, 'web')->get(route('checkout.index'))->assertOk()->getContent();
-
-        $this->assertSame(1, substr_count($html, 'vrMeta.track(\'InitiateCheckout\''));
-        $this->assertStringContainsString('"content_ids":["MBC-007","MBC-008"]', $html);
-        $this->assertStringContainsString('"contents":[{"id":"MBC-007","quantity":2,"item_price":500},{"id":"MBC-008","quantity":1,"item_price":300}]', $html);
-        $this->assertStringContainsString('"value":1300', $html);
-        $this->assertSame(1, substr_count($html, 'vrMeta.track(\'InitiateCheckout\''));
-    }
-
-    public function test_checkout_page_fires_no_meta_events_when_pixel_not_configured(): void
+    public function test_cart_page_fires_no_meta_events_when_pixel_not_configured(): void
     {
         $user = User::factory()->create();
         $product = Product::factory()->active()->create([
@@ -231,11 +202,11 @@ class MetaBrowserEventsTest extends TestCase
         ]);
         $this->seedCart($user, [['product' => $product, 'quantity' => 1]]);
 
-        $html = $this->actingAs($user, 'web')->get(route('checkout.index'))->assertOk()->getContent();
+        $html = $this->actingAs($user, 'web')->get(route('cart.index'))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('vrMeta', $html);
         $this->assertStringNotContainsString('fbq(', $html);
-        $this->assertSame(1, substr_count($html, '"event":"begin_checkout"'));
+        $this->assertSame(1, substr_count($html, '"event":"view_cart"'));
     }
 
     public function test_meta_purchase_includes_content_ids(): void
@@ -341,38 +312,6 @@ class MetaBrowserEventsTest extends TestCase
         $this->assertStringNotContainsString("fbq('track', 'AddToCart'", $html);
         $this->assertStringNotContainsString("vrMeta.track('AddToCart'", $html);
         $this->assertStringNotContainsString('"content_ids":', $html);
-    }
-
-    public function test_checkout_initiate_checkout_uses_variant_sku_for_variant_cart_line(): void
-    {
-        $this->setPixelId();
-
-        $user = User::factory()->create();
-        $product = Product::factory()->active()->create([
-            'sku' => 'MBC-012',
-            'name' => 'VANRITI Variant Wash',
-            'selling_price' => 120.00,
-            'stock' => 10,
-        ]);
-        $variant = ProductVariant::factory()->create([
-            'product_id' => $product->id,
-            'name' => 'Active Charcoal 100 ml',
-            'sku' => 'MBC-012-V100',
-            'selling_price' => 160.00,
-            'status' => 'active',
-            'is_default' => true,
-            'stock' => 5,
-        ]);
-
-        $cart = $this->seedCart($user, [['product' => $product, 'quantity' => 1]]);
-        $cart->items()->first()->update(['product_variant_id' => $variant->id, 'unit_price' => 160.00]);
-
-        $html = $this->actingAs($user, 'web')->get(route('checkout.index'))->assertOk()->getContent();
-
-        $this->assertSame(1, substr_count($html, 'vrMeta.track(\'InitiateCheckout\''));
-        $this->assertStringContainsString('"content_ids":["MBC-012-V100"]', $html);
-        $this->assertStringContainsString('"contents":[{"id":"MBC-012-V100","quantity":1,"item_price":160}]', $html);
-        $this->assertStringContainsString('"value":160', $html);
     }
 
     protected function makeOrder(User $user, string $paymentMethod, string $paymentStatus): Order

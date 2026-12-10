@@ -26,13 +26,13 @@
         window.renderOptIn = function () {
             window.gapi.load('surveyoptin', function () {
                 window.gapi.surveyoptin.render({
-                    "merchant_id": 5871190159,
-                    "order_id": @json($order->order_number),
-                    "email": @json($order->user->email),
-                    "delivery_country": @json($deliveryCountry),
-                    "estimated_delivery_date": @json($estimatedDeliveryDate),
+                    merchant_id: 5871190159,
+                    order_id: @json($order->order_number),
+                    email: @json($order->user->email),
+                    delivery_country: @json($deliveryCountry),
+                    estimated_delivery_date: @json($estimatedDeliveryDate),
                     @if (! empty($reviewProducts))
-                    "products": @json($reviewProducts),
+                    products: @json($reviewProducts),
                     @endif
                 });
             });

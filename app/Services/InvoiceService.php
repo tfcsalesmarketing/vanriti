@@ -150,9 +150,18 @@ class InvoiceService
             $this->generateAndStorePdf($order, true);
             $path = $order->invoice_pdf_path ?: "invoices/INV-{$order->order_number}.pdf";
 
-            if ($this->isS3Configured() && Storage::disk('s3')->exists($path)) {
-                $pdfContent = Storage::disk('s3')->get($path);
-            } else {
+            try {
+                if ($this->isS3Configured() && Storage::disk('s3')->exists($path)) {
+                    $pdfContent = Storage::disk('s3')->get($path);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('InvoiceService: S3 read fallback to public disk.', [
+                    'order' => $order->order_number,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            if (empty($pdfContent)) {
                 $pdfContent = Storage::disk('public')->get($path);
             }
         }

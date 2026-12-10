@@ -31,7 +31,6 @@ class HomeController extends Controller
 
         // 1. Tagged Products: Single unified collection for Bestsellers, Featured, & New Arrivals
         $taggedProducts = Product::query()
-            ->vanriti()
             ->active()
             ->inStock()
             ->where(function ($q) {
@@ -79,7 +78,6 @@ class HomeController extends Controller
         $categorySections = $rootCategories->map(function ($cat) {
             $ids = $cat->descendants();
             $products = Product::query()
-                ->vanriti()
                 ->active()
                 ->inStock()
                 ->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $ids)->active())
@@ -101,7 +99,7 @@ class HomeController extends Controller
             ->where('status', 'approved')
             ->where('rating', '>=', 4)
             ->whereNotNull('comment')
-            ->whereHas('product', fn ($q) => $q->vanriti()->active())
+            ->whereHas('product', fn ($q) => $q->active())
             ->with(['product.images'])
             ->latest('id')
             ->get()

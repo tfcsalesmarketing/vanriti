@@ -134,6 +134,26 @@ class RazorpayGateway implements PaymentGateway
     }
 
     /**
+     * Verify HMAC-SHA256 signature returned by Razorpay Hosted Payment Link redirects.
+     */
+    public function verifyPaymentLinkSignature(array $payload): bool
+    {
+        $linkId = (string) ($payload['razorpay_payment_link_id'] ?? '');
+        $refId = (string) ($payload['razorpay_payment_link_reference_id'] ?? '');
+        $status = (string) ($payload['razorpay_payment_link_status'] ?? '');
+        $paymentId = (string) ($payload['razorpay_payment_id'] ?? '');
+        $signature = (string) ($payload['razorpay_signature'] ?? '');
+
+        if ($linkId === '' || $refId === '' || $status === '' || $paymentId === '' || $signature === '' || $this->keySecret === '') {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', "{$linkId}|{$refId}|{$status}|{$paymentId}", $this->keySecret);
+
+        return hash_equals($expected, $signature);
+    }
+
+    /**
      * Validate an inbound Razorpay webhook by recomputing the HMAC-SHA256 of the
      * raw request body with the configured webhook secret. Returns false when no
      * secret is configured so an unconfigured store never trusts a callback.

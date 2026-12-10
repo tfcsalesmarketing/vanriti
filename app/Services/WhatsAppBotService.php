@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\WhatsAppBotRule;
 use App\Models\WhatsAppConversation;
@@ -210,24 +209,9 @@ class WhatsAppBotService
      */
     protected function handleCouponOffer(WhatsAppBotRule $rule, WhatsAppConversation $conversation, string $name): bool
     {
-        $coupon = Coupon::where('is_active', true)
-            ->where(function ($q) {
-                $q->whereNull('starts_at')->orWhere('starts_at', '<=', now());
-            })
-            ->where(function ($q) {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>=', now());
-            })
-            ->latest()
-            ->first();
-
-        $couponCode = $coupon ? $coupon->code : 'VANRITI10';
-        $discountDesc = $coupon ? ($coupon->type === 'percent' ? "{$coupon->value}% OFF" : "₹{$coupon->value} OFF") : 'Flat 10% OFF';
-
-        $body = "🎉 *Special Offer Just for You, {$name}!* 🌿\n\n"
-            . "Enjoy *{$discountDesc}* on pure Ayurvedic skincare and wellness products!\n\n"
-            . "Use Coupon Code: *{$couponCode}*\n"
-            . "Shop now at:\n" . url('/shop') . "\n\n"
-            . "Offer valid for a limited time at checkout!";
+        $body = "🎉 *Special Offers Just for You, {$name}!* 🌿\n\n"
+            . "Enjoy exclusive discounts and instant offers automatically available inside Fast Checkout on pure Ayurvedic skincare and wellness products!\n\n"
+            . "Shop now at:\n" . url('/shop');
 
         $res = $this->cloudApi->sendTextMessage($conversation->phone, $body);
         if ($res['success']) {

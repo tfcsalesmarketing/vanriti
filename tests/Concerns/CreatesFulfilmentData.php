@@ -17,7 +17,12 @@ trait CreatesFulfilmentData
         Setting::updateOrCreate(['key' => 'delhivery_environment'], ['value' => 'production', 'group' => 'delhivery']);
         Setting::updateOrCreate(['key' => 'delhivery_api_token'], ['value' => Crypt::encryptString('delhivery_test_token'), 'group' => 'delhivery']);
         Setting::updateOrCreate(['key' => 'delhivery_pickup_location'], ['value' => 'VANRITI_WAREHOUSE', 'group' => 'delhivery']);
-        Setting::updateOrCreate(['key' => 'delhivery_warehouse_pincode'], ['value' => '110001', 'group' => 'delhivery']);
+        Setting::updateOrCreate(['key' => 'delhivery_pkg_upto_500_length'], ['value' => '12', 'group' => 'delhivery', 'type' => 'number']);
+        Setting::updateOrCreate(['key' => 'delhivery_pkg_upto_500_width'], ['value' => '10', 'group' => 'delhivery', 'type' => 'number']);
+        Setting::updateOrCreate(['key' => 'delhivery_pkg_upto_500_height'], ['value' => '5', 'group' => 'delhivery', 'type' => 'number']);
+        Setting::updateOrCreate(['key' => 'delhivery_pkg_above_500_length'], ['value' => '20', 'group' => 'delhivery', 'type' => 'number']);
+        Setting::updateOrCreate(['key' => 'delhivery_pkg_above_500_width'], ['value' => '15', 'group' => 'delhivery', 'type' => 'number']);
+        Setting::updateOrCreate(['key' => 'delhivery_pkg_above_500_height'], ['value' => '10', 'group' => 'delhivery', 'type' => 'number']);
 
         if ($webhook) {
             Setting::updateOrCreate(['key' => 'delhivery_webhook_enabled'], ['value' => '1', 'group' => 'delhivery']);

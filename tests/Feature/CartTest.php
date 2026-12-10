@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Cart;
-use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -145,7 +144,7 @@ class CartTest extends TestCase
             ->assertJson([
                 'success' => true,
                 'redirect_only' => true,
-                'redirect' => route('checkout.index'),
+                'redirect' => route('cart.index'),
             ]);
 
         $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
@@ -173,7 +172,7 @@ class CartTest extends TestCase
             ->assertJsonFragment(['cartCount' => 1, 'success' => true]);
     }
 
-    public function test_coupon_discount_is_rendered_on_cart_page(): void
+    public function test_cart_page_does_not_render_coupon_form_or_checkout_page_link(): void
     {
         $user = User::factory()->create();
         $product = Product::factory()->active()->create([
@@ -183,134 +182,12 @@ class CartTest extends TestCase
             'stock' => 10,
         ]);
 
-        Coupon::factory()->create([
-            'code' => 'FLAT100',
-            'discount_type' => 'fixed',
-            'discount_value' => 100,
-            'min_cart_value' => 0,
-            'first_order_only' => false,
-            'per_customer_limit' => 5,
-        ]);
-
         $this->actingAs($user, 'web')->post(route('cart.add', $product), ['quantity' => 1]);
-        $this->actingAs($user, 'web')
-            ->post(route('cart.coupon'), ['code' => 'FLAT100'])
-            ->assertRedirect()
-            ->assertSessionHas('success');
 
         $this->actingAs($user, 'web')->get(route('cart.index'))
             ->assertOk()
-            ->assertSee('FLAT100')
-            ->assertSee('100')
-            ->assertSee('900');
-    }
-
-    public function test_coupon_can_be_removed(): void
-    {
-        $user = User::factory()->create();
-        $product = Product::factory()->active()->create([
-            'selling_price' => 1000.00,
-            'mrp' => 1000.00,
-            'gst_rate' => 0,
-            'stock' => 10,
-        ]);
-
-        Coupon::factory()->create([
-            'code' => 'FLAT100',
-            'discount_type' => 'fixed',
-            'discount_value' => 100,
-            'min_cart_value' => 0,
-            'first_order_only' => false,
-            'per_customer_limit' => 5,
-        ]);
-
-        $this->actingAs($user, 'web')->post(route('cart.add', $product), ['quantity' => 1]);
-        $this->actingAs($user, 'web')->post(route('cart.coupon'), ['code' => 'FLAT100']);
-
-        $this->actingAs($user, 'web')
-            ->post(route('cart.coupon'), ['code' => ''])
-            ->assertRedirect()
-            ->assertSessionHas('success');
-
-        $this->assertNull(session('cart_coupon'));
-
-        $this->actingAs($user, 'web')->get(route('cart.index'))
-            ->assertOk()
-            ->assertDontSee('FLAT100')
-            ->assertSee('1000');
-    }
-
-    public function test_ajax_coupon_returns_json_on_success(): void
-    {
-        $user = User::factory()->create();
-        $product = Product::factory()->active()->create([
-            'selling_price' => 1000.00,
-            'mrp' => 1000.00,
-            'gst_rate' => 0,
-            'stock' => 10,
-        ]);
-
-        Coupon::factory()->create([
-            'code' => 'SAVE150',
-            'discount_type' => 'fixed',
-            'discount_value' => 150,
-            'min_cart_value' => 0,
-            'first_order_only' => false,
-            'per_customer_limit' => 5,
-        ]);
-
-        $this->actingAs($user, 'web')->post(route('cart.add', $product), ['quantity' => 1]);
-
-        $response = $this->actingAs($user, 'web')
-            ->postJson(route('cart.coupon'), ['code' => 'SAVE150']);
-
-        $response->assertOk()
-            ->assertJson([
-                'success' => true,
-                'action' => 'applied',
-                'coupon_code' => 'SAVE150',
-                'discount' => 150,
-            ]);
-    }
-
-    public function test_ajax_coupon_returns_json_error_on_invalid_coupon(): void
-    {
-        $user = User::factory()->create();
-        $product = Product::factory()->active()->create([
-            'selling_price' => 1000.00,
-            'stock' => 10,
-        ]);
-
-        $this->actingAs($user, 'web')->post(route('cart.add', $product), ['quantity' => 1]);
-
-        $response = $this->actingAs($user, 'web')
-            ->postJson(route('cart.coupon'), ['code' => 'NONEXISTENT']);
-
-        $response->assertStatus(422)
-            ->assertJson([
-                'success' => false,
-                'message' => 'Invalid coupon code.',
-            ]);
-    }
-
-    public function test_ajax_coupon_returns_json_on_removal(): void
-    {
-        $user = User::factory()->create();
-        $product = Product::factory()->active()->create([
-            'selling_price' => 1000.00,
-            'stock' => 10,
-        ]);
-
-        $this->actingAs($user, 'web')->post(route('cart.add', $product), ['quantity' => 1]);
-
-        $response = $this->actingAs($user, 'web')
-            ->postJson(route('cart.coupon'), ['code' => '']);
-
-        $response->assertOk()
-            ->assertJson([
-                'success' => true,
-                'action' => 'removed',
-                'discount' => 0,
-            ]);
+            ->assertDontSee('Enter coupon code')
+            ->assertDontSee('vrCartCouponForm')
+            ->assertSee('Proceed to Checkout');
     }
 }

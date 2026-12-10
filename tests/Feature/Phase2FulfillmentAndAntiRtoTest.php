@@ -25,7 +25,7 @@ class Phase2FulfillmentAndAntiRtoTest extends TestCase
         $order = $this->createOrder([
             'user_id' => $user->id,
             'order_number' => 'VR-INV-1001',
-            'order_status' => 'confirmed',
+            'order_status' => 'delivered',
             'subtotal' => 1000,
             'tax_amount' => 50,
             'grand_total' => 1050,
@@ -41,7 +41,7 @@ class Phase2FulfillmentAndAntiRtoTest extends TestCase
             'total_price' => 1000,
         ]);
 
-        $response = $this->actingAs($user)->get(route('account.order.invoice', $order));
+        $response = $this->actingAs($user)->get(route('account.order.invoice', ['order' => $order, 'format' => 'html']));
 
         $response->assertStatus(200);
         $response->assertSee('TAX INVOICE');
@@ -80,9 +80,14 @@ class Phase2FulfillmentAndAntiRtoTest extends TestCase
         ]);
 
         $this->actingAs($admin, 'admin')
-            ->get(route('admin.orders.invoice', $order))
+            ->get(route('admin.orders.invoice', ['order' => $order, 'format' => 'html']))
             ->assertStatus(200)
             ->assertSee('TAX INVOICE');
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.orders.invoice', $order))
+            ->assertStatus(200)
+            ->assertHeader('content-type', 'application/pdf');
 
         $this->actingAs($admin, 'admin')
             ->get(route('admin.orders.manifest'))

@@ -7,7 +7,6 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Analytics\EcommerceDataService;
 use App\Services\CartService;
-use App\Services\CouponService;
 use App\Services\Dadi\DadiAttributionService;
 use App\Services\ShippingService;
 use App\Services\WishlistService;
@@ -20,7 +19,6 @@ class CartController extends Controller
 {
     public function __construct(
         protected CartService $cartService,
-        protected CouponService $couponService,
         protected ShippingService $shippingService,
         protected WishlistService $wishlistService,
         protected EcommerceDataService $ecommerceDataService,
@@ -43,13 +41,8 @@ class CartController extends Controller
             $shipping = ['charge' => 0, 'eligible_for_free' => false, 'estimated_days' => '3-7'];
         }
 
-        $coupon = $this->couponService->syncSessionCoupon($this->cartService->getCart(), auth('web')->user());
-        $couponDiscount = $coupon['discount'];
-        $couponCode = $coupon['code'];
-
         $cartProductIds = $cartItems->pluck('product_id')->filter()->all();
         $relatedProducts = Product::query()
-            ->vanriti()
             ->active()
             ->whereNotIn('id', $cartProductIds)
             ->with(['categories', 'images', 'variants'])
@@ -58,7 +51,7 @@ class CartController extends Controller
             ->get();
 
         return view('storefront.cart.index', compact(
-            'cartItems', 'subtotal', 'count', 'shipping', 'couponDiscount', 'couponCode', 'viewCartPayload', 'relatedProducts'
+            'cartItems', 'subtotal', 'count', 'shipping', 'viewCartPayload', 'relatedProducts'
         ));
     }
 
@@ -130,13 +123,13 @@ class CartController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Adding your order...',
-                    'redirect' => route('checkout.index'),
+                    'redirect' => route('cart.index'),
                     'redirect_only' => true,
                     'analytics' => $analytics,
                 ]);
             }
 
-            return redirect()->route('checkout.index')->with('pending_add_to_cart', $analytics);
+            return redirect()->route('cart.index')->with('pending_add_to_cart', $analytics);
         }
 
         if ($request->expectsJson()) {
@@ -247,107 +240,6 @@ class CartController extends Controller
         return back()->with('success', 'Cart cleared.');
     }
 
-    public function applyCoupon(Request $request): RedirectResponse|JsonResponse
-    {
-        $request->validate([
-            'code' => 'nullable|string|max:50',
-        ]);
-
-        $code = strtoupper(trim((string) $request->code));
-
-        if ($code === '') {
-            session()->forget('cart_coupon');
-
-            if ($request->expectsJson()) {
-                $subtotal = $this->cartService->subtotal();
-                $shipping = $this->shippingService->calculate($subtotal);
-                $total = $subtotal + ($shipping['charge'] > 0 ? $shipping['charge'] : 0);
-
-                return response()->json([
-                    'success' => true,
-                    'action' => 'removed',
-                    'message' => 'Coupon removed.',
-                    'coupon_code' => null,
-                    'discount' => 0,
-                    'formatted_discount' => format_price(0),
-                    'subtotal' => $subtotal,
-                    'formatted_subtotal' => format_price($subtotal),
-                    'shipping_charge' => $shipping['charge'],
-                    'formatted_shipping' => $shipping['charge'] <= 0 ? 'FREE' : format_price($shipping['charge']),
-                    'total' => $total,
-                    'formatted_total' => format_price($total),
-                ]);
-            }
-
-            return back()->with('success', 'Coupon removed.');
-        }
-
-        $cart = $this->cartService->getCart(true);
-
-        if (! $cart || ! $cart->items()->exists()) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Your cart is empty.',
-                ], 422);
-            }
-
-            return back()->with('error', 'Your cart is empty.');
-        }
-
-        $result = $this->couponService->validate($code, $cart, auth('web')->user());
-
-        if (! $result['valid']) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => $result['message'],
-                ], 422);
-            }
-
-            return back()->with('error', $result['message']);
-        }
-
-        session([
-            'cart_coupon' => [
-                'code' => strtoupper($result['coupon']->code),
-                'discount' => $result['discount'],
-            ],
-        ]);
-
-        $message = $result['message'];
-        if ($result['discount'] > 0) {
-            $message .= ' You saved '.format_price($result['discount']).'.';
-        }
-
-        if ($request->expectsJson()) {
-            $subtotal = $this->cartService->subtotal();
-            $discount = (float) $result['discount'];
-            $subtotalAfterDiscount = max(0, $subtotal - $discount);
-            $shipping = $this->shippingService->calculate($subtotalAfterDiscount);
-            $total = $subtotalAfterDiscount + ($shipping['charge'] > 0 ? $shipping['charge'] : 0);
-
-            return response()->json([
-                'success' => true,
-                'action' => 'applied',
-                'message' => $message,
-                'coupon_code' => strtoupper($result['coupon']->code),
-                'discount' => $discount,
-                'formatted_discount' => format_price($discount),
-                'subtotal' => $subtotal,
-                'formatted_subtotal' => format_price($subtotal),
-                'subtotal_after_discount' => $subtotalAfterDiscount,
-                'formatted_subtotal_after_discount' => format_price($subtotalAfterDiscount),
-                'shipping_charge' => $shipping['charge'],
-                'formatted_shipping' => $shipping['charge'] <= 0 ? 'FREE' : format_price($shipping['charge']),
-                'total' => $total,
-                'formatted_total' => format_price($total),
-            ]);
-        }
-
-        return back()->with('success', $message);
-    }
-
     /**
      * Save cart to WhatsApp & register phone number for anonymous guest or customer.
      */
@@ -407,7 +299,7 @@ class CartController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Your cart & 10% WELCOME10 coupon have been sent to your WhatsApp!',
+            'message' => 'Your cart has been sent to your WhatsApp!',
         ]);
     }
 }

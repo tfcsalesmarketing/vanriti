@@ -199,7 +199,7 @@ class ProductSkuIntegrityTest extends TestCase
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // 10. InitiateCheckout content_ids use product SKUs
+    // 10. Cart/Checkout payload item SKUs match authoritative product SKUs
     // ──────────────────────────────────────────────────────────────────────────
     public function test_initiate_checkout_content_ids_use_product_skus(): void
     {
@@ -212,10 +212,13 @@ class ProductSkuIntegrityTest extends TestCase
         $cart->items()->create(['product_id' => $prodA->id, 'quantity' => 2, 'unit_price' => 400.00, 'mrp' => 400.00, 'gst_rate' => 0]);
         $cart->items()->create(['product_id' => $prodB->id, 'quantity' => 1, 'unit_price' => 250.00, 'mrp' => 250.00, 'gst_rate' => 0]);
 
-        $html = $this->actingAs($user, 'web')->get(route('checkout.index'))->assertOk()->getContent();
+        $html = $this->actingAs($user, 'web')->get(route('cart.index'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('"content_ids":["SKU-IC-001","SKU-IC-002"]', $html);
-        $this->assertStringContainsString('"contents":[{"id":"SKU-IC-001","quantity":2,"item_price":400},{"id":"SKU-IC-002","quantity":1,"item_price":250}]', $html);
+        $this->assertStringContainsString('"item_id":"SKU-IC-001"', $html);
+        $this->assertStringContainsString('"item_id":"SKU-IC-002"', $html);
+
+        $beginCheckout = app(\App\Services\Analytics\EcommerceDataService::class)->beginCheckout($cart->fresh());
+        $this->assertSame(['SKU-IC-001', 'SKU-IC-002'], array_column($beginCheckout['ecommerce']['items'], 'item_id'));
     }
 
     // ──────────────────────────────────────────────────────────────────────────

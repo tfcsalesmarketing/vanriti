@@ -916,57 +916,10 @@
                                 <i class="ri-file-list-3-line text-success fs-5"></i> Order Summary
                             </h2>
 
-                            {{-- Coupon Widget --}}
-                            <div class="vr-coupon-widget mb-3" id="vrCartCouponWidget" data-url="{{ route('cart.coupon') }}">
-                                {{-- Applied coupon card --}}
-                                <div class="p-2.5 rounded-3 border border-success-subtle {{ $couponCode ? '' : 'd-none' }}" id="vrCartAppliedCouponCard" style="background: rgba(28, 60, 36, 0.05);">
-                                    <div class="d-flex align-items-center justify-content-between gap-2">
-                                        <div class="d-flex align-items-center gap-2 min-w-0">
-                                            <div class="rounded-circle d-flex align-items-center justify-content-center text-success flex-shrink-0" style="width:32px;height:32px;background:rgba(28, 60, 36, 0.12);">
-                                                <i class="ri-checkbox-circle-fill fs-5"></i>
-                                            </div>
-                                            <div class="min-w-0">
-                                                <div class="d-flex align-items-center gap-1.5 flex-wrap">
-                                                    <span class="badge bg-success text-white fw-bold text-uppercase px-2 py-0.5 vr-coupon-badge" style="letter-spacing:0.5px;">{{ $couponCode }}</span>
-                                                    <span class="badge bg-success-subtle text-success small">Applied</span>
-                                                </div>
-                                                <div class="small text-muted text-truncate mt-0.5 vr-coupon-savings" style="font-size:0.8rem;">
-                                                    You save <strong class="text-success vr-coupon-discount-text">{{ format_price($couponDiscount) }}</strong>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <button type="button" class="btn btn-sm text-danger border-0 p-1 d-flex align-items-center gap-1 js-coupon-remove-btn" title="Remove coupon" aria-label="Remove coupon">
-                                            <i class="ri-delete-bin-line"></i> <span class="d-none d-sm-inline small">Remove</span>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {{-- Coupon input form --}}
-                                <form action="{{ route('cart.coupon') }}" method="POST" class="vr-coupon-form {{ $couponCode ? 'd-none' : '' }}" id="vrCartCouponForm">
-                                    @csrf
-                                    <div class="vr-coupon-input-group">
-                                        <span class="input-icon"><i class="ri-coupon-3-line"></i></span>
-                                        <input type="text" name="code" placeholder="Enter coupon code" autocomplete="off" maxlength="50">
-                                        <button type="submit" class="vr-coupon-apply-btn js-coupon-apply-btn">
-                                            <span class="js-btn-label">Apply</span>
-                                            <span class="spinner-border spinner-border-sm d-none js-btn-spinner" role="status" aria-hidden="true"></span>
-                                        </button>
-                                    </div>
-                                    <div class="vr-coupon-feedback mt-1.5 small text-danger d-none" role="alert">
-                                        <i class="ri-error-warning-line me-1"></i><span class="vr-coupon-feedback-text"></span>
-                                    </div>
-                                </form>
-                            </div>
-
                             {{-- Price breakdown table --}}
                             <div class="d-flex justify-content-between small mb-2 text-muted">
                                 <span>Subtotal ({{ $count }} {{ Str::plural('item', $count) }}, incl. GST)</span>
                                 <span class="text-dark fw-semibold" id="vrSummarySubtotal">{{ format_price($subtotal) }}</span>
-                            </div>
-
-                            <div class="d-flex justify-content-between small mb-2 text-success {{ $couponDiscount > 0 ? '' : 'd-none' }}" id="vrCartDiscountRow">
-                                <span><i class="ri-price-tag-3-line me-1"></i><span id="vrCartDiscountCode">{{ $couponCode }}</span></span>
-                                <span id="vrCartDiscountAmount">-{{ format_price($couponDiscount) }}</span>
                             </div>
 
                             <div class="d-flex justify-content-between small mb-3 text-muted">
@@ -985,14 +938,14 @@
                             {{-- Grand Total --}}
                             <div class="d-flex justify-content-between align-items-baseline mb-1">
                                 <span class="fw-bold fs-5 text-dark">Total</span>
-                                <span class="fw-bold fs-4" style="color: #1C3C24;" id="vrSummaryTotal">{{ format_price($subtotal - $couponDiscount + ($shipping['eligible_for_free'] ? 0 : ($shipping['charge'] > 0 ? $shipping['charge'] : 0))) }}</span>
+                                <span class="fw-bold fs-4" style="color: #1C3C24;" id="vrSummaryTotal">{{ format_price($subtotal + ($shipping['eligible_for_free'] ? 0 : ($shipping['charge'] > 0 ? $shipping['charge'] : 0))) }}</span>
                             </div>
-                            <div class="text-muted mb-4" style="font-size: 0.78rem;">Total payable is inclusive of GST.</div>
+                            <div class="text-muted mb-4" style="font-size: 0.78rem;">Coupons &amp; offers can be applied inside Fast Checkout. Total payable is inclusive of GST.</div>
 
                             {{-- Primary Checkout Button --}}
-                            <a href="{{ route('checkout.index') }}" class="vr-btn-checkout js-proceed-checkout" id="vrProceedCheckoutBtn">
-                                <i class="ri-lock-fill"></i> Proceed to Checkout <i class="ri-arrow-right-line ms-1"></i>
-                            </a>
+                            <button type="button" class="vr-btn-checkout js-proceed-checkout w-100 border-0" id="vrProceedCheckoutBtn" data-fallback-url="{{ route('cart.index') }}">
+                                <i class="ri-flashlight-fill"></i> Proceed to Checkout <i class="ri-arrow-right-line ms-1"></i>
+                            </button>
 
                             {{-- Trust Badges 3-Col Strip --}}
                             <div class="vr-trust-strip">
@@ -1063,29 +1016,17 @@
     var checkoutBtn = document.getElementById('vrProceedCheckoutBtn');
     if (!checkoutBtn) return;
     checkoutBtn.addEventListener('click', function (e) {
+        e.preventDefault();
         if (window.vrFastCheckoutEnabled && typeof window.vrLaunchFastCheckout === 'function') {
-            e.preventDefault();
             window.vrLaunchFastCheckout(e, {
                 mode: 'cart',
-                fallbackUrl: checkoutBtn.href
+                fallbackUrl: checkoutBtn.getAttribute('data-fallback-url') || '{{ route('cart.index') }}'
             }, checkoutBtn);
             return;
         }
 
-        var guestMeta = document.querySelector('meta[name="vr-is-guest"]');
-        var isGuest = guestMeta && guestMeta.getAttribute('content') === '1';
-        if (isGuest) {
-            e.preventDefault();
-            if (window.vrLoginModal && typeof window.vrLoginModal.open === 'function') {
-                window.vrLoginModal.open({
-                    title: '⚡ Fast Checkout with WhatsApp',
-                    subtitle: 'Enter your mobile number to checkout in seconds.',
-                    purpose: 'fast_checkout',
-                    redirect: '{{ route('checkout.index') }}'
-                });
-            } else {
-                window.location.href = checkoutBtn.href;
-            }
+        if (typeof window.vrToast === 'function') {
+            window.vrToast('Fast Checkout is currently unavailable. Please try again shortly.', 'error');
         }
     });
 })();

@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Refund;
 use App\Models\ReturnItem;
 use App\Models\ReturnRequest;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Analytics\EcommerceDataService;
 use Database\Seeders\SettingsSeeder;
@@ -43,6 +44,7 @@ class GtmGa4TagContractTest extends TestCase
     {
         parent::setUp();
         $this->seed(SettingsSeeder::class);
+        Setting::updateOrCreate(['key' => 'cod_whatsapp_verification_enabled'], ['value' => '0']);
         $this->e = app(EcommerceDataService::class);
         config(['analytics.gtm_container_id' => 'GTM-DEMO123']);
     }
@@ -264,11 +266,12 @@ class GtmGa4TagContractTest extends TestCase
         $product = $this->makeProduct(['sku' => 'VNRT783', 'name' => 'VANRITI Clay Mask', 'selling_price' => 260.00, 'mrp' => 260.00]);
         $this->seedCart($user, $product, 1);
 
-        $html = $this->actingAs($user, 'web')->get(route('checkout.index'))->assertOk()->getContent();
+        $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
+        $payload = app(\App\Services\Analytics\EcommerceDataService::class)->beginCheckout($cart);
 
-        $this->assertSame(1, substr_count($html, '"event":"begin_checkout"'));
-        $this->assertStringContainsString('"item_id":"VNRT783"', $html);
-        $this->assertStringContainsString('"currency":"INR"', $html);
+        $this->assertSame('begin_checkout', $payload['event']);
+        $this->assertSame('VNRT783', $payload['ecommerce']['items'][0]['item_id']);
+        $this->assertSame('INR', $payload['ecommerce']['currency']);
     }
 
     public function test_success_page_fires_ga4_funnel_and_purchase_once_with_gtm_enabled(): void

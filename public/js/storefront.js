@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var MAX_QTY = 5;
 
     function formatPrice(amount) {
-        return '₹' + Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        return 'â‚¹' + Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
     function updateCartTotals(card, qty) {
@@ -246,23 +246,11 @@ document.addEventListener('DOMContentLoaded', function () {
         var summarySubtotal = document.getElementById('vrSummarySubtotal');
         if (summarySubtotal) summarySubtotal.textContent = formatPrice(subtotal);
 
-        // Deduct applied coupon discount if present
-        var discountVal = 0;
-        var discountRow = document.getElementById('vrCartDiscountRow');
-        if (discountRow && !discountRow.classList.contains('d-none')) {
-            var discEl = document.getElementById('vrCartDiscountAmount');
-            if (discEl) {
-                var rawDisc = discEl.textContent.replace(/[^\d.]/g, '');
-                discountVal = parseFloat(rawDisc) || 0;
-            }
-        }
-
         var shippingEl = document.getElementById('vrSummaryShipping');
         var totalEl = document.getElementById('vrSummaryTotal');
         var freeThreshold = parseFloat(document.querySelector('.vr-shipping-banner')?.dataset.freeThreshold) || 499;
-        var subtotalAfterDiscount = Math.max(0, subtotal - discountVal);
-        var shippingCharge = subtotalAfterDiscount >= freeThreshold ? 0 : 49;
-        var total = subtotalAfterDiscount + shippingCharge;
+        var shippingCharge = subtotal >= freeThreshold ? 0 : 49;
+        var total = subtotal + shippingCharge;
         if (shippingEl) {
             shippingEl.textContent = shippingCharge <= 0 ? 'FREE' : formatPrice(shippingCharge);
             shippingEl.className = shippingCharge <= 0 ? 'text-success fw-semibold' : 'text-dark fw-semibold';
@@ -370,7 +358,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (data && data.auth_required) {
                         if (btn) { btn.disabled = false; btn.innerHTML = original; }
                         if (window.vrLoginModal && window.vrLoginModal.open) {
-                            // Guest hit a login-required action → open the login modal
+                            // Guest hit a login-required action â†’ open the login modal
                             // and let it replay this exact add request after auth.
                             window.vrLoginModal.pending = form;
                             window.vrLoginModal.open();
@@ -687,7 +675,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (btn) btn.disabled = false;
             if (data && data.auth_required) {
                 if (window.vrLoginModal && window.vrLoginModal.open) {
-                    // Guest hit wishlist toggle → open the login modal; replay this
+                    // Guest hit wishlist toggle â†’ open the login modal; replay this
                     // same wishlist toggle after the user authenticates.
                     window.vrLoginModal.pendingForm = form;
                     window.vrLoginModal.open();
@@ -1071,7 +1059,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function doLookup(pin) {
             if (pin.length !== 6 || !/^\d{6}$/.test(pin)) return;
-            setStatus('Checking pincode…', 'loading');
+            setStatus('Checking pincodeâ€¦', 'loading');
             cityInput.readOnly = true;
             stateInput.readOnly = true;
 
@@ -1101,10 +1089,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     cityInput.dispatchEvent(new Event('input', { bubbles: true }));
                     stateInput.dispatchEvent(new Event('input', { bubbles: true }));
                     var loc = data.location_display || ((data.city ? data.city + ', ' : '') + (data.state || ''));
-                    setStatus('✓ ' + (loc || 'Serviceable'), 'success');
+                    setStatus('âœ“ ' + (loc || 'Serviceable'), 'success');
                     try { localStorage.setItem('vr_pincode', pin); } catch (e) {}
                 } else if (data && !data.serviceable) {
-                    setStatus('⚠ ' + (data.message || 'We are currently unable to deliver to this pincode.'), 'error');
+                    setStatus('âš  ' + (data.message || 'We are currently unable to deliver to this pincode.'), 'error');
                 } else {
                     fallbackExternalLookup(pin);
                 }
@@ -1136,7 +1124,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (state) stateInput.value = state;
                     cityInput.dispatchEvent(new Event('input', { bubbles: true }));
                     stateInput.dispatchEvent(new Event('input', { bubbles: true }));
-                    setStatus('✓ ' + (city && state ? city + ', ' + state : (city || state || 'Serviceable')), 'success');
+                    setStatus('âœ“ ' + (city && state ? city + ', ' + state : (city || state || 'Serviceable')), 'success');
                 })
                 .catch(function () {
                     fallbackZippopotam(pin);
@@ -1157,7 +1145,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         if (state) stateInput.value = state;
                         cityInput.dispatchEvent(new Event('input', { bubbles: true }));
                         stateInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        setStatus('✓ ' + (city && state ? city + ', ' + state : (city || state || 'Serviceable')), 'success');
+                        setStatus('âœ“ ' + (city && state ? city + ', ' + state : (city || state || 'Serviceable')), 'success');
                         return;
                     }
                     setStatus('Pincode not found. Please enter city & state manually.', 'error');
@@ -1262,263 +1250,4 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
         });
     };
-
-    // ---- Interactive Coupon Widgets (Cart & Checkout AJAX) ----
-    function initCouponWidgets() {
-        var widgets = document.querySelectorAll('.vr-coupon-widget');
-        if (!widgets.length) return;
-
-        var meta = document.querySelector('meta[name="csrf-token"]');
-        var token = meta ? meta.getAttribute('content') : '';
-
-        function updateAllSummaryPrices(data, isApplied) {
-            // Cart Summary
-            var cartDiscountRow = document.getElementById('vrCartDiscountRow');
-            var cartDiscountCode = document.getElementById('vrCartDiscountCode');
-            var cartDiscountAmount = document.getElementById('vrCartDiscountAmount');
-            var cartSummaryShipping = document.getElementById('vrSummaryShipping');
-            var cartSummaryTotal = document.getElementById('vrSummaryTotal');
-
-            if (cartDiscountRow) {
-                if (isApplied) {
-                    cartDiscountRow.classList.remove('d-none');
-                    if (cartDiscountCode) cartDiscountCode.textContent = data.coupon_code;
-                    if (cartDiscountAmount) cartDiscountAmount.textContent = '-' + data.formatted_discount;
-                } else {
-                    cartDiscountRow.classList.add('d-none');
-                }
-            }
-            if (cartSummaryShipping && data.formatted_shipping) {
-                cartSummaryShipping.textContent = data.formatted_shipping;
-                cartSummaryShipping.className = data.shipping_charge <= 0 ? 'text-success fw-semibold' : 'text-dark fw-semibold';
-            }
-            if (cartSummaryTotal && data.formatted_total) {
-                cartSummaryTotal.textContent = data.formatted_total;
-            }
-
-            // Checkout Summary
-            var checkoutCouponRow = document.getElementById('vrCheckoutCouponRow');
-            var checkoutBadgeCode = document.getElementById('vrCheckoutCouponBadgeCode');
-            var checkoutCouponDiscount = document.getElementById('vrCheckoutCouponDiscount');
-            var checkoutSubtotalAfterDiscountRow = document.getElementById('vrCheckoutSubtotalAfterDiscountRow');
-            var checkoutSubtotalAfterDiscount = document.getElementById('vrCheckoutSubtotalAfterDiscount');
-            var checkoutShipping = document.getElementById('vrCheckoutShipping');
-            var checkoutTotal = document.getElementById('vrCheckoutTotal');
-
-            if (checkoutCouponRow) {
-                if (isApplied) {
-                    checkoutCouponRow.classList.remove('d-none');
-                    if (checkoutBadgeCode) checkoutBadgeCode.textContent = data.coupon_code;
-                    if (checkoutCouponDiscount) checkoutCouponDiscount.textContent = '-' + data.formatted_discount;
-                } else {
-                    checkoutCouponRow.classList.add('d-none');
-                }
-            }
-            if (checkoutSubtotalAfterDiscountRow) {
-                if (isApplied) {
-                    checkoutSubtotalAfterDiscountRow.classList.remove('d-none');
-                    if (checkoutSubtotalAfterDiscount) checkoutSubtotalAfterDiscount.textContent = data.formatted_subtotal_after_discount;
-                } else {
-                    checkoutSubtotalAfterDiscountRow.classList.add('d-none');
-                }
-            }
-            if (checkoutShipping && data.formatted_shipping) {
-                checkoutShipping.textContent = data.formatted_shipping;
-                checkoutShipping.className = data.shipping_charge <= 0 ? 'text-success fw-semibold' : 'text-dark fw-semibold';
-            }
-            if (checkoutTotal && data.formatted_total) {
-                checkoutTotal.textContent = data.formatted_total;
-            }
-
-            document.dispatchEvent(new CustomEvent('vr:coupon-updated', { detail: data }));
-            if (typeof window.recalculateCheckoutTotals === 'function') {
-                window.recalculateCheckoutTotals(data.discount);
-            }
-
-            // Sync state of all coupon widgets on the page
-            widgets.forEach(function (w) {
-                var cForm = w.querySelector('.vr-coupon-form');
-                var cCard = w.querySelector('.vr-applied-coupon-card');
-                var cInput = w.querySelector('input[name="code"], input[name="coupon_code_input"]');
-                var cBadge = w.querySelector('.vr-coupon-badge');
-                var cDiscText = w.querySelector('.vr-coupon-discount-text');
-
-                if (isApplied) {
-                    if (cForm) cForm.classList.add('d-none');
-                    if (cCard) cCard.classList.remove('d-none');
-                    if (cBadge) cBadge.textContent = data.coupon_code;
-                    if (cDiscText) cDiscText.textContent = data.formatted_discount;
-                } else {
-                    if (cCard) cCard.classList.add('d-none');
-                    if (cForm) cForm.classList.remove('d-none');
-                    if (cInput) {
-                        cInput.value = '';
-                        cInput.classList.remove('is-invalid');
-                    }
-                }
-            });
-        }
-
-        widgets.forEach(function (widget) {
-            var url = widget.dataset.url || '/cart/apply-coupon';
-            var form = widget.querySelector('.vr-coupon-form');
-            var appliedCard = widget.querySelector('.vr-applied-coupon-card');
-            var input = widget.querySelector('input[name="code"], input[name="coupon_code_input"]');
-            var applyBtn = widget.querySelector('.js-coupon-apply-btn');
-            var feedback = widget.querySelector('.vr-coupon-feedback');
-            var feedbackText = widget.querySelector('.vr-coupon-feedback-text');
-            var removeBtn = widget.querySelector('.js-coupon-remove-btn');
-
-            function showError(msg) {
-                if (input) input.classList.add('is-invalid');
-                if (feedback) {
-                    if (feedbackText) feedbackText.textContent = msg || 'Invalid coupon code.';
-                    else feedback.textContent = msg || 'Invalid coupon code.';
-                    feedback.classList.remove('d-none');
-                }
-            }
-
-            function clearError() {
-                if (input) input.classList.remove('is-invalid');
-                if (feedback) feedback.classList.add('d-none');
-            }
-
-            function setApplyLoading(loading) {
-                if (applyBtn) {
-                    applyBtn.disabled = loading;
-                    var label = applyBtn.querySelector('.js-btn-label');
-                    var spinner = applyBtn.querySelector('.js-btn-spinner');
-                    if (label && spinner) {
-                        if (loading) {
-                            label.classList.add('d-none');
-                            spinner.classList.remove('d-none');
-                        } else {
-                            label.classList.remove('d-none');
-                            spinner.classList.add('d-none');
-                        }
-                    }
-                }
-                if (input) input.disabled = loading;
-            }
-
-            function setRemoveLoading(loading) {
-                if (!removeBtn) return;
-                removeBtn.disabled = loading;
-                var icon = removeBtn.querySelector('i');
-                if (icon) {
-                    icon.className = loading ? 'spinner-border spinner-border-sm' : 'ri-delete-bin-line';
-                }
-            }
-
-            if (input) {
-                input.addEventListener('input', function () {
-                    clearError();
-                    this.value = this.value.toUpperCase();
-                });
-                input.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        doApply();
-                    }
-                });
-            }
-
-            function doApply() {
-                clearError();
-                var code = input ? input.value.trim().toUpperCase() : '';
-                if (!code) {
-                    showError('Please enter a coupon code.');
-                    if (input) input.focus();
-                    return;
-                }
-
-                setApplyLoading(true);
-
-                fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': token
-                    },
-                    body: JSON.stringify({ code: code })
-                })
-                .then(function (res) {
-                    return res.json().then(function (data) {
-                        return { ok: res.ok, status: res.status, data: data };
-                    });
-                })
-                .then(function (res) {
-                    setApplyLoading(false);
-                    if (!res.ok || !res.data.success) {
-                        var errMsg = res.data.message || (res.data.errors && res.data.errors.code ? res.data.errors.code[0] : 'Failed to apply coupon.');
-                        showError(errMsg);
-                        return;
-                    }
-
-                    // Success!
-                    updateAllSummaryPrices(res.data, true);
-                    toast(res.data.message || ('Coupon "' + res.data.coupon_code + '" applied!'));
-                })
-                .catch(function () {
-                    setApplyLoading(false);
-                    showError('Could not apply coupon. Please try again.');
-                });
-            }
-
-            if (form && form.tagName === 'FORM') {
-                form.addEventListener('submit', function (e) {
-                    e.preventDefault();
-                    doApply();
-                });
-            }
-
-            if (applyBtn) {
-                applyBtn.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    doApply();
-                });
-            }
-
-            if (removeBtn) {
-                removeBtn.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    setRemoveLoading(true);
-
-                    fetch(url, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': token
-                        },
-                        body: JSON.stringify({ code: '' })
-                    })
-                    .then(function (res) {
-                        return res.json().then(function (data) {
-                            return { ok: res.ok, status: res.status, data: data };
-                        });
-                    })
-                    .then(function (res) {
-                        setRemoveLoading(false);
-                        if (!res.ok || !res.data.success) {
-                            toast(res.data.message || 'Could not remove coupon.', 'error');
-                            return;
-                        }
-
-                        // Removed!
-                        updateAllSummaryPrices(res.data, false);
-                        toast(res.data.message || 'Coupon removed.');
-                    })
-                    .catch(function () {
-                        setRemoveLoading(false);
-                        toast('Could not remove coupon.', 'error');
-                    });
-                });
-            }
-        });
-    }
-
-    initCouponWidgets();
 });

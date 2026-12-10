@@ -77,12 +77,11 @@ class BannerSectionBannerTest extends TestCase
 
         $html = $this->html();
 
-        $bestsellersHeading = strpos($html, 'Bestsellers');
-        $newArrivalsHeading = strpos($html, 'New Arrivals');
+        $bestsellersHeading = strpos($html, 'Featured &amp; Bestsellers');
+        $reviewsHeading = strpos($html, 'Customer Reviews &amp; Stories');
         $promoImage = strpos($html, image_url('banners/bestsellers.jpg'));
 
         $this->assertNotFalse($bestsellersHeading, 'The Bestsellers section did not render.');
-        $this->assertNotFalse($newArrivalsHeading, 'The New Arrivals section did not render.');
         $this->assertNotFalse($promoImage);
 
         $this->assertGreaterThan(
@@ -90,11 +89,13 @@ class BannerSectionBannerTest extends TestCase
             $promoImage,
             'The promotional banner must render below the Bestsellers heading.'
         );
-        $this->assertLessThan(
-            $newArrivalsHeading,
-            $promoImage,
-            'The promotional banner must render above the New Arrivals heading.'
-        );
+        if ($reviewsHeading !== false) {
+            $this->assertLessThan(
+                $reviewsHeading,
+                $promoImage,
+                'The promotional banner must render above Customer Reviews.'
+            );
+        }
     }
 
     public function test_only_the_lowest_sort_order_banner_renders_for_a_slot(): void

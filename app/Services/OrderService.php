@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Address;
 use App\Models\Admin;
 use App\Models\Cart;
-use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
@@ -23,7 +22,6 @@ class OrderService
 {
     public function __construct(
         protected CartService $cartService,
-        protected CouponService $couponService,
         protected ShippingService $shippingService,
         protected InventoryService $inventoryService,
         protected GstService $gstService,
@@ -37,7 +35,6 @@ class OrderService
      *   shipping: array,
      *   shipping_method: string,
      *   payment_method: string,
-     *   coupon_code: ?string,
      *   notes: ?string
      * }  $orderData
      * @param  bool  $clearCart  Whether to delete the cart items once the order is committed.
@@ -111,18 +108,7 @@ class OrderService
             }
 
             $subtotal = round($subtotal, 2);
-
-            // Coupon
-            $coupon = null;
             $couponDiscount = 0.0;
-            if (! empty($orderData['coupon_code'])) {
-                $result = $this->couponService->validate($orderData['coupon_code'], $cart, $user, lock: true);
-                if (! $result['valid']) {
-                    throw new \RuntimeException($result['message']);
-                }
-                $coupon = $result['coupon'];
-                $couponDiscount = (float) $result['discount'];
-            }
 
             // Prepaid Discount (Instant 2% or configured percentage for online/prepaid payments)
             $prepaidDiscountEnabled = (bool) setting('prepaid_discount_enabled', true);
@@ -130,7 +116,7 @@ class OrderService
             $isPrepaid = in_array($orderData['payment_method'] ?? '', ['razorpay', 'upi', 'prepaid'], true);
 
             $prepaidDiscount = 0.0;
-            if ($isPrepaid && $prepaidPercentage > 0 && $subtotal > 0) {
+            if ($isPrepaid && empty($orderData['skip_prepaid_discount']) && $prepaidPercentage > 0 && $subtotal > 0) {
                 // Additional 2% discount on the order subtotal before coupon discount
                 $prepaidDiscount = round(($subtotal * $prepaidPercentage) / 100, 2);
             }
@@ -200,7 +186,6 @@ class OrderService
 
             $order = Order::create([
                 'user_id' => $user->id,
-                'coupon_id' => $coupon?->id,
                 // A literal 'TEMP' placeholder is unsafe: order_number carries a
                 // UNIQUE index, so two concurrent checkouts would collide on the
                 // placeholder itself and the loser saw a 500. The placeholder is
@@ -222,9 +207,6 @@ class OrderService
                 'cgst_amount' => $taxSplit['cgst'],
                 'sgst_amount' => $taxSplit['sgst'],
                 'igst_amount' => $taxSplit['igst'],
-                'coupon_code' => $coupon ? strtoupper($coupon->code) : null,
-                'coupon_type' => $coupon?->discount_type,
-                'coupon_value' => $coupon ? (float) $coupon->discount_value : null,
                 'grand_total' => $grandTotal,
                 'amount_due' => $grandTotal,
                 'amount_paid' => 0,
@@ -261,10 +243,6 @@ class OrderService
             }
 
             $this->recordStatus($order, 'pending', 'Order placed successfully.');
-
-            if ($coupon) {
-                $this->couponService->recordUsage($coupon, $user, $order->id, $couponDiscount);
-            }
 
             if ($clearCart) {
                 $cart->items()->delete();
@@ -508,23 +486,7 @@ class OrderService
 
             $subtotal = round($subtotal, 2);
 
-            // 4. Discounts & Coupons
-            $coupon = null;
-            $couponDiscount = 0.0;
-            if (! empty($data['coupon_code'])) {
-                $coupon = Coupon::where('code', strtoupper(trim((string) $data['coupon_code'])))->first();
-                if ($coupon && $coupon->is_active) {
-                    if ($coupon->discount_type === 'percent') {
-                        $couponDiscount = round(($subtotal * (float) $coupon->discount_value) / 100, 2);
-                        if ($coupon->max_discount && $couponDiscount > (float) $coupon->max_discount) {
-                            $couponDiscount = (float) $coupon->max_discount;
-                        }
-                    } else {
-                        $couponDiscount = min($subtotal, (float) $coupon->discount_value);
-                    }
-                }
-            }
-
+            // 4. Manual Discounts
             $manualDiscount = 0.0;
             if (! empty($data['discount_type']) && ! empty($data['discount_value'])) {
                 $discVal = (float) $data['discount_value'];
@@ -535,8 +497,7 @@ class OrderService
                 }
             }
 
-            $totalOrderDiscount = round($couponDiscount + $manualDiscount, 2);
-            $totalOrderDiscount = min($subtotal, $totalOrderDiscount);
+            $totalOrderDiscount = min($subtotal, round($manualDiscount, 2));
 
             // Apportion discounts across items
             if ($subtotal > 0 && $totalOrderDiscount > 0) {
@@ -584,14 +545,13 @@ class OrderService
 
             $order = Order::create([
                 'user_id' => $user->id,
-                'coupon_id' => $coupon?->id,
                 'order_number' => 'TMP-'.Str::upper(Str::random(16)),
                 ...$this->mapAddress('billing', $billing),
                 ...$this->mapAddress('shipping', $shipping),
                 'is_billing_same' => $isBillingSame,
                 'subtotal' => $subtotal,
                 'discount_amount' => round($discountAmount + $manualDiscount, 2),
-                'coupon_discount' => $couponDiscount,
+                'coupon_discount' => 0.0,
                 'prepaid_discount' => 0.0,
                 'shipping_charge' => $shippingCharge,
                 'shipping_method' => $data['shipping_method'] ?? 'standard',
@@ -601,9 +561,6 @@ class OrderService
                 'cgst_amount' => $taxSplit['cgst'],
                 'sgst_amount' => $taxSplit['sgst'],
                 'igst_amount' => $taxSplit['igst'],
-                'coupon_code' => $coupon ? strtoupper($coupon->code) : null,
-                'coupon_type' => $coupon?->discount_type,
-                'coupon_value' => $coupon ? (float) $coupon->discount_value : null,
                 'grand_total' => $grandTotal,
                 'amount_due' => $paymentStatus === 'paid' ? 0.0 : $grandTotal,
                 'amount_paid' => $paymentStatus === 'paid' ? $grandTotal : 0.0,
@@ -670,10 +627,6 @@ class OrderService
                 null,
                 $admin?->id
             );
-
-            if ($coupon) {
-                $this->couponService->recordUsage($coupon, $user, $order->id, $couponDiscount);
-            }
 
             return $order->fresh(['items', 'payments', 'user', 'statusHistories']);
         });

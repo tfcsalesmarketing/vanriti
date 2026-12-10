@@ -289,11 +289,9 @@ class ShiprocketCheckoutService
 
         $response = $this->postSigned('/api/v1/access-token/checkout', $payload);
 
-        $token = $response['result']['token'] ?? null;
+        $token = is_array($response['result'] ?? null) ? ($response['result']['token'] ?? null) : null;
         if (! ($response['ok'] ?? false) || ! is_string($token) || $token === '') {
-            $errorMsg = $response['error']['message']
-                ?? $response['message']
-                ?? 'Unable to initiate Shiprocket Fast Checkout session.';
+            $errorMsg = $this->extractErrorMessage($response, 'Unable to initiate Shiprocket Fast Checkout session.');
             throw new \RuntimeException($errorMsg);
         }
 
@@ -367,7 +365,7 @@ class ShiprocketCheckoutService
                 $environment
             );
 
-            if (($data['ok'] ?? false) === true || isset($data['result'])) {
+            if (($data['ok'] ?? false) === true && isset($data['result'])) {
                 return [
                     'success' => true,
                     'message' => 'Connected to Shiprocket Fast Checkout ('
@@ -378,7 +376,7 @@ class ShiprocketCheckoutService
 
             return [
                 'success' => false,
-                'message' => $data['message'] ?? ($data['error']['message'] ?? 'Authentication or endpoint check failed.'),
+                'message' => $this->extractErrorMessage($data, 'Authentication or endpoint check failed.'),
             ];
         } catch (\Throwable $e) {
             return [
@@ -535,7 +533,7 @@ class ShiprocketCheckoutService
             }
         }
 
-        foreach (Product::vanriti()->with(['categories', 'images', 'variants.images'])->orderBy('id')->cursor() as $product) {
+        foreach (Product::query()->with(['categories', 'images', 'variants.images'])->orderBy('id')->cursor() as $product) {
             try {
                 $res = $this->postSigned('/wh/v1/custom/product', $this->formatProduct($product));
                 if (($res['ok'] ?? false) || ($res['result'] ?? false)) {
@@ -915,6 +913,32 @@ class ShiprocketCheckoutService
         }
 
         return is_array($json) ? $json : ['ok' => false, 'status_code' => $response->status()];
+    }
+
+    /**
+     * Extract a meaningful error message from Shiprocket Fast Checkout JSON error responses.
+     */
+    protected function extractErrorMessage(array $response, string $fallback): string
+    {
+        if (is_array($response['error'] ?? null) && is_string($response['error']['message'] ?? null) && trim($response['error']['message']) !== '') {
+            return trim($response['error']['message']);
+        }
+
+        foreach (['error', 'message'] as $key) {
+            if (is_string($response[$key] ?? null) && trim($response[$key]) !== '') {
+                return trim($response[$key]);
+            }
+        }
+
+        if (($response['ok'] ?? true) === false && is_string($response['result'] ?? null) && trim($response['result']) !== '') {
+            return trim($response['result']);
+        }
+
+        if (is_string($response['code'] ?? null) && trim($response['code']) !== '') {
+            return trim($response['code']);
+        }
+
+        return $fallback;
     }
 
     protected function resolveProductImageUrl(Product $product, ?ProductVariant $variant = null): string

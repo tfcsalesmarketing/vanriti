@@ -228,11 +228,6 @@
                         <i class="bi bi-bell"></i><span>Push Notifications</span><span class="item-meta">Web Push Broadcast</span>
                     </a>
                     @endif
-                    @if (auth('admin')->user()->hasPermission('manage-coupons'))
-                    <a href="{{ route('admin.coupons.index') }}" class="command-palette-item" data-keywords="coupons discounts promo vouchers">
-                        <i class="bi bi-ticket-perforated"></i><span>Coupons</span><span class="item-meta">Discounts</span>
-                    </a>
-                    @endif
                     @if (auth('admin')->user()->hasPermission('manage-settings'))
                     <a href="{{ route('admin.settings.index') }}" class="command-palette-item" data-keywords="settings configuration whatsapp razorpay delhivery">
                         <i class="bi bi-gear"></i><span>Settings</span><span class="item-meta">Store Config</span>

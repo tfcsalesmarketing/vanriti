@@ -106,7 +106,6 @@ class Product extends Model
         'a_plus_content',
         'has_a_plus',
         'status',
-        'channel',
         'is_featured',
         'is_bestseller',
         'is_new_arrival',
@@ -203,16 +202,6 @@ class Product extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', 'active');
-    }
-
-    public function scopeVanriti(Builder $query): Builder
-    {
-        return $query;
-    }
-
-    public function scopeForChannel(Builder $query, string $channel): Builder
-    {
-        return $query;
     }
 
     public function scopeFeatured(Builder $query): Builder

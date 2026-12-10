@@ -9,6 +9,9 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\NotificationService;
+use App\Services\OrderService;
+use App\Services\Payments\PaymentService;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -26,6 +29,7 @@ class WhatsAppOrderConfirmationTest extends TestCase
         $this->seed(SettingsSeeder::class);
         Notification::fake();
 
+        Setting::updateOrCreate(['key' => 'cod_whatsapp_verification_enabled'], ['value' => '0', 'group' => 'whatsapp', 'label' => 'Enable COD WhatsApp Verification', 'type' => 'boolean']);
         Setting::updateOrCreate(['key' => 'whatsapp_orders_enabled'], ['value' => '1', 'group' => 'whatsapp', 'label' => 'Enable WhatsApp Order Confirmations', 'type' => 'boolean']);
         Setting::updateOrCreate(['key' => 'whatsapp_phone_number_id'], ['value' => '123456789', 'group' => 'whatsapp', 'label' => 'Phone Number ID', 'type' => 'text']);
         Setting::updateOrCreate(['key' => 'whatsapp_order_template_name'], ['value' => 'order_confirmation', 'group' => 'whatsapp', 'label' => 'WhatsApp Order Confirmation Template Name', 'type' => 'text']);
@@ -104,12 +108,32 @@ class WhatsAppOrderConfirmationTest extends TestCase
     protected function placeOrder(User $user, Product $product, string $paymentMethod): Order
     {
         $this->actingAs($user, 'web')->post(route('cart.add', $product), ['quantity' => 1]);
+        $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
 
-        $this->actingAs($user, 'web')
-            ->post(route('checkout.store'), $this->addressData($paymentMethod))
-            ->assertRedirect();
+        $address = [
+            'full_name' => 'Aarav Mehta',
+            'mobile' => '9876543210',
+            'address_line1' => '42 MG Road',
+            'city' => 'Bengaluru',
+            'state' => 'Karnataka',
+            'pincode' => '560038',
+            'country' => 'India',
+        ];
 
-        return Order::where('user_id', $user->id)->firstOrFail();
+        $order = app(OrderService::class)->placeOrder($user, $cart->fresh(), [
+            'billing' => $address,
+            'shipping' => $address,
+            'shipping_method' => 'standard',
+            'payment_method' => $paymentMethod,
+            'notes' => null,
+        ]);
+
+        $paymentService = app(PaymentService::class);
+        $payment = $paymentService->createPayment($order, $paymentMethod);
+        $paymentService->initialize($order, $payment, $paymentMethod);
+        app(NotificationService::class)->orderPlaced($order);
+
+        return $order->fresh();
     }
 
     protected function placeRazorpayOrder(User $user, Product $product): Order
@@ -126,12 +150,30 @@ class WhatsAppOrderConfirmationTest extends TestCase
             'gst_rate' => $product->gst_rate,
         ]);
 
-        $this->actingAs($user, 'web')
-            ->post(route('checkout.store'), $this->addressData('razorpay'))
-            ->assertOk()
-            ->assertJson(['success' => true]);
+        $address = [
+            'full_name' => 'Aarav Mehta',
+            'mobile' => '9876543210',
+            'address_line1' => '42 MG Road',
+            'city' => 'Bengaluru',
+            'state' => 'Karnataka',
+            'pincode' => '560038',
+            'country' => 'India',
+        ];
 
-        return Order::where('user_id', $user->id)->firstOrFail();
+        $order = app(OrderService::class)->placeOrder($user, $cart->fresh(), [
+            'billing' => $address,
+            'shipping' => $address,
+            'shipping_method' => 'standard',
+            'payment_method' => 'razorpay',
+            'notes' => null,
+        ]);
+
+        $paymentService = app(PaymentService::class);
+        $payment = $paymentService->createPayment($order, 'razorpay');
+        $paymentService->initialize($order, $payment, 'razorpay');
+        app(NotificationService::class)->orderPlaced($order);
+
+        return $order->fresh();
     }
 
     public function test_cod_checkout_sends_confirmation_with_dashboard_order_link(): void

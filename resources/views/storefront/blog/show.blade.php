@@ -1,8 +1,8 @@
 @extends('storefront.layouts.app')
 
 @section('title', $blog->seo_title ?: $blog->title)
-@section('meta_description', $blog->meta_description ?: ($blog->excerpt ?: Str::limit(strip_tags($blog->content), 160)))
-@section('meta_keywords', $blog->keywords ?: setting('meta_keywords'))
+@section('meta_description', (string) ($blog->meta_description ?: ($blog->excerpt ?: Str::limit(strip_tags($blog->content), 160))))
+@section('meta_keywords', (string) ($blog->keywords ?: setting('meta_keywords', '')))
 @section('og_title', $blog->seo_title ?: $blog->title)
 @section('og_description', $blog->meta_description ?: ($blog->excerpt ?: Str::limit(strip_tags($blog->content), 160)))
 @section('canonical', route('blog.show', $blog))

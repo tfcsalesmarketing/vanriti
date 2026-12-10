@@ -32,8 +32,8 @@ class SubAdminRoleAccessTest extends TestCase
 
         $this->assertTrue($role->permissions()->whereIn('permissions.slug', [
             'manage-media', 'manage-banners', 'manage-blogs', 'manage-pages', 'manage-faqs',
-            'manage-newsletters', 'manage-inventory', 'manage-coupons',
-        ])->count() === 8);
+            'manage-newsletters', 'manage-inventory',
+        ])->count() === 7);
     }
 
     public function test_support_role_is_limited_to_order_customer_domain(): void

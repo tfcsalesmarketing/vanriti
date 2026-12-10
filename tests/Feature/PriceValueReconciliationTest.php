@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Cart;
-use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
@@ -21,6 +20,7 @@ class PriceValueReconciliationTest extends TestCase
     {
         parent::setUp();
         $this->seed(SettingsSeeder::class);
+        Setting::updateOrCreate(['key' => 'cod_whatsapp_verification_enabled'], ['value' => '0']);
     }
 
     protected function setPixelId(string $id = 'TEST1234'): void
@@ -132,8 +132,8 @@ class PriceValueReconciliationTest extends TestCase
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // 2. Coupon: Purchase value reflects discounted revenue but item_price stays original
-    // This locks the Phase 6 semantics: item_price = product-level price, value = actual revenue.
+    // 2. External Fastrr coupon snapshot: Purchase value reflects discounted revenue
+    // while item_price stays original (product-level price).
     // ──────────────────────────────────────────────────────────────────────────
     public function test_purchase_value_reflects_coupon_but_item_price_stays_original(): void
     {
@@ -146,14 +146,6 @@ class PriceValueReconciliationTest extends TestCase
             'gst_rate' => 0,
             'stock' => 10,
         ]);
-        Coupon::factory()->create([
-            'code' => 'FLAT50',
-            'discount_type' => 'fixed',
-            'discount_value' => 50,
-            'min_cart_value' => 0,
-            'first_order_only' => false,
-            'per_customer_limit' => 99,
-        ]);
 
         $cart = $this->makeCart($user, $product, 2);
         $order = app(OrderService::class)->placeOrder($user, $cart, [
@@ -161,8 +153,14 @@ class PriceValueReconciliationTest extends TestCase
             'shipping' => $this->address(),
             'shipping_method' => 'standard',
             'payment_method' => 'cod',
-            'coupon_code' => 'FLAT50',
         ]);
+        $order->update([
+            'coupon_code' => 'FLAT50',
+            'coupon_discount' => 50.00,
+            'grand_total' => 950.00,
+            'amount_due' => 950.00,
+        ]);
+        $order->refresh();
 
         // Subtotal 1000 ≥ 499 → free shipping; grand_total = 1000 - 50 = 950
         $this->assertEqualsWithDelta(1000.00, $order->subtotal, 0.01);
@@ -268,39 +266,41 @@ class PriceValueReconciliationTest extends TestCase
             'gst_rate' => 0,
             'stock' => 10,
         ]);
-        Coupon::factory()->create([
-            'code' => 'SAVE25',
-            'discount_type' => 'fixed',
-            'discount_value' => 25,
-            'min_cart_value' => 0,
-            'first_order_only' => false,
-            'per_customer_limit' => 99,
-        ]);
 
         $cart = $this->makeMultiCart($user, [
             ['product' => $prodA, 'qty' => 1],
             ['product' => $prodB, 'qty' => 1],
         ]);
 
-        // Checkout page renders with merchandise value (no coupon/session applied)
-        $checkoutHtml = $this->actingAs($user, 'web')
-            ->get(route('checkout.index'))
+        // Cart page renders with merchandise value (ViewCart = 350, Fast Checkout handles coupons/shipping)
+        $cartHtml = $this->actingAs($user, 'web')
+            ->get(route('cart.index'))
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('InitiateCheckout', $checkoutHtml);
-        $this->assertStringContainsString('"content_ids":["REC-004A","REC-004B"]', $checkoutHtml);
-        // InitiateCheckout.value = 350 (merchandise only)
-        $this->assertStringContainsString('"value":350', $checkoutHtml);
+        $this->assertStringContainsString('"event":"view_cart"', $cartHtml);
+        $this->assertStringContainsString('"item_id":"REC-004A"', $cartHtml);
+        $this->assertStringContainsString('"item_id":"REC-004B"', $cartHtml);
+        $this->assertStringContainsString('"value":350', $cartHtml);
 
-        // Place order with coupon + shipping
+        $beginCheckout = app(EcommerceDataService::class)->beginCheckout($cart);
+        $this->assertSame('begin_checkout', $beginCheckout['event']);
+        $this->assertEqualsWithDelta(350.00, $beginCheckout['ecommerce']['value'], 0.01);
+
+        // Place order with shipping + Fastrr coupon snapshot
         $order = app(OrderService::class)->placeOrder($user, $cart, [
             'billing' => $this->address(),
             'shipping' => $this->address(),
             'shipping_method' => 'standard',
             'payment_method' => 'cod',
-            'coupon_code' => 'SAVE25',
         ]);
+        $order->update([
+            'coupon_code' => 'SAVE25',
+            'coupon_discount' => 25.00,
+            'grand_total' => 374.00,
+            'amount_due' => 374.00,
+        ]);
+        $order->refresh();
 
         // 350 < 499 → shipping 49; grand_total = 350 + 49 - 25 = 374
         $this->assertEqualsWithDelta(350.00, $order->subtotal, 0.01);

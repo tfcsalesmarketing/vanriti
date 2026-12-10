@@ -17,7 +17,6 @@ class Order extends Model
     protected $fillable = [
         'order_number',
         'user_id',
-        'coupon_id',
         'billing_name',
         'billing_mobile',
         'billing_address_line1',
@@ -130,11 +129,6 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function coupon(): BelongsTo
-    {
-        return $this->belongsTo(Coupon::class);
     }
 
     public function items(): HasMany

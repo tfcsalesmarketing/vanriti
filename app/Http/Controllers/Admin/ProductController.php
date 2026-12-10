@@ -507,6 +507,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
             'sku' => 'nullable|unique:product_variants,sku',
+            'weight' => 'nullable|string|max:50',
             'mrp' => 'required|numeric',
             'selling_price' => 'required|numeric|lte:mrp',
             'stock' => 'nullable|integer|min:0',
@@ -528,6 +529,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
             'sku' => 'nullable|unique:product_variants,sku,'.$variant->id,
+            'weight' => 'nullable|string|max:50',
             'mrp' => 'required|numeric',
             'selling_price' => 'required|numeric|lte:mrp',
             'stock' => 'nullable|integer|min:0',

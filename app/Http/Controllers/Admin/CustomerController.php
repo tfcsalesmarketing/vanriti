@@ -68,13 +68,13 @@ class CustomerController extends Controller
                     $sub->whereHas('orders', fn ($q) => $q->whereNotIn('order_status', ['cancelled']), '>=', 3)
                         ->orWhere(function ($orSub) {
                             $orSub->whereHas('orders', fn ($q) => $q->whereNotIn('order_status', ['cancelled']), '>=', 1)
-                                ->whereRaw('(SELECT COALESCE(SUM(grand_total), 0) FROM orders WHERE orders.user_id = users.id AND orders.order_status NOT IN ("cancelled")) >= 2500');
+                                ->whereRaw("(SELECT COALESCE(SUM(grand_total), 0) FROM orders WHERE orders.user_id = users.id AND orders.order_status NOT IN ('cancelled')) >= 2500");
                         });
                 });
             } elseif ($segment === 'repeat') {
                 $query->whereHas('orders', fn ($q) => $q->whereNotIn('order_status', ['cancelled']), '>=', 2)
                     ->whereHas('orders', fn ($q) => $q->whereNotIn('order_status', ['cancelled']), '<', 3)
-                    ->whereRaw('(SELECT COALESCE(SUM(grand_total), 0) FROM orders WHERE orders.user_id = users.id AND orders.order_status NOT IN ("cancelled")) < 2500');
+                    ->whereRaw("(SELECT COALESCE(SUM(grand_total), 0) FROM orders WHERE orders.user_id = users.id AND orders.order_status NOT IN ('cancelled')) < 2500");
             } elseif ($segment === 'first_time') {
                 $query->whereHas('orders', fn ($q) => $q->whereNotIn('order_status', ['cancelled']), '=', 1);
             } elseif ($segment === 'prospect') {

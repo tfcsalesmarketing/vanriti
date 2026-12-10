@@ -95,7 +95,7 @@ class WhatsAppBotSeeder extends Seeder
                 'shortcut' => 'payment',
                 'title' => 'Safe Online Payment Link',
                 'category' => 'Billing',
-                'content' => "You can complete your checkout safely using UPI, Cards, Net Banking or Cash on Delivery using this secure direct link:\n{site_url}/checkout",
+                'content' => "You can complete your checkout safely using UPI, Cards, Net Banking or Cash on Delivery using this secure direct link:\n{site_url}/cart",
             ],
             [
                 'shortcut' => 'ayurveda',

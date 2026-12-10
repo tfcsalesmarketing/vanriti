@@ -36,7 +36,7 @@
                                         </span>
                                         <input type="text" name="order_number" class="form-control border-start-0 ps-0"
                                                placeholder="e.g. VAN-2026-000001 or AWB"
-                                               value="{{ old('order_number', request('order_number', $orders?->first()?->order_number)) }}"
+                                               value="{{ old('order_number', request('order_number', request('order', $orders?->first()?->order_number))) }}"
                                                style="border-radius: 0 10px 10px 0; font-size: 0.9rem;" required>
                                     </div>
                                 </div>
@@ -50,7 +50,7 @@
                                         </span>
                                         <input type="tel" name="mobile" class="form-control border-start-0 ps-1"
                                                placeholder="10-digit mobile number"
-                                               value="{{ old('mobile', request('mobile', $orders?->first()?->shipping_mobile ?: $orders?->first()?->billing_mobile)) }}"
+                                               value="{{ old('mobile', request('mobile')) }}"
                                                maxlength="10" inputmode="numeric"
                                                style="border-radius: 0 10px 10px 0; font-size: 0.9rem;" required>
                                     </div>

@@ -6,7 +6,6 @@ use App\Jobs\PushOrderToDelhivery;
 use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\Category;
-use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -94,17 +93,6 @@ class FastCheckoutTest extends TestCase
             'stock' => 20,
         ]);
 
-        Coupon::create([
-            'code' => 'HERBAL50',
-            'description' => 'Flat 50 off',
-            'discount_type' => 'fixed',
-            'discount_value' => 50,
-            'min_order_amount' => 100,
-            'usage_limit' => 100,
-            'used_count' => 0,
-            'status' => 'active',
-        ]);
-
         $this->actingAs($user, 'web')->post(route('cart.add', $product), ['quantity' => 2]);
 
         Http::fake([
@@ -121,7 +109,6 @@ class FastCheckoutTest extends TestCase
         ]);
 
         $res = $this->actingAs($user, 'web')
-            ->withSession(['cart_coupon' => ['code' => 'HERBAL50']])
             ->postJson(route('fast-checkout.session'), ['mode' => 'cart']);
 
         $this->assertSame(200, $res->status(), (string) $res->getContent());
@@ -146,8 +133,7 @@ class FastCheckoutTest extends TestCase
                 && ($decoded['cart_data']['items'][0]['variant_id'] ?? null) === $expectedVariantId
                 && (int) ($decoded['cart_data']['items'][0]['quantity'] ?? 0) === 2
                 && (float) ($decoded['cart_data']['items'][0]['catalog_data']['price'] ?? 0) === 450.0
-                && ($decoded['cart_data']['cart_discount']['coupon_code'] ?? null) === 'HERBAL50'
-                && (float) ($decoded['cart_data']['cart_discount']['amount'] ?? 0) === 50.0;
+                && ! isset($decoded['cart_data']['cart_discount']);
         });
     }
 
@@ -185,12 +171,12 @@ class FastCheckoutTest extends TestCase
             'quantity' => 1,
         ])->assertOk()->assertJson(['success' => true, 'token' => 'tok_buy_now_var']);
 
-        // Fallback URL adds the product/variant to cart cleanly and redirects to checkout
+        // Fallback URL adds the product/variant to cart cleanly and redirects to cart
         $this->get(route('fast-checkout.fallback', [
             'product_id' => $product->id,
             'variant_id' => $variant->id,
             'quantity' => 2,
-        ]))->assertRedirect(route('checkout.index'));
+        ]))->assertRedirect(route('cart.index'));
 
         $this->assertDatabaseHas('cart_items', [
             'product_id' => $product->id,
@@ -525,5 +511,48 @@ class FastCheckoutTest extends TestCase
             ->assertJsonPath('summary.collections', 1)
             ->assertJsonPath('summary.products', 1)
             ->assertJsonPath('summary.failed', 0);
+    }
+
+    public function test_shiprocket_511_invalid_credentials_result_string_is_surfaced_cleanly(): void
+    {
+        $this->enableFastCheckout('staging');
+
+        $product = Product::factory()->active()->create([
+            'name' => 'Rose Water Mist',
+            'selling_price' => 399,
+            'stock' => 10,
+        ]);
+
+        Http::fake([
+            'https://fastrr-api-dev.pickrr.com/api/v1/access-token/checkout' => Http::response([
+                'ok' => false,
+                'code' => '511 NETWORK_AUTHENTICATION_REQUIRED',
+                'result' => 'Invalid credentials',
+            ], 511),
+            'https://fastrr-api-dev.pickrr.com/api/v1/custom-platform-order/details/list' => Http::response([
+                'ok' => false,
+                'code' => '511 NETWORK_AUTHENTICATION_REQUIRED',
+                'result' => 'Invalid credentials',
+            ], 511),
+        ]);
+
+        $this->postJson(route('fast-checkout.session'), [
+            'mode' => 'buy_now',
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Invalid credentials');
+
+        $admin = Admin::factory()->create();
+        $superRole = \App\Models\Role::where('slug', 'super-admin')->firstOrFail();
+        $admin->roles()->attach($superRole);
+
+        $this->actingAs($admin, 'admin')
+            ->getJson(route('admin.fast-checkout.ping'))
+            ->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Invalid credentials');
     }
 }

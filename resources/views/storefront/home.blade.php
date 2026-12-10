@@ -1,8 +1,8 @@
 @extends('storefront.layouts.app')
 
-@section('title', setting('meta_title') ?: (store_name() . ' - ' . setting('store_tagline', 'PURE BY NATURE')))
-@section('meta_description', setting('meta_description'))
-@section('og_title', setting('meta_title') ?: (store_name() . ' - ' . setting('store_tagline', 'PURE BY NATURE')))
+@section('title', (string) (setting('meta_title') ?: (store_name() . ' - ' . setting('store_tagline', 'PURE BY NATURE'))))
+@section('meta_description', (string) setting('meta_description', ''))
+@section('og_title', (string) (setting('meta_title') ?: (store_name() . ' - ' . setting('store_tagline', 'PURE BY NATURE'))))
 @section('canonical', route('home'))
 
 @push('styles')
@@ -152,11 +152,8 @@
             </button>
             <div class="vr-product-slider">
                 @foreach ($taggedProducts as $product)
-                    @php
-                        $tag = $product->is_bestseller ? 'bestseller' : ($product->is_featured ? 'featured' : ($product->is_new_arrival ? 'new_arrival' : null));
-                    @endphp
                     <div class="vr-slider-item">
-                        @include('storefront.partials.product-card', ['product' => $product, 'cardFlag' => $tag])
+                        @include('storefront.partials.product-card', ['product' => $product])
                     </div>
                 @endforeach
             </div>

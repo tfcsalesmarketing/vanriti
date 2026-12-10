@@ -25,37 +25,13 @@
     }
     $wishlistService = app(App\Services\WishlistService::class);
     $liked = $wishlistService->has($product);
-    $isNew = $product->is_new_arrival || ($product->created_at && $product->created_at->gte(now()->subDays(30)));
     $cartLineByProduct = $cartLineByProduct ?? collect();
     $cartLine = $cartLineByProduct->get($product->id);
     $cartQty = $cartLine?->quantity ?? 0;
-
-    $cardFlag = $cardFlag ?? null;
-    if (! $cardFlag) {
-        if ($product->is_bestseller) {
-            $cardFlag = 'bestseller';
-        } elseif ($product->is_featured) {
-            $cardFlag = 'featured';
-        } elseif ($isNew) {
-            $cardFlag = 'new_arrival';
-        }
-    }
-    $rank = $rank ?? null;
 @endphp
 
 <div class="vr-card">
     <div class="img-wrap {{ $secondaryImg ? 'has-secondary' : '' }}">
-        {{-- Badges Stack (Top Left) --}}
-        <div class="vr-card-badges-stack">
-            @if ($cardFlag === 'bestseller')
-                <span class="vr-flag-badge vr-flag-bestseller">Best Selling</span>
-            @elseif ($cardFlag === 'featured')
-                <span class="vr-flag-badge vr-flag-featured">Featured</span>
-            @elseif ($cardFlag === 'new_arrival')
-                <span class="vr-flag-badge vr-flag-new">New Arrivals</span>
-            @endif
-        </div>
-
         {{-- Top-Right Action Icons: Wishlist + Add to Cart --}}
         <div class="vr-card-top-actions">
             <form method="POST" action="{{ route('wishlist.toggle', $product) }}" class="m-0 js-wishlist-form">

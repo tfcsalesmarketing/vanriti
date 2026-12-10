@@ -73,11 +73,6 @@ class ActivityLogger
         $this->log('refund_processed', $refund, 'Refund '.$refund->refund_number.' processed.', null, ['amount' => $refund->amount], $admin);
     }
 
-    public function couponCreated(Admin $admin, mixed $coupon): void
-    {
-        $this->log('coupon_created', $coupon, 'Coupon '.$coupon->code.' created.', null, ['code' => $coupon->code], $admin);
-    }
-
     public function customerChanged(mixed $admin, User $user, string $action): void
     {
         $this->log('customer_account_'.$action, $user, 'Customer account '.$action.'.', null, ['email' => $user->email], $admin);

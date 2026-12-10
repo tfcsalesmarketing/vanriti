@@ -46,29 +46,83 @@ class WhatsAppPaymentController extends Controller
         if ($request->filled('razorpay_payment_id') && $order->payment_status !== 'paid') {
             $paymentId = (string) $request->input('razorpay_payment_id');
             $gateway = new RazorpayGateway();
-            $paymentDetails = $gateway->fetchPayment($paymentId);
+            $payment = $order->payments()->where('method', 'razorpay')->latest()->first();
 
-            if ($paymentDetails && in_array($paymentDetails['status'] ?? '', ['captured', 'authorized'], true)) {
-                $payment = $order->payments()->where('method', 'razorpay')->latest()->first();
-                if (! $payment) {
-                    $payment = $this->paymentService->createPayment($order, 'razorpay');
+            $signatureVerified = false;
+            if ($request->filled('razorpay_order_id') && $request->filled('razorpay_signature') && $payment) {
+                $signatureVerified = $gateway->verify($payment, [
+                    'razorpay_order_id' => $request->input('razorpay_order_id'),
+                    'razorpay_payment_id' => $paymentId,
+                    'razorpay_signature' => $request->input('razorpay_signature'),
+                ]);
+            } elseif ($request->filled('razorpay_payment_link_id') && $request->filled('razorpay_signature')) {
+                $signatureVerified = $gateway->verifyPaymentLinkSignature([
+                    'razorpay_payment_link_id' => $request->input('razorpay_payment_link_id'),
+                    'razorpay_payment_link_reference_id' => $request->input('razorpay_payment_link_reference_id'),
+                    'razorpay_payment_link_status' => $request->input('razorpay_payment_link_status'),
+                    'razorpay_payment_id' => $paymentId,
+                    'razorpay_signature' => $request->input('razorpay_signature'),
+                ]);
+            }
+
+            if ($signatureVerified) {
+                $paymentDetails = $gateway->fetchPayment($paymentId);
+                $expectedPaise = (int) round((float) $order->amount_due * 100);
+                $fetchedAmount = (int) ($paymentDetails['amount'] ?? 0);
+                $fetchedCurrency = strtoupper((string) ($paymentDetails['currency'] ?? ''));
+                $expectedRpOrder = $session->razorpay_order_id ?: ($payment?->payment_reference ?? '');
+                $fetchedRpOrder = (string) ($paymentDetails['order_id'] ?? '');
+                $notesOrderNum = (string) ($paymentDetails['notes']['order_number'] ?? '');
+
+                $orderMatched = ($expectedRpOrder !== '' && $fetchedRpOrder === $expectedRpOrder)
+                    || ($notesOrderNum !== '' && $notesOrderNum === $order->order_number);
+
+                if (
+                    $paymentDetails
+                    && in_array($paymentDetails['status'] ?? '', ['captured', 'authorized'], true)
+                    && $fetchedAmount === $expectedPaise
+                    && ($fetchedCurrency === '' || $fetchedCurrency === 'INR')
+                    && $orderMatched
+                ) {
+                    if (! $payment) {
+                        $payment = $this->paymentService->createPayment($order, 'razorpay');
+                    }
+
+                    $payment->forceFill([
+                        'gateway_response' => array_merge((array) $payment->gateway_response, [
+                            'webhook_payment_id' => $paymentId,
+                            'razorpay_payment_link_id' => $request->input('razorpay_payment_link_id'),
+                            'callback_query' => $request->only([
+                                'razorpay_payment_id',
+                                'razorpay_payment_link_id',
+                                'razorpay_payment_link_reference_id',
+                                'razorpay_payment_link_status',
+                                'razorpay_order_id',
+                            ]),
+                        ]),
+                    ])->save();
+
+                    $this->paymentService->markPaid($payment);
+
+                    $order = $order->refresh();
+                    $order->update(['order_status' => 'confirmed']);
+                    app(\App\Services\OrderService::class)->dispatchPurchaseIfEligible($order);
+
+                    $this->checkoutService->handlePaymentSuccess($session, $payment, $order);
+                } else {
+                    Log::warning('WhatsApp payment callback details failed validation', [
+                        'order' => $order->order_number,
+                        'payment_id' => $paymentId,
+                        'expected_amount' => $expectedPaise,
+                        'fetched_amount' => $fetchedAmount,
+                        'order_matched' => $orderMatched,
+                    ]);
                 }
-
-                $payment->forceFill([
-                    'gateway_response' => array_merge((array) $payment->gateway_response, [
-                        'webhook_payment_id' => $paymentId,
-                        'razorpay_payment_link_id' => $request->input('razorpay_payment_link_id'),
-                        'callback_query' => $request->all(),
-                    ]),
-                ])->save();
-
-                $this->paymentService->markPaid($payment);
-
-                $order = $order->refresh();
-                $order->update(['order_status' => 'confirmed']);
-                app(\App\Services\OrderService::class)->dispatchPurchaseIfEligible($order);
-
-                $this->checkoutService->handlePaymentSuccess($session, $payment, $order);
+            } else {
+                Log::warning('WhatsApp payment redirect missing or invalid signature', [
+                    'order' => $order->order_number,
+                    'payment_id' => $paymentId,
+                ]);
             }
         }
 
@@ -169,17 +223,23 @@ class WhatsAppPaymentController extends Controller
 
         // 2. Authoritative check: fetch payment from Razorpay API
         $paymentDetails = $gateway->fetchPayment((string) $payload['razorpay_payment_id']);
+        $expectedPaise = (int) round((float) $order->amount_due * 100);
+        $fetchedRpOrder = (string) ($paymentDetails['order_id'] ?? '');
 
-        if ($paymentDetails && isset($paymentDetails['amount'])) {
-            $expectedPaise = (int) round($order->amount_due * 100);
-            if ((int) $paymentDetails['amount'] !== $expectedPaise) {
-                Log::error('WhatsApp payment amount mismatch', [
-                    'expected' => $expectedPaise,
-                    'received' => $paymentDetails['amount'],
-                ]);
+        if (
+            ! $paymentDetails
+            || ! in_array($paymentDetails['status'] ?? '', ['captured', 'authorized'], true)
+            || (int) ($paymentDetails['amount'] ?? 0) !== $expectedPaise
+            || ($fetchedRpOrder !== '' && $fetchedRpOrder !== (string) $payload['razorpay_order_id'])
+        ) {
+            Log::error('WhatsApp payment verification validation failed', [
+                'order' => $order->order_number,
+                'expected_amount' => $expectedPaise,
+                'fetched_amount' => $paymentDetails['amount'] ?? null,
+                'status' => $paymentDetails['status'] ?? null,
+            ]);
 
-                return response()->json(['success' => false, 'message' => 'Payment amount mismatch.'], 422);
-            }
+            return response()->json(['success' => false, 'message' => 'Payment verification mismatch.'], 422);
         }
 
         // 3. Mark payment paid and transition order status

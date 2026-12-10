@@ -107,9 +107,15 @@ class WhatsAppChatService
         $uploadRes = $api->uploadMedia($file->getRealPath(), $mime);
         $mediaId = $uploadRes['media_id'] ?? null;
 
-        // 2. Store file on S3 bucket
-        $storedPath = $file->store('whatsapp_media/' . date('Y/m'), $disk);
-        $mediaUrl = Storage::disk($disk)->url($storedPath);
+        // 2. Store file on S3 bucket (fall back cleanly to public disk if S3 fails)
+        try {
+            $storedPath = $file->store('whatsapp_media/' . date('Y/m'), $disk);
+            $mediaUrl = Storage::disk($disk)->url($storedPath);
+        } catch (\Throwable $e) {
+            Log::warning('WhatsApp media upload falling back to public disk', ['error' => $e->getMessage()]);
+            $storedPath = $file->store('whatsapp_media/' . date('Y/m'), 'public');
+            $mediaUrl = Storage::disk('public')->url($storedPath);
+        }
 
         // Fallback to sending S3 URL if media ID upload fails
         $mediaTarget = $mediaId ?: $mediaUrl;

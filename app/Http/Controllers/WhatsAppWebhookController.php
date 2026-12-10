@@ -29,38 +29,20 @@ class WhatsAppWebhookController extends Controller
         $verifyToken = $request->input('hub_verify_token', $request->input('hub.verify_token'));
         $challenge = $request->input('hub_challenge', $request->input('hub.challenge'));
 
-        $configuredToken = (string) (setting('whatsapp_webhook_verify_token', '') ?: env('WHATSAPP_WEBHOOK_VERIFY_TOKEN', 'vanriti_whatsapp_secret_token'));
+        $configuredToken = (string) (setting('whatsapp_webhook_verify_token', '') ?: env('WHATSAPP_WEBHOOK_VERIFY_TOKEN', ''));
 
-        if ($request->has('diagnostics') && $verifyToken === $configuredToken) {
-            $secret = (string) (secret_setting('whatsapp_app_secret', '') ?: env('WHATSAPP_APP_SECRET', ''));
-            $recentLogs = WhatsAppWebhookLog::latest()->take(5)->get(['id', 'from_phone', 'event_type', 'created_at']);
-            $recentSessions = \App\Models\WhatsAppCheckoutSession::latest()->take(5)->get(['id', 'phone', 'status', 'customer_name', 'created_at']);
-
-            return response(json_encode([
-                'api_configured' => $this->apiService->isConfigured(),
-                'phone_number_id' => $this->apiService->phoneNumberId(),
-                'has_access_token' => ! empty($this->apiService->accessToken()),
-                'has_app_secret' => ! empty($secret),
-                'recent_webhook_logs' => $recentLogs,
-                'recent_checkout_sessions' => $recentSessions,
-                'php_version' => PHP_VERSION,
-                'app_env' => config('app.env'),
-            ]), 200, ['Content-Type' => 'application/json']);
-        }
-
-        if ($request->filled('test_send') && $verifyToken === $configuredToken) {
-            $to = (string) $request->input('test_send');
-            $res = $this->apiService->sendTextMessage($to, "VANRITI Live Test from Hostinger: Cloud API is connected! 🌿");
-            return response(json_encode($res), 200, ['Content-Type' => 'application/json']);
-        }
-
-        if ($mode === 'subscribe' && $verifyToken === $configuredToken) {
+        if (
+            $mode === 'subscribe'
+            && $configuredToken !== ''
+            && is_string($verifyToken)
+            && hash_equals($configuredToken, $verifyToken)
+        ) {
             return response((string) $challenge, 200, ['Content-Type' => 'text/plain']);
         }
 
         Log::warning('WhatsApp webhook verification rejected: token mismatch', [
-            'received' => $verifyToken,
             'mode' => $mode,
+            'has_configured_token' => $configuredToken !== '',
         ]);
 
         return response('Forbidden', 403);

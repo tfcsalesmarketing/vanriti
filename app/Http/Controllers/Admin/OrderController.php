@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -799,17 +798,10 @@ class OrderController extends Controller
         }
 
         $states = GstService::STATES;
-        $coupons = Coupon::where('is_active', true)
-            ->where(function ($q) {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>=', now());
-            })
-            ->orderBy('code')
-            ->get();
 
         return view('admin.orders.create', [
             'selectedUser' => $selectedUser,
             'states' => $states,
-            'coupons' => $coupons,
             'orderStatuses' => ['confirmed' => 'Confirmed', 'pending' => 'Pending', 'processing' => 'Processing'],
             'paymentStatuses' => ['paid' => 'Paid (Payment Collected)', 'pending' => 'Pending (Collect on Delivery / Unsettled)'],
             'paymentMethods' => [
@@ -990,7 +982,6 @@ class OrderController extends Controller
 
             'discount_type' => 'nullable|in:none,fixed,percent',
             'discount_value' => 'nullable|numeric|min:0',
-            'coupon_code' => 'nullable|string|max:50',
             'shipping_charge' => 'nullable|numeric|min:0',
 
             'payment_method' => 'required|in:cod,prepaid,upi,bank_transfer,razorpay',

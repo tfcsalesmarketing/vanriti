@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Admin;
+use App\Models\Cart;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Product;
@@ -10,6 +11,9 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OrderStatusNotification;
+use App\Services\NotificationService;
+use App\Services\OrderService;
+use App\Services\Payments\PaymentService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -73,6 +77,38 @@ class OrderEmailNotificationTest extends TestCase
         Setting::updateOrCreate(['key' => 'razorpay_key_secret'], ['value' => \Illuminate\Support\Facades\Crypt::encryptString('rzp_test_secret')]);
     }
 
+    protected function placeOrderFromCart(User $user, string $paymentMethod = 'cod'): Order
+    {
+        $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
+
+        $address = [
+            'full_name' => 'Aarav Mehta',
+            'mobile' => '9876543210',
+            'address_line1' => '42 MG Road',
+            'address_line2' => 'Indiranagar',
+            'landmark' => 'Near Metro',
+            'city' => 'Bengaluru',
+            'state' => 'Karnataka',
+            'pincode' => '560038',
+            'country' => 'India',
+        ];
+
+        $order = app(OrderService::class)->placeOrder($user, $cart->fresh(), [
+            'billing' => $address,
+            'shipping' => $address,
+            'shipping_method' => 'standard',
+            'payment_method' => $paymentMethod,
+            'notes' => 'Please deliver after 6pm',
+        ]);
+
+        $paymentService = app(PaymentService::class);
+        $payment = $paymentService->createPayment($order, $paymentMethod);
+        $paymentService->initialize($order, $payment, $paymentMethod);
+        app(NotificationService::class)->orderPlaced($order);
+
+        return $order->fresh();
+    }
+
     protected function fakeRazorpayOrder(): void
     {
         Http::fake([
@@ -100,9 +136,7 @@ class OrderEmailNotificationTest extends TestCase
         $user = User::factory()->create();
         $this->makeCheckout($user);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData());
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
 
         Notification::assertSentTo(
             $user,
@@ -122,9 +156,7 @@ class OrderEmailNotificationTest extends TestCase
         $user = User::factory()->create();
         $this->makeCheckout($user);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('razorpay'));
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'razorpay');
 
         Notification::assertSentTo(
             $user,
@@ -144,9 +176,7 @@ class OrderEmailNotificationTest extends TestCase
         $user = User::factory()->create();
         $this->makeCheckout($user);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('razorpay'));
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'razorpay');
         $signature = hash_hmac('sha256', 'order_EZ6G0001'.'|'.'pay_TESTL1', 'rzp_test_secret');
 
         $this->actingAs($user, 'web')->post(route('checkout.verify'), [
@@ -174,9 +204,7 @@ class OrderEmailNotificationTest extends TestCase
         $user = User::factory()->create();
         $this->makeCheckout($user);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('razorpay'));
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'razorpay');
 
         $this->actingAs($user, 'web')->post(route('checkout.verify'), [
             'razorpay_order_id' => 'order_EZ6G0001',
@@ -202,9 +230,7 @@ class OrderEmailNotificationTest extends TestCase
 
         $user = User::factory()->create();
         $this->makeCheckout($user);
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData());
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
 
         $admin = $this->adminWithPermission('support');
 

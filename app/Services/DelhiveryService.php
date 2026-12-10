@@ -203,8 +203,7 @@ class DelhiveryService
             ];
         }
 
-        $testPin = trim((string) setting('delhivery_warehouse_pincode', '')) ?: '110001';
-        $res = $this->get('/c/api/pin-codes/json/', ['filter_codes' => $testPin], $token, $environment);
+        $res = $this->get('/c/api/pin-codes/json/', ['filter_codes' => '110001'], $token, $environment);
 
         $status = (int) ($res['http_status'] ?? 0);
 
@@ -275,10 +274,10 @@ class DelhiveryService
             'md' => $params['md'] ?? 'S',
             'ss' => $params['ss'] ?? 'Delivered',
             'cgm' => $params['cgm'] ?? ($params['weight'] ?? 500),
-            'o_pin' => $params['o_pin'] ?? ($params['pickup_pincode'] ?? setting('delhivery_warehouse_pincode', '110001')),
+            'o_pin' => $params['o_pin'] ?? ($params['pickup_pincode'] ?? '110001'),
             'd_pin' => $params['d_pin'] ?? ($params['delivery_pincode'] ?? ''),
             'pt' => $params['pt'] ?? 'Pre-paid',
-            'cl' => $params['cl'] ?? setting('delhivery_client_name', ''),
+            'cl' => $params['cl'] ?? '',
         ], fn ($v) => $v !== '' && $v !== null);
 
         return $this->get('/api/kinko/v1/invoice/charges/.json', $query);
@@ -291,69 +290,94 @@ class DelhiveryService
     }
 
     /**
-     * Calculate total order weight in grams from actual products in database.
+     * Calculate exact total order weight in grams from configured product / variant weights.
+     * No automatic fallback weight is ever applied.
      */
     public function calculateOrderWeight(Order $order): int
     {
         $order->loadMissing(['items.product', 'items.variant']);
 
+        if ($order->items->isEmpty()) {
+            throw new \RuntimeException('Order has no items to calculate Delhivery shipment weight.');
+        }
+
         $totalWeight = 0.0;
 
         foreach ($order->items as $item) {
             $itemQty = max(1, (int) $item->quantity);
-            $itemWeight = null;
-
-            if ($item->variant && $item->variant->weight !== null && (float) $item->variant->weight > 0) {
-                $itemWeight = (float) $item->variant->weight;
-            }
-
-            if ($itemWeight === null && $item->product && $item->product->weight !== null && (float) $item->product->weight > 0) {
-                $itemWeight = (float) $item->product->weight;
-            }
-
-            if ($itemWeight === null && $item->product && ! empty($item->product->net_quantity)) {
-                if (preg_match('/([0-9]+(?:\.[0-9]+)?)/', (string) $item->product->net_quantity, $matches)) {
-                    $val = (float) $matches[1];
-                    if (strtolower(trim((string) $item->product->unit)) === 'kg') {
-                        $val *= 1000;
-                    }
-                    $itemWeight = $val;
-                }
-            }
+            $itemWeight = $this->resolveItemWeightGrams($item);
 
             if ($itemWeight === null || $itemWeight <= 0) {
-                $defaultWeight = (float) setting('delhivery_default_weight_grams', 100);
-                $itemWeight = $defaultWeight > 0 ? min($defaultWeight, 100.0) : 100.0;
+                $itemLabel = $item->product_name ?: $item->product?->name ?: ('Item #'.$item->id);
+
+                throw new \RuntimeException(
+                    "Product \"{$itemLabel}\" does not have a weight configured. Please set product weight before manifesting in Delhivery."
+                );
             }
 
             $totalWeight += ($itemWeight * $itemQty);
         }
 
-        return max(50, (int) round($totalWeight));
+        return (int) round($totalWeight);
     }
 
     /**
-     * Calculate compact package dimensions (L, W, H in cm) so volumetric weight
-     * does not needlessly inflate shipping charges.
+     * Extract explicit weight in grams from an order item's variant or product.
+     */
+    protected function resolveItemWeightGrams(\App\Models\OrderItem $item): ?float
+    {
+        if ($item->variant && $item->variant->weight !== null && trim((string) $item->variant->weight) !== '') {
+            $raw = trim((string) $item->variant->weight);
+            if (preg_match('/([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]*)/', $raw, $m)) {
+                $val = (float) $m[1];
+                $unit = strtolower($m[2]);
+                if ($unit === 'kg') {
+                    $val *= 1000;
+                }
+                if ($val > 0) {
+                    return $val;
+                }
+            }
+        }
+
+        if ($item->product && $item->product->weight !== null && (float) $item->product->weight > 0) {
+            $val = (float) $item->product->weight;
+            $unit = strtolower(trim((string) $item->product->unit));
+            if ($unit === 'kg') {
+                $val *= 1000;
+            }
+
+            return $val;
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve package dimensions (L, W, H in cm) strictly from Delhivery settings
+     * for packages up to 500gm vs packages above 500gm (no automatic dimensions).
      *
-     * @return array{length: int, width: int, height: int}
+     * @return array{length: float|int, width: float|int, height: float|int}
      */
     public function calculatePackageDimensions(int $weightGrams): array
     {
-        if ($weightGrams <= 300) {
-            return ['length' => 10, 'width' => 10, 'height' => 4];
-        }
-        if ($weightGrams <= 600) {
-            return ['length' => 12, 'width' => 10, 'height' => 5];
-        }
-        if ($weightGrams <= 1000) {
-            return ['length' => 15, 'width' => 12, 'height' => 6];
+        $tierPrefix = $weightGrams <= 500 ? 'delhivery_pkg_upto_500' : 'delhivery_pkg_above_500';
+        $tierLabel = $weightGrams <= 500 ? 'package up to 500gm' : 'package above 500gm';
+
+        $length = (float) setting("{$tierPrefix}_length", 0);
+        $width = (float) setting("{$tierPrefix}_width", 0);
+        $height = (float) setting("{$tierPrefix}_height", 0);
+
+        if ($length <= 0 || $width <= 0 || $height <= 0) {
+            throw new \RuntimeException(
+                "Delhivery package dimensions for {$tierLabel} are not configured in Store Settings -> Delhivery One."
+            );
         }
 
         return [
-            'length' => (int) setting('delhivery_default_length', 18),
-            'width' => (int) setting('delhivery_default_width', 14),
-            'height' => (int) setting('delhivery_default_height', 8),
+            'length' => fmod($length, 1.0) === 0.0 ? (int) $length : $length,
+            'width' => fmod($width, 1.0) === 0.0 ? (int) $width : $width,
+            'height' => fmod($height, 1.0) === 0.0 ? (int) $height : $height,
         ];
     }
 
@@ -440,7 +464,7 @@ class DelhiveryService
             'order_date' => $order->created_at?->format('Y-m-d H:i:s') ?? now()->format('Y-m-d H:i:s'),
             'total_amount' => (string) $order->grand_total,
             'seller_name' => (string) setting('store_name', 'VANRITI'),
-            'seller_add' => (string) (setting('delhivery_warehouse_address') ?: setting('store_address', '')),
+            'seller_add' => (string) setting('store_address', ''),
             'seller_inv' => $order->invoice_number ?? $order->order_number,
             'quantity' => (string) $totalQty,
             'waybill' => '',
@@ -451,16 +475,6 @@ class DelhiveryService
             'shipping_mode' => $shippingMode,
             'address_type' => 'home',
         ];
-
-        $returnPin = trim((string) setting('delhivery_warehouse_pincode', ''));
-        if ($returnPin !== '') {
-            $shipmentItem['return_pin'] = $returnPin;
-            $shipmentItem['return_add'] = (string) (setting('delhivery_warehouse_address') ?: setting('store_address', ''));
-            $shipmentItem['return_city'] = (string) setting('delhivery_warehouse_city', '');
-            $shipmentItem['return_state'] = (string) setting('delhivery_warehouse_state', '');
-            $shipmentItem['return_country'] = 'India';
-            $shipmentItem['return_phone'] = (string) (setting('delhivery_warehouse_phone') ?: preg_replace('/\D/', '', (string) setting('store_phone', '')));
-        }
 
         $payload = [
             'pickup_location' => ['name' => $pickupLocation],
@@ -946,9 +960,6 @@ class DelhiveryService
             $phone = substr($phone, 2);
         }
 
-        $returnPin = trim((string) setting('delhivery_warehouse_pincode', ''));
-        $returnAddress = (string) (setting('delhivery_warehouse_address') ?: setting('store_address', ''));
-
         $payload = [
             'pickup_location' => ['name' => $pickupLocation],
             'shipments' => [
@@ -974,12 +985,9 @@ class DelhiveryService
                     'shipment_width' => (string) $dimensions['width'],
                     'shipment_height' => (string) $dimensions['height'],
                     'shipping_mode' => 'Surface',
-                    'return_pin' => $returnPin,
-                    'return_add' => $returnAddress,
-                    'return_city' => (string) setting('delhivery_warehouse_city', ''),
-                    'return_state' => (string) setting('delhivery_warehouse_state', ''),
+                    'return_add' => (string) setting('store_address', ''),
                     'return_country' => 'India',
-                    'return_phone' => (string) (setting('delhivery_warehouse_phone') ?: preg_replace('/\D/', '', (string) setting('store_phone', ''))),
+                    'return_phone' => (string) preg_replace('/\D/', '', (string) setting('store_phone', '')),
                 ],
             ],
         ];

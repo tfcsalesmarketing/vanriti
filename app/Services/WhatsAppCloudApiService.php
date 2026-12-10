@@ -112,9 +112,15 @@ class WhatsAppCloudApiService
     {
         $appSecret = (string) (env('WHATSAPP_APP_SECRET') ?: secret_setting('whatsapp_app_secret', ''));
 
-        // If no app secret configured yet, return true in local/testing or log warning
+        // Fail closed outside automated test suites when app secret is unconfigured.
         if ($appSecret === '') {
-            return true;
+            if (app()->environment('testing') || app()->runningUnitTests()) {
+                return true;
+            }
+
+            Log::error('WhatsApp webhook rejected: whatsapp_app_secret is not configured.');
+
+            return false;
         }
 
         if (! $signatureHeader) {

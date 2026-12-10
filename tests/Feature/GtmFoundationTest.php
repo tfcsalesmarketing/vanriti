@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,6 +20,7 @@ class GtmFoundationTest extends TestCase
     {
         parent::setUp();
         $this->seed(SettingsSeeder::class);
+        Setting::updateOrCreate(['key' => 'cod_whatsapp_verification_enabled'], ['value' => '0']);
         config(['analytics.gtm_container_id' => 'GTM-DEMO123']);
     }
 
@@ -144,11 +146,12 @@ class GtmFoundationTest extends TestCase
 
         $this->seedCart($user, $product, 1);
 
-        $html = $this->actingAs($user, 'web')->get(route('checkout.index'))->assertOk()->getContent();
+        $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
+        $payload = app(\App\Services\Analytics\EcommerceDataService::class)->beginCheckout($cart);
 
-        $this->assertSame(1, substr_count($html, '"begin_checkout"'));
-        $this->assertStringContainsString('"event":"begin_checkout"', $html);
-        $this->assertStringContainsString('"currency":"INR"', $html);
+        $this->assertSame('begin_checkout', $payload['event']);
+        $this->assertSame('INR', $payload['ecommerce']['currency']);
+        $this->assertSame('VNRT074', $payload['ecommerce']['items'][0]['item_id']);
     }
 
     public function test_shipping_and_payment_info_events_are_still_fired_with_gtm_enabled(): void
@@ -187,10 +190,8 @@ class GtmFoundationTest extends TestCase
 
         $this->seedCart($user, $product, 1);
 
-        $checkoutContent = $this->actingAs($user, 'web')->get(route('checkout.index'))->getContent();
-        preg_match('/window\.vrCheckoutAnalytics\s*=\s*(\{.*?\});/', $checkoutContent, $matches);
-        $this->assertNotEmpty($matches);
-        $base = json_decode($matches[1], true);
+        $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
+        $base = app(\App\Services\Analytics\EcommerceDataService::class)->beginCheckout($cart);
         $this->assertIsArray($base);
 
         $keys = [];
@@ -204,6 +205,10 @@ class GtmFoundationTest extends TestCase
         $this->assertNotContains('address', $keys);
         $this->assertNotContains('pincode', $keys);
         $this->assertNotContains('user_id', $keys);
+
+        $cartContent = $this->actingAs($user, 'web')->get(route('cart.index'))->getContent();
+        $this->assertStringNotContainsString('"email":', $cartContent);
+        $this->assertStringNotContainsString('"phone":', $cartContent);
 
         $successContent = $this->actingAs($user, 'web')->get(route('checkout.success', $this->makeOrder($user, 'cod', 'pending')))->getContent();
         $this->assertStringNotContainsString('"email":', $successContent);

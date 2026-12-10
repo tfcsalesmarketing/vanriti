@@ -1,10 +1,10 @@
 @extends('storefront.layouts.app')
 
-@section('title', $category->meta_title ?: $category->name)
-@section('meta_description', $category->meta_description ?: setting('meta_description'))
-@section('meta_keywords', $category->meta_keywords ?: setting('meta_keywords'))
-@section('og_title', $category->meta_title ?: $category->name)
-@section('og_description', $category->meta_description ?: setting('meta_description'))
+@section('title', (string) ($category->meta_title ?: $category->name))
+@section('meta_description', (string) ($category->meta_description ?: setting('meta_description', '')))
+@section('meta_keywords', (string) ($category->meta_keywords ?: setting('meta_keywords', '')))
+@section('og_title', (string) ($category->meta_title ?: $category->name))
+@section('og_description', (string) ($category->meta_description ?: setting('meta_description', '')))
 @section('canonical', $products->currentPage() > 1 ? '' : route('shop.category', $category))
 
 @section('content')

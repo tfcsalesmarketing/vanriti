@@ -271,7 +271,17 @@ class MetaCapiService
 
     protected function accessToken(): string
     {
-        return trim((string) secret_setting('meta_capi_access_token', ''));
+        $raw = setting('meta_capi_access_token', '');
+
+        if (! is_string($raw) || trim($raw) === '') {
+            return '';
+        }
+
+        try {
+            return trim((string) \Illuminate\Support\Facades\Crypt::decryptString($raw));
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     /**

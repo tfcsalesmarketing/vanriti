@@ -37,8 +37,8 @@
     $codAmt = $pkg['cod'] ?? ($pkg['cod_amount'] ?? ($order?->payment_method === 'cod' ? $order?->grand_total : 0));
     $sortCode = $pkg['sort_code'] ?? ($pkg['st_code'] ?? '');
     $sellerName = $pkg['cl'] ?? ($pkg['shipper']['name'] ?? setting('store_name', 'VANRITI'));
-    $returnAdd = $pkg['radd'] ?? ($pkg['shipper']['address'] ?? setting('delhivery_warehouse_address', setting('store_address', '')));
-    $returnPin = $pkg['rpin'] ?? ($pkg['shipper']['pincode'] ?? setting('delhivery_warehouse_pincode', ''));
+    $returnAdd = $pkg['radd'] ?? ($pkg['shipper']['address'] ?? setting('store_address', ''));
+    $returnPin = $pkg['rpin'] ?? ($pkg['shipper']['pincode'] ?? '');
     $weight = $pkg['weight'] ?? ($order?->shipments?->first()?->weight ?? '');
     $delhiveryBarcode = ! empty($pkg['barcode']) && str_starts_with((string) $pkg['barcode'], 'data:image') ? $pkg['barcode'] : $barcodeBars;
 @endphp

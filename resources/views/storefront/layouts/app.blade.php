@@ -379,7 +379,7 @@
         var fastEnabled = @json($srFastCheckoutBody->isEnabled());
         var sessionUrl = @json(route('fast-checkout.session'));
         var fallbackBase = @json(route('fast-checkout.fallback'));
-        var checkoutUrl = @json(route('checkout.index'));
+        var checkoutUrl = @json(route('cart.index'));
 
         window.vrFastCheckoutEnabled = !!fastEnabled;
 

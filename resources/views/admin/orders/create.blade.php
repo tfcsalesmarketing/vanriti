@@ -342,19 +342,6 @@
                         </div>
                     </div>
 
-                    {{-- Coupon Code (Optional) --}}
-                    <div class="mb-2.5">
-                        <label class="form-label small fw-semibold text-muted mb-1">Coupon Code (Optional)</label>
-                        <select name="coupon_code" id="couponCodeSelect" class="form-select form-select-sm">
-                            <option value="">-- No coupon applied --</option>
-                            @foreach ($coupons as $c)
-                                <option value="{{ $c->code }}" data-type="{{ $c->discount_type }}" data-value="{{ $c->discount_value }}" data-max="{{ $c->max_discount }}" {{ old('coupon_code') === $c->code ? 'selected' : '' }}>
-                                    {{ $c->code }} ({{ $c->discount_type === 'percent' ? $c->discount_value.'%' : '₹'.$c->discount_value }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
                     {{-- Shipping Charge --}}
                     <div class="mb-2.5 pt-2 border-top">
                         <div class="d-flex justify-content-between align-items-center mb-1">
@@ -512,7 +499,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const summaryDiscountText = document.getElementById('summaryDiscountText');
     const discountTypeSelect = document.getElementById('discountTypeSelect');
     const discountValueInput = document.getElementById('discountValueInput');
-    const couponCodeSelect = document.getElementById('couponCodeSelect');
     const shippingChargeInput = document.getElementById('shippingChargeInput');
     const summaryShippingText = document.getElementById('summaryShippingText');
     const summaryTaxAmount = document.getElementById('summaryTaxAmount');
@@ -1051,22 +1037,7 @@ document.addEventListener('DOMContentLoaded', function () {
             discountValueInput.value = '0';
         }
 
-        // Coupon calculation
-        let couponDiscount = 0;
-        const selectedCoupon = couponCodeSelect.options[couponCodeSelect.selectedIndex];
-        if (selectedCoupon && selectedCoupon.value) {
-            const cType = selectedCoupon.dataset.type;
-            const cVal = parseFloat(selectedCoupon.dataset.value) || 0;
-            const cMax = parseFloat(selectedCoupon.dataset.max) || 0;
-            if (cType === 'percent') {
-                couponDiscount = (subtotal * cVal) / 100;
-                if (cMax > 0 && couponDiscount > cMax) couponDiscount = cMax;
-            } else {
-                couponDiscount = Math.min(subtotal, cVal);
-            }
-        }
-
-        const totalDiscount = Math.min(subtotal, manualDiscount + couponDiscount);
+        const totalDiscount = Math.min(subtotal, manualDiscount);
         summaryDiscountText.textContent = totalDiscount > 0 ? `- ₹${totalDiscount.toFixed(2)}` : '- ₹0.00';
 
         // Shipping charge
@@ -1105,7 +1076,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     discountTypeSelect.addEventListener('change', recalculateSummary);
     discountValueInput.addEventListener('input', recalculateSummary);
-    couponCodeSelect.addEventListener('change', recalculateSummary);
     shippingChargeInput.addEventListener('input', recalculateSummary);
     shippingStateSelect.addEventListener('change', recalculateSummary);
 

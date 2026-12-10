@@ -260,7 +260,7 @@
         openDrawer();
     });
 
-    // Intercept Proceed to Checkout inside drawer for fast 1-tap WhatsApp checkout
+    // Intercept Proceed to Checkout inside drawer and launch Fastrr Fast Checkout directly
     document.addEventListener('click', function (e) {
         var el = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
         if (!el || !el.closest) return;
@@ -268,34 +268,19 @@
         var checkoutBtn = el.closest('#vrDrawerProceedCheckoutBtn, .js-cart-drawer-checkout');
         if (!checkoutBtn) return;
 
+        e.preventDefault();
+        e.stopPropagation();
+
         if (window.vrFastCheckoutEnabled && typeof window.vrLaunchFastCheckout === 'function') {
-            e.preventDefault();
-            e.stopPropagation();
             window.vrLaunchFastCheckout(e, {
                 mode: 'cart',
-                fallbackUrl: checkoutBtn.href
+                fallbackUrl: checkoutBtn.getAttribute('data-fallback-url') || '{{ route('cart.index') }}'
             }, checkoutBtn);
             return;
         }
 
-        var guestMeta = document.querySelector('meta[name="vr-is-guest"]');
-        var isGuest = guestMeta && guestMeta.getAttribute('content') === '1';
-
-        if (isGuest) {
-            e.preventDefault();
-            e.stopPropagation();
-            closeDrawer();
-            if (window.vrLoginModal && typeof window.vrLoginModal.open === 'function') {
-                window.vrLoginModal.open({
-                    title: '⚡ Fast Checkout with WhatsApp',
-                    subtitle: 'Enter your mobile number to checkout in seconds.',
-                    purpose: 'fast_checkout',
-                    redirect: '{{ route('checkout.index') }}'
-                });
-            } else {
-                window.location.href = checkoutBtn.href;
-            }
-        }
+        closeDrawer();
+        window.location.href = checkoutBtn.getAttribute('data-fallback-url') || '{{ route('cart.index') }}';
     });
 
     // Handle Save Cart to WhatsApp form submission
@@ -331,7 +316,7 @@
             btn.classList.add('btn-outline-success');
             if (msg) {
                 msg.className = 'small mt-1 text-success fw-semibold';
-                msg.textContent = data.message || 'Cart & coupon sent to your WhatsApp!';
+                msg.textContent = data.message || 'Cart sent to your WhatsApp!';
                 msg.classList.remove('d-none');
             }
         })

@@ -8,6 +8,8 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\OrderService;
+use App\Services\Payments\PaymentService;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -60,21 +62,29 @@ class RazorpayWebhookTest extends TestCase
             'gst_rate' => $product->gst_rate,
         ]);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), [
-            'shipping_name' => 'Aarav Mehta',
-            'shipping_mobile' => '9876543210',
-            'shipping_address_line1' => '42 MG Road',
-            'shipping_city' => 'Bengaluru',
-            'shipping_state' => 'Karnataka',
-            'shipping_pincode' => '560038',
-            'shipping_country' => 'India',
-            'billing_same' => '1',
+        $address = [
+            'full_name' => 'Aarav Mehta',
+            'mobile' => '9876543210',
+            'address_line1' => '42 MG Road',
+            'city' => 'Bengaluru',
+            'state' => 'Karnataka',
+            'pincode' => '560038',
+            'country' => 'India',
+        ];
+
+        $order = app(OrderService::class)->placeOrder($user, $cart->fresh(), [
+            'billing' => $address,
+            'shipping' => $address,
             'shipping_method' => 'standard',
             'payment_method' => 'razorpay',
             'notes' => null,
-        ])->assertOk()->assertJson(['success' => true]);
+        ]);
 
-        return Order::where('user_id', $user->id)->firstOrFail();
+        $paymentService = app(PaymentService::class);
+        $payment = $paymentService->createPayment($order, 'razorpay');
+        $paymentService->initialize($order, $payment, 'razorpay');
+
+        return $order->fresh();
     }
 
     /**

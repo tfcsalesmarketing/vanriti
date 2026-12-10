@@ -130,11 +130,16 @@ class CustomOrderTrackingTest extends TestCase
             'order_status' => 'shipped',
         ]);
 
-        $response = $this->get(route('track.order', ['order' => $order->order_number]));
-        $response->assertOk();
-        $response->assertSee('VAN-2026-DIRECT');
+        // Unauthenticated unsigned access to direct order route is blocked (IDOR prevention)
+        $this->get(route('track.order', ['order' => $order->order_number]))
+            ->assertForbidden();
 
-        $queryResponse = $this->get('/track?order=' . $order->order_number);
+        // Signed URL or mobile-verified query string grants access
+        $this->get($order->trackingUrl())
+            ->assertOk()
+            ->assertSee('VAN-2026-DIRECT');
+
+        $queryResponse = $this->get('/track?order=' . $order->order_number . '&mobile=9877001122');
         $queryResponse->assertOk();
         $queryResponse->assertSee('VAN-2026-DIRECT');
     }
@@ -150,9 +155,15 @@ class CustomOrderTrackingTest extends TestCase
         $response = $this->get('/%7B%7B1%7D%7Dtrack?order=' . $order->order_number);
         $response->assertRedirect('/track?order=' . $order->order_number);
 
-        $follow = $this->get('/track?order=' . $order->order_number);
-        $follow->assertOk();
-        $follow->assertSee('VAN-2026-METAWAP');
+        // Redirect without mobile shows search form with order pre-filled, never leaking mobile
+        $followForm = $this->get('/track?order=' . $order->order_number);
+        $followForm->assertOk();
+        $followForm->assertDontSee('9877001122');
+
+        // Verifying with mobile renders the tracking details
+        $verified = $this->get('/track?order=' . $order->order_number . '&mobile=9877001122');
+        $verified->assertOk();
+        $verified->assertSee('VAN-2026-METAWAP');
     }
 
     public function test_meta_whatsapp_double_encoded_url_redirects_and_renders_tracking(): void
@@ -175,7 +186,7 @@ class CustomOrderTrackingTest extends TestCase
         $response3 = $this->get('/track%3Forder=' . $order->order_number);
         $response3->assertRedirect('/track?order=' . $order->order_number);
 
-        $follow = $this->get('/track?order=' . $order->order_number);
+        $follow = $this->get('/track?order=' . $order->order_number . '&mobile=9877001122');
         $follow->assertOk();
         $follow->assertSee('VAN-2026-METAWAP2');
     }

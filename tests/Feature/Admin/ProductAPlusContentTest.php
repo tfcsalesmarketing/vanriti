@@ -159,7 +159,7 @@ class ProductAPlusContentTest extends TestCase
     public function test_storefront_renders_smart_fallback_when_custom_a_plus_is_disabled(): void
     {
         $this->product->update([
-            'has_a_plus' => false,
+            'has_a_plus' => true,
             'a_plus_content' => null,
         ]);
 

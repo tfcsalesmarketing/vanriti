@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Cart;
 use App\Models\Category;
-use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
@@ -43,7 +42,7 @@ class PrepaidDiscountOrderTest extends TestCase
         ]);
     }
 
-    protected function orderData(string $paymentMethod = 'razorpay', ?string $couponCode = null): array
+    protected function orderData(string $paymentMethod = 'razorpay'): array
     {
         return [
             'billing' => [
@@ -66,7 +65,6 @@ class PrepaidDiscountOrderTest extends TestCase
             ],
             'shipping_method' => 'standard',
             'payment_method' => $paymentMethod,
-            'coupon_code' => $couponCode,
             'notes' => 'Please ring the doorbell',
         ];
     }
@@ -129,36 +127,6 @@ class PrepaidDiscountOrderTest extends TestCase
         $this->assertEquals(1000.00, (float) $order->grand_total);
         $this->assertEquals(1000.00, (float) $order->amount_due);
         $this->assertFalse($order->hasPrepaidDiscount());
-    }
-
-    public function test_prepaid_discount_stacks_correctly_with_coupon_before_coupon_calculation(): void
-    {
-        $user = User::factory()->create(['status' => 'active']);
-        $product = $this->createProduct(price: 1000.0);
-        $cart = $this->makeCart($user, $product, 1);
-
-        $coupon = Coupon::factory()->create([
-            'code' => 'SAVE100',
-            'discount_type' => 'fixed',
-            'discount_value' => 100,
-            'min_cart_value' => 0,
-            'first_order_only' => false,
-            'per_customer_limit' => 5,
-        ]);
-
-        /** @var OrderService $service */
-        $service = app(OrderService::class);
-        $order = $service->placeOrder($user, $cart, $this->orderData('razorpay', 'SAVE100'), clearCart: false);
-
-        // Subtotal = 1000.00
-        // Prepaid discount (2% of 1000 before coupon) = 20.00
-        // Coupon discount = 100.00
-        // Grand total = 1000 - 100 - 20 = 880.00
-        $this->assertEquals(1000.00, (float) $order->subtotal);
-        $this->assertEquals(20.00, (float) $order->prepaid_discount);
-        $this->assertEquals(100.00, (float) $order->coupon_discount);
-        $this->assertEquals(880.00, (float) $order->grand_total);
-        $this->assertEquals(880.00, (float) $order->amount_due);
     }
 
     public function test_prepaid_discount_disabled_setting_gives_zero_discount(): void

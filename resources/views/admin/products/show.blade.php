@@ -55,9 +55,10 @@
             <div class="card-header fw-semibold">Stock</div>
             <div class="card-body">
                 <div class="row g-2 small mb-3">
-                    <div class="col-md-4"><strong>Stock on Hand:</strong> {{ $inventory->stock_on_hand ?? $product->stock }}</div>
-                    <div class="col-md-4"><strong>Reserved:</strong> {{ $inventory->reserved ?? 0 }}</div>
-                    <div class="col-md-4"><strong>Low Stock Threshold:</strong> {{ $product->low_stock_threshold }}</div>
+                    <div class="col-md-3"><strong>Stock on Hand:</strong> {{ $inventory->stock_on_hand ?? $product->stock }}</div>
+                    <div class="col-md-3"><strong>Reserved:</strong> {{ $inventory->reserved ?? 0 }}</div>
+                    <div class="col-md-3"><strong>Low Stock Alert:</strong> {{ $product->low_stock_threshold }}</div>
+                    <div class="col-md-3"><strong>Product Weight:</strong> {{ $product->weight ? $product->weight.' '.($product->unit ?: 'gm') : 'Not set' }}</div>
                 </div>
                 <div class="d-flex gap-2 mb-2">
                     @if ($product->isOutOfStock())
@@ -219,6 +220,9 @@
                     <div class="col-md-2">
                         <input type="number" step="0.01" name="selling_price" class="form-control form-control-sm" placeholder="Selling Price" required>
                     </div>
+                    <div class="col-md-2">
+                        <input type="text" name="weight" class="form-control form-control-sm" placeholder="Weight (e.g. 250 gm)">
+                    </div>
                     <div class="col-md-1">
                         <input type="number" name="stock" class="form-control form-control-sm" placeholder="Stock" value="0">
                     </div>
@@ -240,6 +244,7 @@
                         <tr>
                             <th>Name</th>
                             <th>SKU</th>
+                            <th>Weight</th>
                             <th class="text-end">MRP</th>
                             <th class="text-end">Price</th>
                             <th class="text-end">Stock</th>
@@ -252,6 +257,7 @@
                             <tr>
                                 <td class="small">{{ $variant->name ?: '—' }}</td>
                                 <td class="small">{{ $variant->sku ?: '—' }}</td>
+                                <td class="small">{{ $variant->weight ?: '—' }}</td>
                                 <td class="text-end small">{{ format_price($variant->mrp) }}</td>
                                 <td class="text-end small">{{ format_price($variant->selling_price) }}</td>
                                 <td class="text-end small">{{ $variant->stock }}</td>
@@ -265,6 +271,7 @@
                                             @method('PUT')
                                             <input type="hidden" name="name" value="{{ $variant->name }}">
                                             <input type="hidden" name="sku" value="{{ $variant->sku }}">
+                                            <input type="hidden" name="weight" value="{{ $variant->weight }}">
                                             <input type="hidden" name="mrp" value="{{ $variant->mrp }}">
                                             <input type="hidden" name="selling_price" value="{{ $variant->selling_price }}">
                                             <input type="hidden" name="stock" value="{{ $variant->stock }}">

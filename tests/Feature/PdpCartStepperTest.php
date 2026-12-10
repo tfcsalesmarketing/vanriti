@@ -30,10 +30,8 @@ class PdpCartStepperTest extends TestCase
 
         $html = $this->get(route('product.show', $product))->assertOk()->getContent();
 
-        // Side cart drawer fully removed.
-        $this->assertStringNotContainsString('vrCartDrawer', $html);
-        $this->assertStringNotContainsString('cart-drawer', $html);
-        $this->assertStringNotContainsString('data-bs-toggle="offcanvas" data-bs-target="#vrCartDrawer"', $html);
+        // Side cart drawer and direct cart link are rendered.
+        $this->assertStringContainsString('vrCartDrawer', $html);
         $this->assertStringContainsString('href="'.route('cart.index').'"', $html);
 
         // Pre-add state visible, steppers hidden.
@@ -124,7 +122,7 @@ class PdpCartStepperTest extends TestCase
         $this->assertStringContainsString('data-cart-item="'.$cartItemId.'"', $html);
         $this->assertMatchesRegularExpression('/<input type="number" name="quantity" value="2" min="1" max="5" readonly aria-label="Quantity in cart">/', $html);
         $this->assertStringContainsString('js-bar-add d-none', $html);
-        $this->assertStringContainsString('js-bar-qty-selector d-none', $html);
+        $this->assertMatchesRegularExpression('/class="js-bar-qty-wrap flex-grow-1[^"]*"/', $html);
 
         // Server-side map reflects the default (no-variant) key.
         $expectedMap = htmlspecialchars((string) json_encode(['__default__' => ['id' => $cartItemId, 'qty' => 2]]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

@@ -63,8 +63,8 @@ class AdminFaviconTest extends TestCase
     public function test_the_brand_favicon_prefers_the_logo_shipped_in_public_images(): void
     {
         // No store_logo setting is seeded, so the bundled logo wins over favicon.ico.
-        $this->assertSame('images/logo.webp', brand_logo_path());
-        $this->assertSame(asset('images/logo.webp'), brand_favicon_url());
+        $this->assertSame('images/logo.png', brand_logo_path());
+        $this->assertSame(asset('images/logo.png'), brand_favicon_url());
     }
 
     public function test_a_configured_store_logo_setting_wins_for_both_admin_and_storefront(): void

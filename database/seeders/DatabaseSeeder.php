@@ -13,7 +13,6 @@ class DatabaseSeeder extends Seeder
             SettingsSeeder::class,
             CategorySeeder::class,
             ProductSeeder::class,
-            CouponSeeder::class,
             FaqSeeder::class,
             BannerSeeder::class,
             ReturnPolicySeeder::class,

@@ -302,7 +302,7 @@ class OtpTest extends TestCase
         $verifyResponse->assertOk();
         $verifyResponse->assertJson([
             'result' => '1',
-            'redirect' => route('checkout.index'),
+            'redirect' => route('cart.index'),
         ]);
 
         $this->assertDatabaseHas('users', [
@@ -342,7 +342,7 @@ class OtpTest extends TestCase
         $verifyResponse->assertOk();
         $verifyResponse->assertJson([
             'result' => '1',
-            'redirect' => route('checkout.index'),
+            'redirect' => route('cart.index'),
             'needs_name' => false,
         ]);
 

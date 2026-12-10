@@ -118,7 +118,7 @@
         <div class="vr-save-whatsapp-card mb-2 p-2.5 rounded-3 border" style="background: #f0fdf4; border-color: rgba(22, 101, 52, 0.2) !important;">
             <div class="d-flex align-items-center gap-2 mb-1.5">
                 <i class="bi bi-whatsapp text-success fs-6"></i>
-                <span class="small fw-bold text-success" style="font-size: 0.8rem;">Save Bag &amp; Get 10% Off on WhatsApp</span>
+                <span class="small fw-bold text-success" style="font-size: 0.8rem;">Save Your Bag on WhatsApp</span>
             </div>
             <form id="vrSaveCartWhatsAppForm" class="d-flex gap-1.5">
                 <input type="tel" name="phone" id="vrSaveCartPhone" class="form-control form-control-sm bg-white" placeholder="Enter 10-digit mobile" maxlength="10" pattern="[6-9][0-9]{9}" required style="font-size: 0.8rem; border-color: #cbd5e1;">
@@ -146,7 +146,7 @@
         </div>
 
         {{-- Proceed to Checkout Button --}}
-        <a href="{{ route('checkout.index') }}" class="vr-btn-checkout js-cart-drawer-checkout" id="vrDrawerProceedCheckoutBtn">
+        <button type="button" class="vr-btn-checkout js-cart-drawer-checkout w-100 border-0" id="vrDrawerProceedCheckoutBtn" data-fallback-url="{{ route('cart.index') }}">
             <span class="vr-btn-leaf-motif" aria-hidden="true">
                 <svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/>
@@ -157,15 +157,16 @@
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="12 5 19 12 12 19"></polyline>
             </svg>
-        </a>
+        </button>
 
-        {{-- View Full Bag & Apply Coupon Button --}}
+        {{-- View Full Bag Button --}}
         <a href="{{ route('cart.index') }}" class="vr-btn-view-bag" onclick="window.vrCartDrawer && window.vrCartDrawer.close()">
             <svg class="vr-btn-tag-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-                <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
             </svg>
-            <span>View Full Bag &amp; Apply Coupon</span>
+            <span>View Full Bag</span>
         </a>
 
         {{-- Trust Badges --}}

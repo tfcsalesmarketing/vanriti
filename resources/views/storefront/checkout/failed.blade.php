@@ -57,8 +57,8 @@
                         </div>
 
                         <div class="d-flex gap-2 w-100 justify-content-center flex-wrap">
-                            <a href="{{ route('checkout.index') }}" class="btn vr-app-btn px-4 py-2">
-                                <i class="ri-refresh-line me-1"></i> Retry Payment
+                            <a href="{{ route('cart.index') }}" class="btn vr-app-btn px-4 py-2">
+                                <i class="ri-refresh-line me-1"></i> Return to Cart
                             </a>
                             <a href="{{ route('cart.index') }}" class="btn vr-app-outline-btn px-4 py-2">
                                 <i class="ri-shopping-bag-3-line me-1"></i> View Cart

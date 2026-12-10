@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Analytics\MetaCapiService;
 use App\Services\CodConfirmationService;
 use App\Services\OrderService;
+use App\Services\Payments\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -51,6 +52,23 @@ class MetaPurchaseConfirmedOrderTest extends TestCase
         ]);
     }
 
+    protected function placeCodOrder(User $user, Cart $cart, array $address): Order
+    {
+        $order = app(OrderService::class)->placeOrder($user, $cart->fresh(), [
+            'billing' => $address,
+            'shipping' => $address,
+            'shipping_method' => 'standard',
+            'payment_method' => 'cod',
+            'notes' => null,
+        ]);
+
+        $paymentService = app(PaymentService::class);
+        $payment = $paymentService->createPayment($order, 'cod');
+        $paymentService->initialize($order, $payment, 'cod');
+
+        return $order->fresh();
+    }
+
     public function test_pending_cod_order_does_not_fire_meta_purchase_until_confirmed(): void
     {
         $this->fakeGraphSuccess();
@@ -75,20 +93,15 @@ class MetaPurchaseConfirmedOrderTest extends TestCase
         ]);
 
         // 1. Customer places order with COD
-        $this->actingAs($user, 'web')->post(route('checkout.store'), [
-            'shipping_name' => 'Ananya Sharma',
-            'shipping_mobile' => '9876543210',
-            'shipping_address_line1' => 'Flat 401, Lotus Apts',
-            'shipping_city' => 'Mumbai',
-            'shipping_state' => 'Maharashtra',
-            'shipping_pincode' => '400001',
-            'shipping_country' => 'India',
-            'billing_same' => '1',
-            'shipping_method' => 'standard',
-            'payment_method' => 'cod',
-        ])->assertRedirect();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeCodOrder($user, $cart, [
+            'full_name' => 'Ananya Sharma',
+            'mobile' => '9876543210',
+            'address_line1' => 'Flat 401, Lotus Apts',
+            'city' => 'Mumbai',
+            'state' => 'Maharashtra',
+            'pincode' => '400001',
+            'country' => 'India',
+        ]);
         $this->assertSame('pending', $order->order_status);
         $this->assertSame('cod', $order->payment_method);
 
@@ -146,20 +159,15 @@ class MetaPurchaseConfirmedOrderTest extends TestCase
         ]);
 
         // Place COD order
-        $this->actingAs($user, 'web')->post(route('checkout.store'), [
-            'shipping_name' => 'Rahul Verma',
-            'shipping_mobile' => '9811122233',
-            'shipping_address_line1' => 'Sector 15',
-            'shipping_city' => 'Noida',
-            'shipping_state' => 'Uttar Pradesh',
-            'shipping_pincode' => '201301',
-            'shipping_country' => 'India',
-            'billing_same' => '1',
-            'shipping_method' => 'standard',
-            'payment_method' => 'cod',
-        ])->assertRedirect();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeCodOrder($user, $cart, [
+            'full_name' => 'Rahul Verma',
+            'mobile' => '9811122233',
+            'address_line1' => 'Sector 15',
+            'city' => 'Noida',
+            'state' => 'Uttar Pradesh',
+            'pincode' => '201301',
+            'country' => 'India',
+        ]);
         $this->assertSame('pending', $order->order_status);
         $this->assertSame(0, AnalyticsConversion::where('event_type', 'purchase')->where('order_number', $order->order_number)->count());
         Http::assertNothingSent();

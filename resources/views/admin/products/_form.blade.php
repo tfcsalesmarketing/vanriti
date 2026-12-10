@@ -259,12 +259,19 @@
                         <input type="text" name="hsn_code" class="form-control form-control-sm" value="{{ old('hsn_code', $product->hsn_code ?? '') }}">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Weight</label>
-                        <input type="number" step="0.01" min="0" name="weight" class="form-control form-control-sm" value="{{ old('weight', $product->weight ?? '') }}" placeholder="e.g. 100">
+                        <label class="form-label small fw-semibold">Product Weight <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" min="0.01" name="weight" class="form-control form-control-sm" value="{{ old('weight', $product->weight ?? '') }}" placeholder="e.g. 250" required>
+                        <div class="form-text" style="font-size:0.70rem;">Used directly for Delhivery order weight (in grams, or kg &times; 1000).</div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Unit</label>
-                        <input type="text" name="unit" class="form-control form-control-sm" value="{{ old('unit', $product->unit ?? '') }}" placeholder="gm / ml / pcs">
+                        <label class="form-label small fw-semibold">Weight Unit</label>
+                        <input type="text" name="unit" list="vrProductUnitOptions" class="form-control form-control-sm" value="{{ old('unit', $product->unit ?? 'gm') }}" placeholder="gm / kg / ml / pcs">
+                        <datalist id="vrProductUnitOptions">
+                            <option value="gm"></option>
+                            <option value="kg"></option>
+                            <option value="ml"></option>
+                            <option value="pcs"></option>
+                        </datalist>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Shelf Life</label>
@@ -504,7 +511,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Extract weight string
             const weightInput = document.querySelector('input[name="weight"]')?.value;
-            const unitSelect = document.querySelector('select[name="unit"]')?.value || 'g';
+            const unitSelect = document.querySelector('[name="unit"]')?.value || 'gm';
             const weightUnit = (unitSelect === 'gm' ? 'g' : unitSelect);
             const weightStr = (weightInput ? parseInt(weightInput, 10) : 100) + weightUnit;
 

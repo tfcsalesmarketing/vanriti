@@ -290,7 +290,7 @@ class OtpController extends Controller
             $needsName = $isNewUser || $hasPlaceholderName;
 
             $result['csrf_token'] = csrf_token();
-            $result['redirect'] = route('checkout.index');
+            $result['redirect'] = route('cart.index');
             $result['needs_name'] = $needsName;
             $result['is_new'] = $isNewUser;
 
@@ -298,7 +298,7 @@ class OtpController extends Controller
                 return response()->json($result);
             }
 
-            return redirect()->intended(route('checkout.index'));
+            return redirect()->intended(route('cart.index'));
         }
 
         // ── login: log the user in (negates the password step) ────────────────
@@ -353,7 +353,7 @@ class OtpController extends Controller
             $result['needs_name'] = $hasPlaceholderName;
 
             $hasCart = $this->cartService->count() > 0;
-            $result['redirect'] = $hasCart ? route('checkout.index') : route('account.dashboard');
+            $result['redirect'] = $hasCart ? route('cart.index') : route('account.dashboard');
 
             if ($request->wantsJson()) {
                 return response()->json($result);
@@ -428,7 +428,7 @@ class OtpController extends Controller
             'message' => 'Name saved successfully.',
             'name' => $cleanName,
             'csrf_token' => csrf_token(),
-            'redirect' => $this->cartService->count() > 0 ? route('checkout.index') : route('account.dashboard'),
+            'redirect' => $this->cartService->count() > 0 ? route('cart.index') : route('account.dashboard'),
         ]);
     }
 }

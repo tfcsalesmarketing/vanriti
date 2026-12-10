@@ -376,7 +376,14 @@
         {{-- Pane 4: Delhivery One Logistics --}}
         <div class="tab-pane fade" id="pane-delhivery" role="tabpanel">
             @if (isset($settingsGrouped['delhivery']))
-                <div class="card table-card">
+                @php
+                    $dlvSettings = $settingsGrouped['delhivery']->keyBy('key');
+                    $dlvUpto500Keys = ['delhivery_pkg_upto_500_length', 'delhivery_pkg_upto_500_width', 'delhivery_pkg_upto_500_height'];
+                    $dlvAbove500Keys = ['delhivery_pkg_above_500_length', 'delhivery_pkg_above_500_width', 'delhivery_pkg_above_500_height'];
+                    $dlvPkgKeys = array_merge($dlvUpto500Keys, $dlvAbove500Keys);
+                    $dlvGeneralSettings = $settingsGrouped['delhivery']->reject(fn ($s) => in_array($s->key, $dlvPkgKeys, true));
+                @endphp
+                <div class="card table-card mb-3">
                     <div class="card-header d-flex justify-content-between align-items-center py-2.5">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-truck text-muted"></i>
@@ -388,7 +395,7 @@
                     </div>
                     <div class="card-body p-3">
                         <div class="row g-3">
-                            @foreach ($settingsGrouped['delhivery'] as $setting)
+                            @foreach ($dlvGeneralSettings as $setting)
                                 <div class="{{ $setting->type === 'boolean' ? 'col-12 col-md-6' : 'col-12 col-md-4' }}">
                                     @php $renderSettingField($setting); @endphp
                                 </div>
@@ -409,6 +416,58 @@
                                     <small class="text-muted d-block mt-1.5" style="font-size:0.72rem; line-height:1.3;">
                                         Make sure your <strong>Pickup Warehouse Name</strong> matches your Delhivery One registered pickup location character-for-character (case-sensitive). Supports authentication via <code>?token=</code> query parameter, <code>Authorization: Bearer/Token</code>, or <code>x-delhivery-token</code> header.
                                     </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Delhivery Package Dimensions by Weight Slab --}}
+                <div class="card table-card">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2.5">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-box-seam text-primary"></i>
+                            <span>Package Dimensions (By Order Weight)</span>
+                        </div>
+                        <span class="badge bg-light text-muted border">No Automatic Weight or Dimensions</span>
+                    </div>
+                    <div class="card-body p-3">
+                        <p class="text-muted small mb-3">
+                            Order weight is summed strictly from each product&rsquo;s weight (in grams). Delhivery package dimensions are applied strictly from the slab below based on total order weight.
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-6">
+                                <div class="border rounded-3 p-3 bg-light-subtle h-100">
+                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
+                                        <span class="fw-semibold small text-dark"><i class="bi bi-box me-1 text-success"></i>Package Up to 500gm</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.70rem;">Weight &le; 500 gm</span>
+                                    </div>
+                                    <div class="row g-2">
+                                        @foreach ($dlvUpto500Keys as $pkgKey)
+                                            @if (isset($dlvSettings[$pkgKey]))
+                                                <div class="col-12 col-sm-4">
+                                                    @php $renderSettingField($dlvSettings[$pkgKey]); @endphp
+                                                </div>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <div class="border rounded-3 p-3 bg-light-subtle h-100">
+                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
+                                        <span class="fw-semibold small text-dark"><i class="bi bi-boxes me-1 text-primary"></i>Package Above 500gm</span>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.70rem;">Weight &gt; 500 gm</span>
+                                    </div>
+                                    <div class="row g-2">
+                                        @foreach ($dlvAbove500Keys as $pkgKey)
+                                            @if (isset($dlvSettings[$pkgKey]))
+                                                <div class="col-12 col-sm-4">
+                                                    @php $renderSettingField($dlvSettings[$pkgKey]); @endphp
+                                                </div>
+                                            @endif
+                                        @endforeach
+                                    </div>
                                 </div>
                             </div>
                         </div>

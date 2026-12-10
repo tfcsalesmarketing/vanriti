@@ -741,4 +741,69 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $this->assertCount(2, $order->items);
         $this->assertEquals(550.00, (float) $order->grand_total);
     }
+
+    public function test_whatsapp_payment_redirect_rejects_unsigned_or_mismatched_payment_id(): void
+    {
+        $product = $this->createProduct(['selling_price' => 399.00]);
+        $phone = '919876543210';
+        $checkoutService = app(WhatsAppCheckoutService::class);
+
+        $session = WhatsAppCheckoutSession::create([
+            'session_token' => 'tok_bypass_test_999',
+            'phone' => $phone,
+            'status' => WhatsAppCheckoutSession::STATUS_AWAITING_PAYMENT_METHOD,
+            'customer_name' => 'Riya Sen',
+            'pincode' => '400001',
+            'cart_data' => [
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'name' => $product->name,
+                        'sku' => $product->sku,
+                        'quantity' => 1,
+                        'unit_price' => 399.00,
+                        'mrp' => 499.00,
+                        'gst_rate' => 18,
+                        'line_total' => 399.00,
+                    ],
+                ],
+            ],
+            'address_data' => [
+                'address_line1' => '10 Marine Drive',
+                'city' => 'Mumbai',
+                'state' => 'Maharashtra',
+                'pincode' => '400001',
+                'country' => 'India',
+            ],
+            'subtotal' => 399.00,
+            'shipping_charge' => 79.00,
+            'grand_total' => 478.00,
+            'expires_at' => now()->addHours(24),
+        ]);
+
+        $checkoutService->handleIncomingMessage($phone, 'ONLINE PAYMENT', 'msg_online_hijack');
+        $session->refresh();
+
+        // Crafted redirect with razorpay_payment_id alone (no signature) must NOT mark order paid
+        $this->get('/checkout/whatsapp-pay/' . $session->session_token . '?razorpay_payment_id=pay_rp_mock_123')
+            ->assertStatus(200);
+
+        $this->assertSame('pending', $session->order->fresh()->payment_status);
+    }
+
+    public function test_whatsapp_webhook_never_accepts_hardcoded_default_token_or_leaks_diagnostics(): void
+    {
+        Setting::where('key', 'whatsapp_webhook_verify_token')->delete();
+
+        $this->get('/whatsapp/webhook?' . http_build_query([
+            'hub_mode' => 'subscribe',
+            'hub_verify_token' => 'vanriti_whatsapp_secret_token',
+            'hub_challenge' => 'challenge_123',
+        ]))->assertStatus(403);
+
+        $this->get('/whatsapp/webhook?' . http_build_query([
+            'diagnostics' => '1',
+            'hub_verify_token' => 'vanriti_whatsapp_secret_token',
+        ]))->assertStatus(403);
+    }
 }

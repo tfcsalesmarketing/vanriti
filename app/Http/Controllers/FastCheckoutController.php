@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\CartService;
-use App\Services\CouponService;
 use App\Services\ShiprocketCheckoutService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,12 +17,11 @@ class FastCheckoutController extends Controller
     public function __construct(
         protected ShiprocketCheckoutService $fastCheckout,
         protected CartService $cartService,
-        protected CouponService $couponService,
     ) {}
 
     /**
      * Generate a short-lived Shiprocket Headless Checkout token for Buy Now (single item)
-     * or Cart Checkout (full bag + active coupon).
+     * or Cart Checkout (full bag).
      */
     public function createSession(Request $request): JsonResponse
     {
@@ -42,7 +40,7 @@ class FastCheckoutController extends Controller
                 'variant_id' => ! empty($validated['variant_id']) ? (int) $validated['variant_id'] : null,
                 'quantity' => (int) ($validated['quantity'] ?? 1),
             ])
-            : route('checkout.index');
+            : route('cart.index');
 
         if (! $this->fastCheckout->isEnabled()) {
             return response()->json([
@@ -55,7 +53,6 @@ class FastCheckoutController extends Controller
 
         try {
             $cart = null;
-            $cartDiscount = null;
             $items = [];
 
             if ($mode === 'buy_now' && ! empty($validated['product_id'])) {
@@ -83,20 +80,12 @@ class FastCheckoutController extends Controller
                         'quantity' => (int) $ci->quantity,
                     ];
                 }
-
-                $coupon = $this->couponService->syncSessionCoupon($cart, auth('web')->user());
-                if (! empty($coupon['code']) && (float) ($coupon['discount'] ?? 0) > 0) {
-                    $cartDiscount = [
-                        'coupon_code' => $coupon['code'],
-                        'amount' => (float) $coupon['discount'],
-                    ];
-                }
             }
 
             $session = $this->fastCheckout->createCheckoutSession(
                 $items,
                 $cart,
-                $cartDiscount,
+                null,
                 ['vanriti_mode' => $mode]
             );
 
@@ -151,7 +140,7 @@ class FastCheckoutController extends Controller
             }
         }
 
-        return redirect()->route('checkout.index');
+        return redirect()->route('cart.index');
     }
 
     /**
@@ -190,7 +179,7 @@ class FastCheckoutController extends Controller
         }
 
         if (! $order) {
-            return redirect()->route('checkout.index')
+            return redirect()->route('track')
                 ->with('info', 'We are confirming your Fast Checkout order. Please check My Orders or Track Order in a moment.');
         }
 
@@ -249,7 +238,7 @@ class FastCheckoutController extends Controller
         $limit = max(1, min(100, (int) $request->query('limit', 100)));
         $page = max(1, (int) $request->query('page', 1));
 
-        $query = Product::vanriti()
+        $query = Product::query()
             ->active()
             ->with(['categories', 'images', 'variants.images'])
             ->orderBy('id');
@@ -322,7 +311,7 @@ class FastCheckoutController extends Controller
         $limit = max(1, min(100, (int) $request->query('limit', 100)));
         $page = max(1, (int) $request->query('page', 1));
 
-        $query = Product::vanriti()
+        $query = Product::query()
             ->active()
             ->whereHas('categories', fn ($q) => $q->where('categories.id', $collectionId))
             ->with(['categories', 'images', 'variants.images'])

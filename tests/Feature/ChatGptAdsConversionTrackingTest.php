@@ -22,6 +22,7 @@ use App\Services\Analytics\ConversionService;
 use App\Services\Analytics\Exceptions\OpenAiTimestampException;
 use App\Services\Analytics\OpenAiCapiService;
 use App\Services\Analytics\OpenAiEcommercePayloadService;
+use App\Services\OrderService;
 use App\Services\Payments\PaymentService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\SettingsSeeder;
@@ -43,6 +44,7 @@ class ChatGptAdsConversionTrackingTest extends TestCase
         Cache::flush();
         $this->seed(SettingsSeeder::class);
         $this->seed(RolesAndPermissionsSeeder::class);
+        Setting::updateOrCreate(['key' => 'cod_whatsapp_verification_enabled'], ['value' => '0']);
     }
 
     protected function manager(): Admin
@@ -63,6 +65,44 @@ class ChatGptAdsConversionTrackingTest extends TestCase
             'stock' => 50,
             'gst_rate' => 0,
         ]);
+    }
+
+    protected function placeOrderFromCart(User $user, string $paymentMethod = 'cod'): Order
+    {
+        $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
+
+        $address = [
+            'full_name' => 'Priya Sharma',
+            'mobile' => '9876543210',
+            'address_line1' => 'Flat 101, Palm Grove',
+            'address_line2' => 'Indiranagar',
+            'landmark' => 'Near Metro',
+            'city' => 'Bengaluru',
+            'state' => 'Karnataka',
+            'pincode' => '560038',
+            'country' => 'India',
+        ];
+
+        $order = app(OrderService::class)->placeOrder($user, $cart->fresh(), [
+            'billing' => $address,
+            'shipping' => $address,
+            'shipping_method' => 'standard',
+            'payment_method' => $paymentMethod,
+            'notes' => null,
+        ]);
+
+        $paymentService = app(PaymentService::class);
+        $payment = $paymentService->createPayment($order, $paymentMethod);
+        $paymentService->initialize($order, $payment, $paymentMethod);
+
+        if ($paymentMethod === 'cod') {
+            app(ConversionService::class)->recordOpenAiOrderCreated($order);
+            if (app(\App\Services\Analytics\OpenAiCapiService::class)->isConfigured()) {
+                SendOpenAiCapiOrder::dispatch($order, $order->oppref, null, true);
+            }
+        }
+
+        return $order->fresh();
     }
 
     protected function addressData(string $paymentMethod = 'cod'): array
@@ -178,11 +218,7 @@ class ChatGptAdsConversionTrackingTest extends TestCase
             'chatgpt_ads.active_medium' => 'cpc',
         ]);
 
-        $this->actingAs($user, 'web')
-            ->post(route('checkout.store'), $this->addressData('cod'))
-            ->assertRedirect();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
 
         $this->assertSame('order-attribution-ref-xyz', $order->oppref);
         $this->assertSame('chatgpt', $order->attribution_source);
@@ -273,11 +309,7 @@ class ChatGptAdsConversionTrackingTest extends TestCase
         config(['openai_ads.enabled' => true, 'openai_ads.pixel_id' => 'px_test_123', 'openai_ads.capi_key' => 'key_test_123']);
 
         // Submit checkout with razorpay
-        $this->actingAs($user, 'web')
-            ->post(route('checkout.store'), $this->addressData('razorpay'))
-            ->assertOk();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'razorpay');
         $this->assertContains($order->payment_status, ['pending', 'processing']);
         $this->assertNotSame('paid', $order->payment_status);
 
@@ -311,11 +343,7 @@ class ChatGptAdsConversionTrackingTest extends TestCase
 
         config(['openai_ads.enabled' => true, 'openai_ads.pixel_id' => 'px_cod_123', 'openai_ads.capi_key' => 'key_cod_123']);
 
-        $this->actingAs($user, 'web')
-            ->post(route('checkout.store'), $this->addressData('cod'))
-            ->assertRedirect();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
         $this->assertSame('cod', $order->payment_method);
         $this->assertSame('pending', $order->payment_status);
         $this->assertSame(0.0, (float) $order->amount_paid);
@@ -340,9 +368,7 @@ class ChatGptAdsConversionTrackingTest extends TestCase
         $product = $this->makeProduct('COD-COLLECT-01', 1000.00);
         $this->seedCart($user, $product, 1);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('cod'));
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
 
         $initialLedgerCount = AnalyticsConversion::where('event_type', 'order_created')->where('order_number', $order->order_number)->count();
         $this->assertSame(1, $initialLedgerCount);

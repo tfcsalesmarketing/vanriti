@@ -358,7 +358,7 @@ class DadiCommerceTest extends TestCase
 
         $response->assertOk();
         $response->assertJsonPath('success', true);
-        $response->assertJsonPath('redirect', route('checkout.index'));
+        $response->assertJsonPath('redirect', route('cart.index'));
         $response->assertJsonPath('redirect_only', true);
 
         $this->assertDatabaseHas('dadi_recommendation_events', [

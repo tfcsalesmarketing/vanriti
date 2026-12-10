@@ -61,17 +61,16 @@ class HomepageFlagsTest extends TestCase
 
         $content = $response->getContent();
 
-        // 1. Featured product rendered with simple plain Featured badge
+        // 1-3. Flagged products render cleanly without card flag badges
         $this->assertStringContainsString('Signature Amla Hair Oil', $content);
-        $this->assertStringContainsString('Featured', $content);
-
-        // 2. Bestseller product rendered with simple plain Best Selling badge
         $this->assertStringContainsString('Bestseller Bhringraj Mask', $content);
-        $this->assertStringContainsString('Best Selling', $content);
-
-        // 3. New Arrival product rendered with simple plain New Arrivals badge
         $this->assertStringContainsString('Fresh Hibiscus Shampoo Bar', $content);
-        $this->assertStringContainsString('New Arrivals', $content);
+
+        $this->assertStringNotContainsString('vr-card-badges-stack', $content);
+        $this->assertStringNotContainsString('vr-flag-featured', $content);
+        $this->assertStringNotContainsString('vr-flag-bestseller', $content);
+        $this->assertStringNotContainsString('vr-flag-new', $content);
+        $this->assertStringNotContainsString('Best Selling', $content);
 
         // 4. Unflagged product must NOT appear in the featured & bestsellers section
         $featuredSection = Str::betweenFirst($content, 'vr-section-featured', '</section>');

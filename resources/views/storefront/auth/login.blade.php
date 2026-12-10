@@ -311,7 +311,7 @@
                     btn       : verifyBtn,
                     purpose   : 'fast_checkout',
                     onVerified: function (data) {
-                        var targetUrl = (data && data.redirect) ? data.redirect : '{{ route('checkout.index') }}';
+                        var targetUrl = (data && data.redirect) ? data.redirect : '{{ route('cart.index') }}';
                         if (data && data.needs_name) {
                             var verifyStep = document.getElementById('vrOtpVerifyStep');
                             var phoneGroup = document.getElementById('vrOtpPhoneGroup');

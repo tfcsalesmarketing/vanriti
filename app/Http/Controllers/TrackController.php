@@ -29,7 +29,7 @@ class TrackController extends Controller
                 ->get();
         }
 
-        // Direct lookup via query parameters (e.g. ?order=..., ?order_number=..., ?awb=...)
+        // Direct lookup via query parameters requires owner/admin auth or a matching mobile number
         $search = trim((string) ($request->query('order') ?: ($request->query('order_number') ?: $request->query('awb'))));
         if ($search !== '') {
             $order = Order::with(['items', 'shipments.trackingEvents'])
@@ -43,9 +43,16 @@ class TrackController extends Controller
                 ->first();
 
             if ($order) {
-                $this->maybeSyncTracking($order, (bool) $request->query('refresh', false));
-                $order->load(['items', 'shipments.trackingEvents' => fn ($q) => $q->orderByDesc('event_date')]);
-                $orders = collect([$order]);
+                $isOwner = auth('web')->check() && $order->user_id === auth('web')->id();
+                $isAdmin = auth('admin')->check();
+                $queryMobile = canonical_phone((string) $request->query('mobile', ''));
+                $mobileOk = $queryMobile !== null && $this->mobileMatches($order, $queryMobile);
+
+                if ($isOwner || $isAdmin || $mobileOk) {
+                    $this->maybeSyncTracking($order, (bool) $request->query('refresh', false));
+                    $order->load(['items', 'shipments.trackingEvents' => fn ($q) => $q->orderByDesc('event_date')]);
+                    $orders = collect([$order]);
+                }
             }
         }
 
@@ -91,6 +98,20 @@ class TrackController extends Controller
 
     public function show(Order $order, Request $request): View|RedirectResponse
     {
+        $isOwner = auth('web')->check() && $order->user_id === auth('web')->id();
+        $isAdmin = auth('admin')->check();
+
+        if (! $isOwner && ! $isAdmin) {
+            if (! $request->hasValidSignature()) {
+                abort(403);
+            }
+
+            $mobile = canonical_phone((string) $request->query('mobile', ''));
+            if ($mobile === null || ! $this->mobileMatches($order, $mobile)) {
+                abort(403);
+            }
+        }
+
         $this->maybeSyncTracking($order, (bool) $request->query('refresh', false));
         $order->load(['items', 'shipments.trackingEvents' => fn ($q) => $q->orderByDesc('event_date')]);
 

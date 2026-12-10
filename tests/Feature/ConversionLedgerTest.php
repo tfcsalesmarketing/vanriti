@@ -10,6 +10,8 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Analytics\ConversionService;
 use App\Services\Analytics\EcommerceDataService;
+use App\Services\OrderService;
+use App\Services\Payments\PaymentService;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -39,9 +41,7 @@ class ConversionLedgerTest extends TestCase
 
         $this->seedCart($user, $product, 2);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('cod'))->assertRedirect();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
         $this->assertSame('cod', $order->payment_method);
         $this->assertSame('pending', $order->payment_status);
         $this->assertSame('pending', $order->order_status);
@@ -99,11 +99,7 @@ class ConversionLedgerTest extends TestCase
 
         $this->seedCart($user, $product, 2);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('razorpay'))
-            ->assertOk()
-            ->assertJson(['success' => true]);
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'razorpay');
 
         $signature = hash_hmac('sha256', 'order_EZ6G0001'.'|'.'pay_TESTPAY1', 'rzp_test_secret');
 
@@ -144,11 +140,7 @@ class ConversionLedgerTest extends TestCase
 
         $this->seedCart($user, $product, 1);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('razorpay'))
-            ->assertOk()
-            ->assertJson(['success' => true]);
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'razorpay');
 
         // Order/session created but no server-side verification happened.
         $this->assertNotSame('paid', $order->fresh()->payment_status);
@@ -172,10 +164,7 @@ class ConversionLedgerTest extends TestCase
 
         $this->seedCart($user, $product, 1);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('razorpay'))
-            ->assertOk();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'razorpay');
 
         // Invalid signature => markFailed => no purchase conversion.
         $this->actingAs($user, 'web')->post(route('checkout.verify'), [
@@ -216,10 +205,7 @@ class ConversionLedgerTest extends TestCase
 
         $this->seedCart($user, $product, 1);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('razorpay'))
-            ->assertOk();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'razorpay');
 
         $signature = hash_hmac('sha256', 'order_EZ6G0001'.'|'.'pay_TESTPAY1', 'rzp_test_secret');
         $verifyParams = [
@@ -291,11 +277,9 @@ class ConversionLedgerTest extends TestCase
 
         $this->seedCart($user, $product, 1);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('cod'))->assertRedirect();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
         $order->update(['order_status' => 'confirmed']);
-        app(\App\Services\OrderService::class)->dispatchPurchaseIfEligible($order);
+        app(OrderService::class)->dispatchPurchaseIfEligible($order);
 
         $this->actingAs($user, 'web')->get(route('checkout.success', $order))->assertOk();
         $this->actingAs($user, 'web')->get(route('checkout.success', $order))->assertOk();
@@ -364,11 +348,9 @@ class ConversionLedgerTest extends TestCase
 
         $this->seedCart($user, $product, 2);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('cod'))->assertRedirect();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
         $order->update(['order_status' => 'confirmed']);
-        app(\App\Services\OrderService::class)->dispatchPurchaseIfEligible($order);
+        app(OrderService::class)->dispatchPurchaseIfEligible($order);
 
         // Server-side authoritative ledger row exists alongside the browser event.
         $this->assertSame(
@@ -435,6 +417,37 @@ class ConversionLedgerTest extends TestCase
             'payment_method' => $paymentMethod,
             'notes' => null,
         ];
+    }
+
+    protected function placeOrderFromCart(User $user, string $paymentMethod = 'cod'): Order
+    {
+        $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
+
+        $address = [
+            'full_name' => 'Aarav Mehta',
+            'mobile' => '9876543210',
+            'address_line1' => '42 MG Road',
+            'address_line2' => 'Indiranagar',
+            'landmark' => 'Near Metro',
+            'city' => 'Bengaluru',
+            'state' => 'Karnataka',
+            'pincode' => '560038',
+            'country' => 'India',
+        ];
+
+        $order = app(OrderService::class)->placeOrder($user, $cart->fresh(), [
+            'billing' => $address,
+            'shipping' => $address,
+            'shipping_method' => 'standard',
+            'payment_method' => $paymentMethod,
+            'notes' => null,
+        ]);
+
+        $paymentService = app(PaymentService::class);
+        $payment = $paymentService->createPayment($order, $paymentMethod);
+        $paymentService->initialize($order, $payment, $paymentMethod);
+
+        return $order->fresh();
     }
 
     protected function makeOrder(User $user, string $paymentMethod, string $paymentStatus, string $orderStatus = 'confirmed'): Order

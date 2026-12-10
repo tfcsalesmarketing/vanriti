@@ -11,6 +11,8 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Analytics\ConversionService;
 use App\Services\Analytics\MetaCapiService;
+use App\Services\OrderService;
+use App\Services\Payments\PaymentService;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -73,9 +75,7 @@ class MetaCapiTest extends TestCase
         $product = $this->makeProduct('VNRT201', 800.00);
         $this->seedCart($user, $product, 2);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('cod'))->assertRedirect();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
 
         // Placed COD order is pending -> NO CAPI purchase delivered upon placement
         $this->assertSame(0, AnalyticsConversion::where('event_type', 'purchase')->where('order_number', $order->order_number)->count());
@@ -107,9 +107,7 @@ class MetaCapiTest extends TestCase
         $product = $this->makeProduct('VNRT202', 800.00);
         $this->seedCart($user, $product, 2);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('razorpay'))->assertOk()->assertJson(['success' => true]);
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'razorpay');
         $signature = hash_hmac('sha256', 'order_EZCAPI1'.'|'.'pay_CAPI1', 'rzp_test_secret');
 
         $this->actingAs($user, 'web')->post(route('checkout.verify'), [
@@ -138,7 +136,7 @@ class MetaCapiTest extends TestCase
         $product = $this->makeProduct('VNRT203', 800.00);
         $this->seedCart($user, $product, 2);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('razorpay'))->assertOk()->assertJson(['success' => true]);
+        $this->placeOrderFromCart($user, 'razorpay');
 
         // Never verified server-side.
         $this->assertSame(0, AnalyticsConversion::count());
@@ -239,9 +237,7 @@ class MetaCapiTest extends TestCase
         $product = $this->makeProduct('VNRT204', 800.00);
         $this->seedCart($user, $product, 2);
 
-        $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('cod'))->assertRedirect();
-
-        $order = Order::where('user_id', $user->id)->firstOrFail();
+        $order = $this->placeOrderFromCart($user, 'cod');
         $expected = $this->meta->eventId($order);
 
         // When confirmed, Browser Pixel and CAPI carry matching event IDs
@@ -335,7 +331,7 @@ class MetaCapiTest extends TestCase
         $product = $this->makeProduct('VNRT205', 300.00);
         $this->seedCart($user, $product, 1);
 
-        foreach ([route('checkout.index'), route('cart.index'), route('shop.index')] as $page) {
+        foreach ([route('cart.index'), route('shop.index')] as $page) {
             $content = $this->actingAs($user, 'web')->get($page)->getContent();
             $this->assertStringNotContainsString('secret_token', $content);
             $this->assertStringNotContainsString('access_token', $content);
@@ -392,9 +388,8 @@ class MetaCapiTest extends TestCase
         $product = $this->makeProduct('VNRT206', 800.00);
         $this->seedCart($user, $product, 2);
 
-        $response = $this->actingAs($user, 'web')->post(route('checkout.store'), $this->addressData('cod'));
-        $order = Order::where('user_id', $user->id)->where('payment_method', 'cod')->firstOrFail();
-        $response->assertRedirect(route('checkout.success', $order));
+        $order = $this->placeOrderFromCart($user, 'cod');
+        $this->actingAs($user, 'web')->get(route('checkout.success', $order))->assertOk();
 
         $this->assertSame('pending', $order->fresh()->payment_status);
         $this->assertSame('pending', $order->fresh()->order_status);
@@ -412,9 +407,7 @@ class MetaCapiTest extends TestCase
         ]);
         $this->seedCart($user2, $product, 2);
 
-        $this->actingAs($user2, 'web')->post(route('checkout.store'), $this->addressData('razorpay'))->assertOk()->assertJson(['success' => true]);
-
-        $order2 = Order::where('user_id', $user2->id)->firstOrFail();
+        $order2 = $this->placeOrderFromCart($user2, 'razorpay');
         $signature = hash_hmac('sha256', 'order_EZCAPI3'.'|'.'pay_CAPI3', 'rzp_test_secret');
 
         $this->actingAs($user2, 'web')->post(route('checkout.verify'), [
@@ -602,6 +595,37 @@ class MetaCapiTest extends TestCase
         Setting::updateOrCreate(['key' => 'razorpay_enabled'], ['value' => '1']);
         Setting::updateOrCreate(['key' => 'razorpay_key_id'], ['value' => 'rzp_test_key']);
         Setting::updateOrCreate(['key' => 'razorpay_key_secret'], ['value' => \Illuminate\Support\Facades\Crypt::encryptString('rzp_test_secret')]);
+    }
+
+    protected function placeOrderFromCart(User $user, string $paymentMethod = 'cod'): Order
+    {
+        $cart = Cart::where('owner_type', User::class)->where('owner_id', $user->id)->firstOrFail();
+
+        $address = [
+            'full_name' => 'Aarav Mehta',
+            'mobile' => '9876543210',
+            'address_line1' => '42 MG Road',
+            'address_line2' => 'Indiranagar',
+            'landmark' => 'Near Metro',
+            'city' => 'Bengaluru',
+            'state' => 'Karnataka',
+            'pincode' => '560038',
+            'country' => 'India',
+        ];
+
+        $order = app(OrderService::class)->placeOrder($user, $cart->fresh(), [
+            'billing' => $address,
+            'shipping' => $address,
+            'shipping_method' => 'standard',
+            'payment_method' => $paymentMethod,
+            'notes' => null,
+        ]);
+
+        $paymentService = app(PaymentService::class);
+        $payment = $paymentService->createPayment($order, $paymentMethod);
+        $paymentService->initialize($order, $payment, $paymentMethod);
+
+        return $order->fresh();
     }
 
     protected function makeOrder(User $user, string $paymentMethod, string $paymentStatus, string $orderStatus = 'confirmed'): Order

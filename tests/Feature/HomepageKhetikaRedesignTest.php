@@ -52,18 +52,17 @@ class HomepageKhetikaRedesignTest extends TestCase
 
         $content = $response->getContent();
 
-        // Unified section header
+        // Unified section header & flagged products present without card flag badges
         $this->assertStringContainsString('Featured &amp; Bestsellers', $content);
+        $this->assertStringContainsString('Rose Saffron Serum', $content);
+        $this->assertStringContainsString('Bhringraj Growth Oil', $content);
+        $this->assertStringContainsString('Neem Tulsi Cleanser', $content);
 
-        // Plain text badges without icons
-        $this->assertStringContainsString('vr-flag-featured', $content);
-        $this->assertStringContainsString('Featured', $content);
-
-        $this->assertStringContainsString('vr-flag-bestseller', $content);
-        $this->assertStringContainsString('Best Selling', $content);
-
-        $this->assertStringContainsString('vr-flag-new', $content);
-        $this->assertStringContainsString('New Arrivals', $content);
+        $this->assertStringNotContainsString('vr-card-badges-stack', $content);
+        $this->assertStringNotContainsString('vr-flag-featured', $content);
+        $this->assertStringNotContainsString('vr-flag-bestseller', $content);
+        $this->assertStringNotContainsString('vr-flag-new', $content);
+        $this->assertStringNotContainsString('Best Selling', $content);
     }
 
     public function test_category_showcase_respects_admin_show_on_homepage_flag(): void

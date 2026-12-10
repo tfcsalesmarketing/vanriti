@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
         csp_nonce();
 
-        if ($appUrl = config('app.url')) {
+        if (($appUrl = config('app.url')) && (app()->isProduction() || app()->runningInConsole())) {
             URL::forceRootUrl($appUrl);
             if (str_starts_with($appUrl, 'https://')) {
                 URL::forceScheme('https');

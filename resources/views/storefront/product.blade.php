@@ -1,10 +1,10 @@
 @extends('storefront.layouts.app')
 
-@section('title', $product->meta_title ?: $product->name)
-@section('meta_description', $product->meta_description ?: $product->short_description ?: setting('meta_description'))
-@section('meta_keywords', $product->meta_keywords ?: setting('meta_keywords'))
-@section('og_title', $product->meta_title ?: $product->name)
-@section('og_description', $product->meta_description ?: $product->short_description ?: setting('meta_description'))
+@section('title', (string) ($product->meta_title ?: $product->name))
+@section('meta_description', (string) ($product->meta_description ?: $product->short_description ?: setting('meta_description', '')))
+@section('meta_keywords', (string) ($product->meta_keywords ?: setting('meta_keywords', '')))
+@section('og_title', (string) ($product->meta_title ?: $product->name))
+@section('og_description', (string) ($product->meta_description ?: $product->short_description ?: setting('meta_description', '')))
 @section('og_type', 'product')
 @section('og_image', $product->getPrimaryImage()
     ? image_url($product->getPrimaryImage()?->image_path, 'favicon.ico')
@@ -611,9 +611,7 @@
     </div>
 
     {{-- Amazon-style A+ Content (Enhanced Brand Content) --}}
-    @if (!empty($product->has_a_plus))
-        @include('storefront.products.a-plus.index')
-    @endif
+    @include('storefront.products.a-plus.index')
 
     <section class="mt-5 vr-animate-in">
         <h2 class="h5 fw-bold mb-3" style="color:var(--vr-green-dark);">Customer Reviews</h2>
@@ -1025,7 +1023,6 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
 
     var addWrap = document.querySelector('.js-pdp-add-wrap');
     var qtyWrap = document.querySelector('.js-pdp-qty-wrap');
-    var barQtySelector = document.querySelector('.js-bar-qty-selector');
     var barAdd = document.querySelector('.js-bar-add');
     var barQtyWrap = document.querySelector('.js-bar-qty-wrap');
 
@@ -1068,7 +1065,6 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
         if (addWrap) addWrap.classList.toggle('d-none', inCart);
         if (qtyWrap) qtyWrap.classList.toggle('d-none', !inCart);
         if (barAdd) barAdd.classList.toggle('d-none', inCart);
-        if (barQtySelector) barQtySelector.classList.toggle('d-none', inCart);
         if (barQtyWrap) barQtyWrap.classList.toggle('d-none', !inCart);
 
         document.querySelectorAll('.js-pdp-qty-form').forEach(function (f) {
@@ -1171,7 +1167,7 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
                       window.vrLoginModal.open({
                           title: '⚡ Fast Checkout with WhatsApp',
                           purpose: 'fast_checkout',
-                          redirect: '{{ route('checkout.index') }}'
+                          redirect: '{{ route('cart.index') }}'
                       });
                   } else {
                       toast(data.message || 'Please login to continue.', 'error');
@@ -1250,10 +1246,10 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
                         window.vrLoginModal.open({
                             title: '⚡ Fast Checkout with WhatsApp',
                             purpose: 'fast_checkout',
-                            redirect: '{{ route('checkout.index') }}'
+                            redirect: '{{ route('cart.index') }}'
                         });
                     } else {
-                        window.location.href = '{{ route('checkout.index') }}';
+                        window.location.href = '{{ route('cart.index') }}';
                     }
                 });
                 return;
@@ -1322,10 +1318,10 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
                             window.vrLoginModal.open({
                                 title: '⚡ Fast Checkout with WhatsApp',
                                 purpose: 'fast_checkout',
-                                redirect: '{{ route('checkout.index') }}'
+                                redirect: '{{ route('cart.index') }}'
                             });
                         } else {
-                            window.location.href = '{{ route('checkout.index') }}';
+                            window.location.href = '{{ route('cart.index') }}';
                         }
                     });
                     return;

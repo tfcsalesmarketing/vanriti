@@ -84,15 +84,9 @@ class ProcessWhatsAppCampaignJob implements ShouldQueue
                     // Record in conversation stream so it shows in chat with customer
                     try {
                         $cleanPhone = ltrim($recipient->phone, '+');
-                        $channel = $campaign->channel ?: 'vanriti';
-                        $conversation = \App\Models\WhatsAppConversation::firstOrCreate(
-                            ['phone' => $cleanPhone, 'channel' => $channel],
-                            [
-                                'contact_name' => $recipient->customer_name,
-                                'user_id' => $recipient->user_id,
-                                'status' => 'active',
-                                'channel' => $channel,
-                            ]
+                        $conversation = \App\Models\WhatsAppConversation::findOrCreateForPhone(
+                            $cleanPhone,
+                            $recipient->customer_name
                         );
 
                         $renderedBody = $campaign->template?->body_text ?? "📋 Campaign: {$campaign->name}";

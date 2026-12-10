@@ -30,7 +30,6 @@ class ProductController extends Controller
 
         $related = $categoryIds->isNotEmpty()
             ? Product::query()
-                ->vanriti()
                 ->active()
                 ->where('id', '!=', $product->id)
                 ->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $categoryIds))

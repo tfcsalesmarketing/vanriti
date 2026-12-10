@@ -47,7 +47,6 @@ Route::get('/cart/drawer', [CartController::class, 'drawer'])->name('cart.drawer
 Route::post('/cart/add/{product:slug}', [CartController::class, 'add'])->name('cart.add')->middleware('throttle:30,1');
 Route::post('/cart/{cartItem}/update', [CartController::class, 'update'])->name('cart.update')->middleware('throttle:30,1');
 Route::post('/cart/{cartItem}/remove', [CartController::class, 'remove'])->name('cart.remove')->middleware('throttle:30,1');
-Route::post('/cart/apply-coupon', [CartController::class, 'applyCoupon'])->name('cart.coupon')->middleware('throttle:30,1');
 Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear')->middleware('throttle:30,1');
 
 // ---------- Pincode Estimator & Auto-fill ----------
@@ -106,12 +105,8 @@ Route::post('/otp/verify', [OtpController::class, 'verify'])->name('otp.verify')
 Route::post('/otp/save-name', [OtpController::class, 'saveName'])->name('otp.save-name')->middleware('auth:web');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// ---------- Checkout (Fast Checkout for guests; order submission requires login) ----------
-Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-
+// ---------- Order Verification & Confirmation Receipt ----------
 Route::middleware(['auth', 'active'])->group(function () {
-    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store')->middleware('throttle:checkout');
-    Route::post('/checkout/validate', [CheckoutController::class, 'validateFields'])->name('checkout.validate');
     Route::post('/checkout/verify', [CheckoutController::class, 'verify'])->name('checkout.verify')->middleware('throttle:10,1');
     Route::get('/checkout/success/{order}', [CheckoutController::class, 'success'])->name('checkout.success');
     Route::get('/checkout/failed/{order}', [CheckoutController::class, 'failed'])->name('checkout.failed');

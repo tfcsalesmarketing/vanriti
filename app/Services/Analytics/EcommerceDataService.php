@@ -337,7 +337,7 @@ class EcommerceDataService
             return false;
         }
 
-        if (in_array($order->payment_status, ['refunded', 'partially_refunded'], true)) {
+        if (in_array($order->payment_status, ['refunded', 'partially_refunded', 'failed'], true)) {
             return false;
         }
 
@@ -346,8 +346,13 @@ class EcommerceDataService
             return true;
         }
 
-        // For unpaid / COD orders, the order must have an explicitly confirmed status (not pending or on_hold)
-        return in_array($order->order_status, ['confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered'], true);
+        // Confirmed / post-confirmation orders are eligible purchases
+        if (in_array($order->order_status, ['confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered'], true)) {
+            return true;
+        }
+
+        // Pending COD orders are eligible immediately when WhatsApp COD confirmation gate is disabled
+        return $order->payment_method === 'cod' && ! (bool) setting('cod_whatsapp_verification_enabled', true);
     }
 
     protected function refundItems(Refund $refund): array

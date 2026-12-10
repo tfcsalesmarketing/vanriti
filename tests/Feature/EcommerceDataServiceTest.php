@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Cart;
 use App\Models\Category;
-use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -190,22 +189,16 @@ class EcommerceDataServiceTest extends TestCase
             'stock' => 10,
         ]);
 
-        $coupon = Coupon::factory()->create([
-            'code' => 'FLAT50',
-            'discount_type' => 'fixed',
-            'discount_value' => 50,
-            'min_cart_value' => 0,
-            'first_order_only' => false,
-            'per_customer_limit' => 5,
+        $cart = $this->makeCart($user, $product, 1);
+        $order = app(OrderService::class)->placeOrder($user, $cart, $this->orderData());
+        $order->update([
+            'coupon_code' => 'FLAT50',
+            'coupon_discount' => 50.00,
+            'grand_total' => 199.00,
+            'amount_due' => 199.00,
         ]);
 
-        $cart = $this->makeCart($user, $product, 1);
-        $data = $this->orderData();
-        $data['coupon_code'] = 'FLAT50';
-
-        $order = app(OrderService::class)->placeOrder($user, $cart, $data);
-
-        $payload = app(EcommerceDataService::class)->purchase($order);
+        $payload = app(EcommerceDataService::class)->purchase($order->fresh());
 
         $this->assertSame('FLAT50', $payload['ecommerce']['coupon']);
         // 200 + 49 shipping - 50 coupon = 199 payable

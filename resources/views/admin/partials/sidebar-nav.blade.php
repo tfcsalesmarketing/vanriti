@@ -5,7 +5,7 @@
     $catActive = request()->routeIs('admin.products.*', 'admin.marketplace-clicks.*', 'admin.categories.*', 'admin.main-categories.*', 'admin.inventory.*', 'admin.dadi.product-profiles.*');
     $ordersActive = request()->routeIs('admin.orders.*', 'admin.shipments.*', 'admin.returns.*', 'admin.refunds.*');
     $waActive = request()->routeIs('admin.whatsapp.*');
-    $custActive = request()->routeIs('admin.customers.*', 'admin.carts.*', 'admin.wishlists.*', 'admin.push.*', 'admin.coupons.*', 'admin.reviews.*', 'admin.newsletters.*', 'admin.contact-messages.*');
+    $custActive = request()->routeIs('admin.customers.*', 'admin.carts.*', 'admin.wishlists.*', 'admin.push.*', 'admin.reviews.*', 'admin.newsletters.*', 'admin.contact-messages.*');
     $contentActive = request()->routeIs('admin.storefront-control.*', 'admin.media.*', 'admin.banners.*', 'admin.reels.*', 'admin.blogs.*', 'admin.pages.*', 'admin.faqs.*');
     $sysActive = request()->routeIs('admin.admins.*', 'admin.roles.*', 'admin.activities.*', 'admin.settings.*');
 @endphp
@@ -234,7 +234,7 @@
     @endif
 
     {{-- Customers & Growth Dropdown --}}
-    @if ($admin->hasPermission(['view-customers', 'manage-customers', 'view-coupons', 'manage-coupons', 'view-reviews', 'manage-reviews', 'manage-newsletters', 'manage-notifications']))
+    @if ($admin->hasPermission(['view-customers', 'manage-customers', 'view-reviews', 'manage-reviews', 'manage-newsletters', 'manage-notifications']))
     <li class="nav-item">
         <a class="nav-link sidebar-group-toggle {{ $custActive ? 'active-parent' : '' }}"
            data-bs-toggle="collapse"
@@ -272,14 +272,6 @@
                        href="{{ route('admin.push.index') }}">
                         <i class="bi bi-bell"></i><span>Push Notifications</span>
                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-auto small">Web Push</span>
-                    </a>
-                </li>
-                @endif
-                @if ($admin->hasPermission(['view-coupons', 'manage-coupons']))
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}"
-                       href="{{ route('admin.coupons.index') }}">
-                        <i class="bi bi-ticket-perforated"></i><span>Discount Coupons</span>
                     </a>
                 </li>
                 @endif

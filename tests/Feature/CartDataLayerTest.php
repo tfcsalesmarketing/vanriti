@@ -124,7 +124,7 @@ class CartDataLayerTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertJson(['success' => true, 'redirect_only' => true, 'redirect' => route('checkout.index')]);
+            ->assertJson(['success' => true, 'redirect_only' => true, 'redirect' => route('cart.index')]);
 
         $data = $response->json();
         $this->assertSame('add_to_cart', $data['analytics']['event']);

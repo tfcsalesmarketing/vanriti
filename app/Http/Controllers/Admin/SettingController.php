@@ -92,7 +92,11 @@ class SettingController extends Controller
         $label = $setting->label ?: $setting->key;
 
         return match ($setting->type) {
-            'number' => is_numeric($value) ? null : $label.' must be a number.',
+            'number' => ! is_numeric($value)
+                ? $label.' must be a number.'
+                : (str_starts_with($setting->key, 'delhivery_pkg_') && (float) $value <= 0
+                    ? $label.' must be greater than 0.'
+                    : null),
             'email' => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : $label.' must be an email address.',
             'url' => filter_var($value, FILTER_VALIDATE_URL) ? null : $label.' must be a valid URL.',
             'select', 'text', 'textarea', 'password' => is_string($value) && strlen($value) <= 5000

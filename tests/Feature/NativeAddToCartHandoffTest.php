@@ -86,7 +86,7 @@ class NativeAddToCartHandoffTest extends TestCase
         $this->assertLessThan($viewPos, $addPos);
     }
 
-    public function test_native_buy_now_redirects_to_checkout_and_pushes_add_to_cart_before_begin_checkout(): void
+    public function test_native_buy_now_redirects_to_cart_and_pushes_add_to_cart_before_view_cart(): void
     {
         $user = User::factory()->create();
         $product = Product::factory()->active()->create([
@@ -101,20 +101,20 @@ class NativeAddToCartHandoffTest extends TestCase
             'buy_now' => 1,
         ]);
 
-        $response->assertRedirect(route('checkout.index'));
+        $response->assertRedirect(route('cart.index'));
 
-        $html = $this->actingAs($user, 'web')->get(route('checkout.index'))->assertOk()->getContent();
+        $html = $this->actingAs($user, 'web')->get(route('cart.index'))->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, '"event":"add_to_cart"'));
-        $this->assertSame(1, substr_count($html, '"event":"begin_checkout"'));
+        $this->assertSame(1, substr_count($html, '"event":"view_cart"'));
         $this->assertStringContainsString('"item_id":"7AHND-004"', $html);
         $this->assertStringContainsString('"value":350', $html);
 
         $addPos = strpos($html, '"event":"add_to_cart"');
-        $beginPos = strpos($html, '"event":"begin_checkout"');
+        $viewPos = strpos($html, '"event":"view_cart"');
         $this->assertNotFalse($addPos);
-        $this->assertNotFalse($beginPos);
-        $this->assertLessThan($beginPos, $addPos);
+        $this->assertNotFalse($viewPos);
+        $this->assertLessThan($viewPos, $addPos);
     }
 
     public function test_ajax_add_leaves_no_pending_handoff_and_does_not_double_fire(): void

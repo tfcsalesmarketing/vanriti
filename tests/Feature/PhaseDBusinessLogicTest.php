@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Cart;
 use App\Models\Category;
-use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Refund;
@@ -13,7 +12,6 @@ use App\Models\Setting;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Services\CartService;
-use App\Services\CouponService;
 use App\Services\DelhiveryService;
 use App\Services\OrderService;
 use App\Services\RefundService;
@@ -50,92 +48,6 @@ class PhaseDBusinessLogicTest extends TestCase
 
         $this->assertNotSame($first->order_number, $second->order_number);
         $this->assertSame(2, Order::whereIn('order_number', [$first->order_number, $second->order_number])->count());
-    }
-
-    // ── coupons ───────────────────────────────────────────────────────────────
-
-    public function test_redemption_limit_is_enforced_and_never_exceeded(): void
-    {
-        $user = $this->user();
-        $product = $this->product('LIMIT-1', 500.00);
-
-        $coupon = $this->coupon(['usage_limit' => 1, 'discount_value' => 10, 'discount_type' => 'percentage']);
-
-        $this->placeOrder($user, $product, $coupon->code);
-
-        $result = app(CouponService::class)->validate($coupon->code, $this->cart($user, $product), $user);
-
-        $this->assertFalse($result['valid']);
-        $this->assertStringContainsString('usage limit', (string) $result['message']);
-        $this->assertSame(1, $coupon->usages()->count());
-    }
-
-    public function test_per_customer_limit_blocks_a_second_redemption_by_the_same_user(): void
-    {
-        $user = $this->user();
-        $product = $this->product('PCL-1', 500.00);
-
-        $coupon = $this->coupon(['per_customer_limit' => 1, 'discount_value' => 10, 'discount_type' => 'percentage']);
-
-        $this->placeOrder($user, $product, $coupon->code);
-
-        $result = app(CouponService::class)->validate($coupon->code, $this->cart($user, $product), $user);
-
-        $this->assertFalse($result['valid']);
-        $this->assertStringContainsString('already used', (string) $result['message']);
-    }
-
-    public function test_first_order_only_coupon_is_not_offered_to_guests(): void
-    {
-        $coupon = $this->coupon(['first_order_only' => true, 'discount_value' => 10, 'discount_type' => 'percentage']);
-
-        $result = app(CouponService::class)->validate($coupon->code, $this->cart(), null);
-
-        $this->assertFalse($result['valid']);
-        $this->assertStringContainsString('first-time buyers', (string) $result['message']);
-    }
-
-    public function test_product_restricted_coupon_only_discounts_the_eligible_line(): void
-    {
-        $eligible = $this->product('ELIG-1', 400.00);
-        $other = $this->product('OTHER-1', 600.00);
-
-        $coupon = $this->coupon(['discount_type' => 'percentage', 'discount_value' => 50]);
-        $coupon->products()->attach($eligible->id);
-
-        $cart = $this->cart();
-        $cart->items()->create([
-            'product_id' => $eligible->id, 'quantity' => 1,
-            'unit_price' => 400.00, 'mrp' => 400.00, 'gst_rate' => 0,
-        ]);
-        $cart->items()->create([
-            'product_id' => $other->id, 'quantity' => 1,
-            'unit_price' => 600.00, 'mrp' => 600.00, 'gst_rate' => 0,
-        ]);
-
-        $discount = app(CouponService::class)->calculateDiscount($coupon, $cart->fresh());
-
-        // 50% of the eligible 400 line only, never of the 1000 cart total.
-        $this->assertEqualsWithDelta(200.00, $discount, 0.01);
-    }
-
-    public function test_coupon_restricted_to_other_products_is_rejected(): void
-    {
-        $eligible = $this->product('ELIG-2', 400.00);
-        $inCart = $this->product('IN-CART', 300.00);
-
-        $coupon = $this->coupon(['discount_type' => 'percentage', 'discount_value' => 10]);
-        $coupon->products()->attach($eligible->id);
-
-        $cart = $this->cart();
-        $cart->items()->create([
-            'product_id' => $inCart->id, 'quantity' => 1,
-            'unit_price' => 300.00, 'mrp' => 300.00, 'gst_rate' => 0,
-        ]);
-
-        $result = app(CouponService::class)->validate($coupon->code, $cart->fresh(), $this->user());
-
-        $this->assertFalse($result['valid']);
     }
 
     // ── refunds ───────────────────────────────────────────────────────────────
@@ -469,20 +381,6 @@ class PhaseDBusinessLogicTest extends TestCase
         ]);
     }
 
-    protected function coupon(array $overrides = []): Coupon
-    {
-        return Coupon::create(array_merge([
-            'code' => 'TEST'.strtoupper(uniqid()),
-            'discount_type' => 'percentage',
-            'discount_value' => 10,
-            'min_cart_value' => 0,
-            'usage_limit' => null,
-            'per_customer_limit' => 0,
-            'first_order_only' => false,
-            'is_active' => true,
-        ], $overrides));
-    }
-
     protected function cart(?User $user = null, ?Product $product = null): Cart
     {
         $user ??= $this->user();
@@ -498,7 +396,7 @@ class PhaseDBusinessLogicTest extends TestCase
         return $cart->fresh();
     }
 
-    protected function placeOrder(?User $user = null, ?Product $product = null, ?string $coupon = null): Order
+    protected function placeOrder(?User $user = null, ?Product $product = null): Order
     {
         $user ??= $this->user();
         $product ??= $this->product('SKU-'.uniqid(), 500.00);
@@ -523,7 +421,6 @@ class PhaseDBusinessLogicTest extends TestCase
             ],
             'shipping_method' => 'standard',
             'payment_method' => 'cod',
-            'coupon_code' => $coupon,
             'notes' => null,
         ]);
     }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Admin;
+use App\Models\Product;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -32,8 +33,19 @@ class AdminBulkDelhiveryTest extends TestCase
         $this->enableDelhivery();
         $this->actingAdmin();
 
+        $product = Product::factory()->active()->create(['weight' => 250, 'unit' => 'gm']);
         $a = $this->createOrder();
         $b = $this->createOrder();
+        foreach ([$a, $b] as $ord) {
+            $ord->items()->create([
+                'product_id' => $product->id,
+                'product_name' => $product->name,
+                'sku' => $product->sku,
+                'quantity' => 1,
+                'unit_price' => 500,
+                'total_price' => 500,
+            ]);
+        }
 
         Http::fake([
             'track.delhivery.com/*' => Http::sequence()
@@ -73,7 +85,16 @@ class AdminBulkDelhiveryTest extends TestCase
             ], 200),
         ]);
 
+        $product = Product::factory()->active()->create(['weight' => 250, 'unit' => 'gm']);
         $order = $this->createOrder();
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'sku' => $product->sku,
+            'quantity' => 1,
+            'unit_price' => 500,
+            'total_price' => 500,
+        ]);
 
         $this->post(route('admin.orders.delhivery.bulk.push'), [
             'order_ids' => [$order->id],
@@ -99,7 +120,16 @@ class AdminBulkDelhiveryTest extends TestCase
             '*' => Http::response(['ok' => true], 200),
         ]);
 
+        $product = Product::factory()->active()->create(['weight' => 250, 'unit' => 'gm']);
         $order = $this->createOrder();
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'sku' => $product->sku,
+            'quantity' => 1,
+            'unit_price' => 500,
+            'total_price' => 500,
+        ]);
         $shipment = $this->createShipment($order, ['awb_number' => 'DLV-PKP-01', 'status' => 'packed']);
 
         $this->post(route('admin.orders.delhivery.bulk.schedule-pickup'), [
@@ -126,7 +156,16 @@ class AdminBulkDelhiveryTest extends TestCase
             ),
         ]);
 
+        $product = Product::factory()->active()->create(['weight' => 250, 'unit' => 'gm']);
         $order = $this->createOrder();
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'sku' => $product->sku,
+            'quantity' => 1,
+            'unit_price' => 500,
+            'total_price' => 500,
+        ]);
         $this->createShipment($order, ['awb_number' => 'AWBLBL01']);
 
         $response = $this->post(route('admin.orders.delhivery.bulk.labels'), [
@@ -174,7 +213,16 @@ class AdminBulkDelhiveryTest extends TestCase
         $this->enableDelhivery();
         $this->actingAdmin();
 
+        $product = Product::factory()->active()->create(['weight' => 250, 'unit' => 'gm']);
         $order = $this->createOrder();
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'sku' => $product->sku,
+            'quantity' => 1,
+            'unit_price' => 500,
+            'total_price' => 500,
+        ]);
 
         $this->post(route('admin.orders.delhivery.bulk.labels'), [
             'order_ids' => [$order->id],
@@ -186,7 +234,16 @@ class AdminBulkDelhiveryTest extends TestCase
         $this->enableDelhivery();
         $this->actingAdmin();
 
+        $product = Product::factory()->active()->create(['weight' => 250, 'unit' => 'gm']);
         $order = $this->createOrder();
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'sku' => $product->sku,
+            'quantity' => 1,
+            'unit_price' => 500,
+            'total_price' => 500,
+        ]);
 
         $this->postJson(route('admin.orders.delhivery.bulk.labels'), [
             'order_ids' => [$order->id],

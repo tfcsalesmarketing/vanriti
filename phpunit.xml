@@ -27,6 +27,8 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
+        <env name="FILESYSTEM_DISK" value="public"/>
+        <env name="AWS_BUCKET" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
@@ -34,6 +36,8 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="META_CAPI_ENABLED" value="false"/>
+        <env name="OPENAI_ADS_ENABLED" value="false"/>
+        <env name="OPENAI_CAPI_KEY" value=""/>
         <env name="OPENAI_API_KEY" value=""/>
         <env name="OPENAI_ORGANIZATION" value=""/>
         <env name="OPENAI_BASE_URL" value=""/>

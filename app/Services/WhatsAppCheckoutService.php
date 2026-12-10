@@ -836,6 +836,7 @@ class WhatsAppCheckoutService
                 'shipping_method' => 'standard',
                 'shipping_charge' => (float) $session->shipping_charge,
                 'payment_method' => $paymentMethod,
+                'skip_prepaid_discount' => true,
                 'checkout_source' => 'whatsapp',
                 'coupon_code' => null,
                 'notes' => 'WhatsApp Commerce Checkout (Customer: ' . $session->phone . ')',
