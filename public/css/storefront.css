@@ -3480,6 +3480,9 @@ img { max-width: 100%; height: auto; }
     body.has-mobile-bar {
         padding-bottom: 168px !important;
     }
+    body.has-mobile-bar .vr-whatsapp-fab {
+        bottom: 156px !important;
+    }
 }
 
 .vr-mobile-bar {

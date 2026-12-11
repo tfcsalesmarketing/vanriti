@@ -205,12 +205,12 @@
             <h1 class="h4 fw-bold mb-1 pe-5" style="font-size: 1.35rem; line-height: 1.3;">{{ $product->name }}</h1>
 
             @if ($reviewCount > 0)
-                <div class="rating-stars small mb-3">
+                <a href="#vrCustomerReviews" class="rating-stars small mb-3 d-inline-flex align-items-center text-decoration-none" style="cursor: pointer;">
                     @for ($i = 1; $i <= 5; $i++)
                         <i class="bi bi-star{{ $i <= (int) round($reviewAvg) ? '-fill filled' : '' }}"></i>
                     @endfor
                     <span class="text-muted ms-1">{{ $reviewAvg }} · {{ $reviewCount }} review{{ $reviewCount === 1 ? '' : 's' }}</span>
-                </div>
+                </a>
             @endif
 
             <div class="vr-price mb-3">
@@ -614,7 +614,7 @@
     {{-- Amazon-style A+ Content (Enhanced Brand Content) --}}
     @include('storefront.products.a-plus.index')
 
-    <section class="mt-5 vr-animate-in">
+    <section class="mt-5 vr-animate-in" id="vrCustomerReviews">
         <h2 class="h5 fw-bold mb-3" style="color:var(--vr-green-dark);">Customer Reviews</h2>
         @if ($reviewCount > 0)
             <div class="d-flex align-items-center gap-3 mb-4">
@@ -628,9 +628,9 @@
                     <div class="small text-muted mt-1">{{ $reviewCount }} review{{ $reviewCount === 1 ? '' : 's' }}</div>
                 </div>
             </div>
-            <div class="d-grid gap-3">
-                @foreach ($reviews as $review)
-                    <div class="p-3" style="border-radius:var(--vr-radius);background:#fff;box-shadow:var(--vr-shadow-xs);">
+            <div class="d-grid gap-3" id="vrReviewsList">
+                @foreach ($reviews as $revIndex => $review)
+                    <div class="p-3 js-vr-review-item {{ $revIndex >= 10 ? 'd-none' : '' }}" style="border-radius:var(--vr-radius);background:#fff;box-shadow:var(--vr-shadow-xs);">
                         <div class="d-flex align-items-center gap-2 mb-1">
                             <span class="fw-semibold small">{{ $review->reviewer_name }}</span>
                             @if ($review->is_verified_purchase)
@@ -663,6 +663,41 @@
                     </div>
                 @endforeach
             </div>
+
+            @if ($reviewCount > 10)
+                <div class="text-center mt-3" id="vrShowMoreReviewsWrap">
+                    <button type="button" class="btn btn-vr-outline btn-sm px-4 py-2 d-inline-flex align-items-center gap-2" id="vrShowMoreReviewsBtn">
+                        <span class="spinner-border spinner-border-sm d-none" id="vrReviewsLoader" role="status" aria-hidden="true"></span>
+                        <span id="vrShowMoreReviewsText">Show More Reviews</span>
+                    </button>
+                </div>
+                <script nonce="{{ $cspNonce }}">
+                (function () {
+                    var btn = document.getElementById('vrShowMoreReviewsBtn');
+                    var wrap = document.getElementById('vrShowMoreReviewsWrap');
+                    var loader = document.getElementById('vrReviewsLoader');
+                    var label = document.getElementById('vrShowMoreReviewsText');
+                    if (!btn) return;
+                    btn.addEventListener('click', function () {
+                        btn.disabled = true;
+                        if (loader) loader.classList.remove('d-none');
+                        if (label) label.textContent = 'Loading...';
+                        setTimeout(function () {
+                            var hidden = document.querySelectorAll('#vrReviewsList .js-vr-review-item.d-none');
+                            for (var i = 0; i < 10 && i < hidden.length; i++) {
+                                hidden[i].classList.remove('d-none');
+                            }
+                            if (loader) loader.classList.add('d-none');
+                            if (label) label.textContent = 'Show More Reviews';
+                            btn.disabled = false;
+                            if (document.querySelectorAll('#vrReviewsList .js-vr-review-item.d-none').length === 0 && wrap) {
+                                wrap.classList.add('d-none');
+                            }
+                        }, 180);
+                    });
+                })();
+                </script>
+            @endif
 
             @foreach ($reviews as $review)
                 @foreach ($review->images as $image)
@@ -709,6 +744,41 @@
                     </div>
                 @endforeach
             </div>
+
+            @if ($reviewCount > 10)
+                <div class="text-center mt-3" id="vrShowMoreReviewsWrap">
+                    <button type="button" class="btn btn-vr-outline btn-sm px-4 py-2 d-inline-flex align-items-center gap-2" id="vrShowMoreReviewsBtn">
+                        <span class="spinner-border spinner-border-sm d-none" id="vrReviewsLoader" role="status" aria-hidden="true"></span>
+                        <span id="vrShowMoreReviewsText">Show More Reviews</span>
+                    </button>
+                </div>
+                <script nonce="{{ $cspNonce }}">
+                (function () {
+                    var btn = document.getElementById('vrShowMoreReviewsBtn');
+                    var wrap = document.getElementById('vrShowMoreReviewsWrap');
+                    var loader = document.getElementById('vrReviewsLoader');
+                    var label = document.getElementById('vrShowMoreReviewsText');
+                    if (!btn) return;
+                    btn.addEventListener('click', function () {
+                        btn.disabled = true;
+                        if (loader) loader.classList.remove('d-none');
+                        if (label) label.textContent = 'Loading...';
+                        setTimeout(function () {
+                            var hidden = document.querySelectorAll('#vrReviewsList .js-vr-review-item.d-none');
+                            for (var i = 0; i < 10 && i < hidden.length; i++) {
+                                hidden[i].classList.remove('d-none');
+                            }
+                            if (loader) loader.classList.add('d-none');
+                            if (label) label.textContent = 'Show More Reviews';
+                            btn.disabled = false;
+                            if (document.querySelectorAll('#vrReviewsList .js-vr-review-item.d-none').length === 0 && wrap) {
+                                wrap.classList.add('d-none');
+                            }
+                        }, 180);
+                    });
+                })();
+                </script>
+            @endif
         </section>
     @endif
 </div>
