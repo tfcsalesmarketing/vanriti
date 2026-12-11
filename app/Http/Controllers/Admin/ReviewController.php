@@ -256,10 +256,10 @@ class ReviewController extends Controller
         if ($request->hasFile('images')) {
             $nextSort = (int) ($review->images()->max('sort_order') ?? -1) + 1;
             foreach ($request->file('images') as $file) {
-                $path = $file->store('reviews/' . $review->id, 'public');
+                $path = $file->store('reviews/' . $review->id, 's3');
                 $review->images()->create([
                     'path' => $path,
-                    'disk' => 'public',
+                    'disk' => 's3',
                     'mime_type' => $file->getMimeType(),
                     'size' => $file->getSize(),
                     'sort_order' => $nextSort++,
