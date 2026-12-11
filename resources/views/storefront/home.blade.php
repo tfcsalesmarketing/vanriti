@@ -173,9 +173,9 @@
             <h2 class="vr-section-title mb-1">Shop by Category</h2>
             <p class="vr-section-sub mb-0">Browse essentials across haircare, skincare, and daily wellness</p>
         </div>
-        <div class="vr-cat-showcase-row justify-content-center vr-stagger">
+        <div class="vr-cat-showcase-row vr-stagger">
             @foreach ($showcaseCategories as $showCat)
-                <div class="vr-cat-showcase-col col-4">
+                <div class="vr-cat-showcase-col">
                     <a href="{{ route('shop.category', $showCat->slug) }}" class="vr-cat-card-showcase" aria-label="Shop {{ $showCat->name }}">
                         <div class="vr-cat-img-box">
                             @if ($showCat->image)

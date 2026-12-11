@@ -51,12 +51,11 @@ class HomeController extends Controller
         $bestsellers = $taggedProducts->filter(fn ($p) => (bool) $p->is_bestseller)->values();
         $newArrivals = $taggedProducts->filter(fn ($p) => (bool) $p->is_new_arrival)->values();
 
-        // 2. Category Image Showcase: 3 categories selected from admin (or fallback to top 3 active root)
+        // 2. Category Image Showcase: all active homepage-featured categories (or fallback to all active main categories)
         $showcaseCategories = Category::query()
             ->where('show_on_homepage', true)
             ->where('status', 'active')
             ->orderBy('sort_order')
-            ->take(3)
             ->get();
 
         if ($showcaseCategories->isEmpty()) {
@@ -64,7 +63,6 @@ class HomeController extends Controller
                 ->whereNull('parent_id')
                 ->where('status', 'active')
                 ->orderBy('sort_order')
-                ->take(3)
                 ->get();
         }
 

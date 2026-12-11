@@ -86,8 +86,8 @@ class HomepageKhetikaRedesignTest extends TestCase
         $this->assertStringContainsString('Hair Care', $content);
         $this->assertStringContainsString('Skin Care', $content);
 
-        // The showcase grid uses 3-in-a-row column layout (col-4)
-        $this->assertStringContainsString('col-4', $content);
+        // The showcase grid uses 4-in-a-row desktop / 2-in-a-row mobile CSS grid
+        $this->assertStringContainsString('vr-cat-showcase-col', $content);
         $this->assertStringContainsString('vr-cat-card-showcase', $content);
     }
 
