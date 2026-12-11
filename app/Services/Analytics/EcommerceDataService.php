@@ -346,13 +346,8 @@ class EcommerceDataService
             return true;
         }
 
-        // Confirmed / post-confirmation orders are eligible purchases
-        if (in_array($order->order_status, ['confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered'], true)) {
-            return true;
-        }
-
-        // Pending COD orders are eligible immediately when WhatsApp COD confirmation gate is disabled
-        return $order->payment_method === 'cod' && ! (bool) setting('cod_whatsapp_verification_enabled', true);
+        // Only confirmed (or post-confirmation) orders count as purchases for GA4 & Meta CAPI
+        return in_array($order->order_status, ['confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered'], true);
     }
 
     protected function refundItems(Refund $refund): array

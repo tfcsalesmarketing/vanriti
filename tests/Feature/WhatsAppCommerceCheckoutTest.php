@@ -793,6 +793,33 @@ class WhatsAppCommerceCheckoutTest extends TestCase
         $this->assertSame('pending', $session->order->fresh()->payment_status);
     }
 
+    public function test_buy_product_button_replaces_old_cart_items_and_checks_out_only_that_product(): void
+    {
+        $oldProduct = $this->createProduct(['sku' => 'VAN-OLD-100', 'selling_price' => 300.00]);
+        $targetProduct = $this->createProduct(['sku' => 'VAN-DIRECT-499', 'selling_price' => 499.00]);
+        $phone = '919876543210';
+
+        $checkoutService = app(WhatsAppCheckoutService::class);
+
+        // Customer had an old cart item in an active session
+        $checkoutService->handleIncomingCart($phone, $phone, [
+            ['product_retailer_id' => 'VAN-OLD-100', 'quantity' => 2],
+        ], 'msg_old_cart');
+
+        // Customer taps "Buy Now" on a single sent product (BUY_PRODUCT:VAN-DIRECT-499)
+        $res = $checkoutService->processCustomerInput($phone, 'Buy Now', 'BUY_PRODUCT:VAN-DIRECT-499', 'msg_buy_direct');
+        $this->assertTrue($res['success']);
+        $this->assertEquals('name_requested', $res['action']);
+
+        $session = WhatsAppCheckoutSession::findActiveForPhone($phone);
+        $this->assertNotNull($session);
+        $this->assertCount(1, $session->cart_data['items']);
+        $this->assertEquals('VAN-DIRECT-499', $session->cart_data['items'][0]['sku']);
+        $this->assertEquals(499.00, (float) $session->subtotal);
+        $this->assertEquals(0.00, (float) $session->shipping_charge);
+        $this->assertEquals(499.00, (float) $session->grand_total);
+    }
+
     public function test_whatsapp_webhook_never_accepts_hardcoded_default_token_or_leaks_diagnostics(): void
     {
         Setting::where('key', 'whatsapp_webhook_verify_token')->delete();
@@ -811,6 +838,9 @@ class WhatsAppCommerceCheckoutTest extends TestCase
 
     public function test_customer_who_switches_from_cod_to_prepaid_nudge_gets_10_percent_off_and_cta_payment_button(): void
     {
+        Setting::updateOrCreate(['key' => 'prepaid_discount_enabled'], ['value' => '1']);
+        Setting::updateOrCreate(['key' => 'prepaid_discount_percentage'], ['value' => '10']);
+
         $product = $this->createProduct(['selling_price' => 500.00, 'sku' => 'VAN-PREPAID-10']);
         $phone = '919876543210';
 

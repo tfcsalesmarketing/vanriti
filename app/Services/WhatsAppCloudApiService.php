@@ -350,6 +350,58 @@ class WhatsAppCloudApiService
     }
 
     /**
+     * Send a single product message (Meta interactive product card if catalog_id is configured,
+     * otherwise an interactive Buy Now button for that product SKU).
+     */
+    public function sendSingleProductMessage(
+        string $to,
+        string $productRetailerId,
+        ?string $bodyText = null,
+        ?string $footerText = null
+    ): array {
+        if (! $this->isConfigured()) {
+            return ['success' => false, 'message' => 'WhatsApp Cloud API is not configured.'];
+        }
+
+        $to = $this->formatRecipientPhone($to);
+        $catalogId = trim((string) setting('whatsapp_catalog_id', ''));
+
+        if ($catalogId !== '') {
+            $interactive = [
+                'type' => 'product',
+                'body' => ['text' => $bodyText ?: 'Tap below to view and buy this product directly on WhatsApp.'],
+                'action' => [
+                    'catalog_id' => $catalogId,
+                    'product_retailer_id' => $productRetailerId,
+                ],
+            ];
+
+            if ($footerText) {
+                $interactive['footer'] = [
+                    'text' => (string) \Illuminate\Support\Str::limit($footerText, 60, ''),
+                ];
+            }
+
+            return $this->postMessage([
+                'messaging_product' => 'whatsapp',
+                'recipient_type' => 'individual',
+                'to' => $to,
+                'type' => 'interactive',
+                'interactive' => $interactive,
+            ]);
+        }
+
+        return $this->sendInteractiveButtonMessage(
+            $to,
+            $bodyText ?: 'Tap Buy Now to order this product directly on WhatsApp.',
+            [
+                ['id' => 'BUY_PRODUCT:' . $productRetailerId, 'title' => 'Buy Now'],
+            ],
+            footerText: $footerText
+        );
+    }
+
+    /**
      * Send catalogue message or multi-product message if catalog_id is configured,
      * otherwise falls back to a curated text showcase with direct shopping link.
      */

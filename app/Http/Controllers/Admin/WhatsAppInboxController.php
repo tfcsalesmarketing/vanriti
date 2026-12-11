@@ -206,6 +206,51 @@ class WhatsAppInboxController extends Controller
     }
 
     /**
+     * Send a single product card / Buy Now button directly to the customer.
+     */
+    public function sendProduct(Request $request, WhatsAppConversation $conversation): JsonResponse
+    {
+        $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'custom_message' => 'nullable|string|max:500',
+        ]);
+
+        $product = \App\Models\Product::findOrFail($request->input('product_id'));
+        $bodyText = trim((string) $request->input('custom_message', ''));
+        if ($bodyText === '') {
+            $bodyText = $product->name . ' — ' . format_price($product->selling_price) . "\nTap Buy Now to order directly on WhatsApp (Free Delivery).";
+        }
+
+        $res = $this->apiService->sendSingleProductMessage(
+            $conversation->phone,
+            $product->sku,
+            $bodyText,
+            'VANRITI Direct Order'
+        );
+
+        if (! ($res['success'] ?? false)) {
+            return response()->json([
+                'success' => false,
+                'message' => $res['message'] ?? 'Failed to send product card.',
+            ], 422);
+        }
+
+        $chatMessage = $this->chatService->recordOutboundSystemMessage(
+            phone: $conversation->phone,
+            body: "[Product Card: {$product->name} ({$product->sku})]\n{$bodyText}",
+            messageType: 'interactive',
+            metaMessageId: $res['message_id'] ?? null,
+            metadata: ['product_id' => $product->id, 'sku' => $product->sku, 'source' => 'admin_inbox_product'],
+            channel: 'vanriti'
+        );
+
+        return response()->json([
+            'success' => true,
+            'chat_message' => $chatMessage,
+        ]);
+    }
+
+    /**
      * Send approved Meta template to customer.
      */
     public function sendTemplate(Request $request, WhatsAppConversation $conversation): JsonResponse

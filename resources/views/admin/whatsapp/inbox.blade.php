@@ -757,6 +757,10 @@
                                 <i class="bi bi-paperclip"></i>
                             </button>
 
+                            <button type="button" class="wa-composer-icon" data-bs-toggle="modal" data-bs-target="#sendProductModal" title="Send Product Card">
+                                <i class="bi bi-bag-plus"></i>
+                            </button>
+
                             {{-- Input capsule with Enter to Send --}}
                             <div class="wa-input-capsule">
                                 <textarea id="waMessageInput" rows="1" placeholder="Type a message or '/' for quick replies... (Enter to send, Shift+Enter for new line)" onkeydown="handleComposerKey(event)"></textarea>
@@ -934,6 +938,69 @@
 
 {{-- Modal 1: Send Template --}}
 @if ($activeConversation)
+<div class="modal fade" id="sendProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h6 class="modal-title fw-bold"><i class="bi bi-bag-plus text-success me-2"></i>Send Product Card</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="sendProductForm" onsubmit="event.preventDefault(); sendProductCard();">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Select Product</label>
+                        <select id="waProductSelect" class="form-select form-select-sm" required>
+                            <option value="">Choose a product...</option>
+                            @foreach (\App\Models\Product::where('status', 'active')->orderBy('name')->get(['id', 'name', 'sku', 'selling_price']) as $waProd)
+                                <option value="{{ $waProd->id }}">{{ $waProd->name }} ({{ $waProd->sku }}) — {{ format_price($waProd->selling_price) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Custom Message <span class="text-muted fw-normal">(optional)</span></label>
+                        <textarea id="waProductCustomMsg" rows="2" class="form-control form-control-sm" placeholder="Leave blank for default product price + Buy Now prompt"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-success" id="waSendProductBtn">Send Product Card</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+function sendProductCard() {
+    const prodId = document.getElementById('waProductSelect').value;
+    const customMsg = document.getElementById('waProductCustomMsg').value;
+    const btn = document.getElementById('waSendProductBtn');
+    if (!prodId) return;
+    btn.disabled = true;
+    fetch('{{ route('admin.whatsapp.inbox.send-product', $activeConversation) }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({ product_id: prodId, custom_message: customMsg })
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.disabled = false;
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('sendProductModal'))?.hide();
+            window.location.reload();
+        } else {
+            alert(data.message || 'Failed to send product card.');
+        }
+    })
+    .catch(() => {
+        btn.disabled = false;
+        alert('Failed to send product card.');
+    });
+}
+</script>
 <div class="modal fade" id="sendTemplateModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">

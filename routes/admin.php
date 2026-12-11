@@ -325,6 +325,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::middleware('permission:manage-whatsapp-inbox')->group(function () {
                 Route::post('inbox/{conversation}/send', [WhatsAppInboxController::class, 'sendText'])->name('inbox.send');
                 Route::post('inbox/{conversation}/send-media', [WhatsAppInboxController::class, 'sendMedia'])->name('inbox.send-media');
+                Route::post('inbox/{conversation}/send-product', [WhatsAppInboxController::class, 'sendProduct'])->name('inbox.send-product');
                 Route::post('inbox/{conversation}/send-template', [WhatsAppInboxController::class, 'sendTemplate'])->name('inbox.send-template');
                 Route::post('inbox/{conversation}/read', [WhatsAppInboxController::class, 'markRead'])->name('inbox.read');
                 Route::post('inbox/{conversation}/assign', [WhatsAppInboxController::class, 'assign'])->name('inbox.assign');

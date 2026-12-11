@@ -439,9 +439,12 @@ class DelhiveryService
             $order->shipping_landmark,
         ])));
 
-        $shippingMode = $order->shipping_method === 'express'
-            ? 'Express'
-            : (string) setting('delhivery_shipping_mode', 'Surface');
+        $orderMethod = strtolower(trim((string) ($order->shipping_method ?? '')));
+        $shippingMode = match ($orderMethod) {
+            'express', 'air' => 'Express',
+            'standard', 'surface' => 'Surface',
+            default => (string) setting('delhivery_shipping_mode', 'Surface'),
+        };
 
         $codAmount = $order->codCollectibleAmount();
         $isCod = $codAmount > 0;

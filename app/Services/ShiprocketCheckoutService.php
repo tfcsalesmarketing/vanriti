@@ -670,7 +670,11 @@ class ShiprocketCheckoutService
 
             $couponDiscount = round(max(0, (float) ($payload['coupon_discount'] ?? 0)), 2);
             $prepaidDiscount = round(max(0, (float) ($payload['prepaid_discount'] ?? 0)), 2);
-            $shippingCharge = round(max(0, (float) ($payload['shipping_charges'] ?? 0)) + max(0, (float) ($payload['cod_charges'] ?? 0)), 2);
+            $rawShipping = $payload['shipping_charges']
+                ?? $payload['shipping_charge']
+                ?? $payload['shipping_amount']
+                ?? ($payload['pricing']['shipping_charges'] ?? 0);
+            $shippingCharge = round(max(0, (float) $rawShipping) + max(0, (float) ($payload['cod_charges'] ?? 0)), 2);
             $totalOrderDiscount = min($subtotal, round($couponDiscount + $prepaidDiscount, 2));
 
             // Allocate coupon + prepaid discount proportionally so per-line taxable + GST reconciles.
@@ -762,7 +766,7 @@ class ShiprocketCheckoutService
                 'prepaid_discount' => $prepaidDiscount,
                 'coupon_code' => $primaryCoupon,
                 'shipping_charge' => $shippingCharge,
-                'shipping_method' => strtolower((string) ($payload['shipping_plan'] ?? 'standard')) === 'express' ? 'express' : 'standard',
+                'shipping_method' => $this->resolveFastCheckoutShippingMethod($payload),
                 'tax_amount' => $taxAmount,
                 'cgst_amount' => $taxSplit['cgst'],
                 'sgst_amount' => $taxSplit['sgst'],
@@ -1443,5 +1447,26 @@ class ShiprocketCheckoutService
             ->where('owner_id', $user->id)
             ->get()
             ->each(fn (Cart $cart) => $cart->items()->delete());
+    }
+
+    /**
+     * Resolve customer-selected delivery option (standard vs express) from Fastrr payload.
+     */
+    protected function resolveFastCheckoutShippingMethod(array $payload): string
+    {
+        $raw = strtolower(trim((string) (
+            $payload['shipping_plan']
+            ?? $payload['shipping_method']
+            ?? $payload['delivery_type']
+            ?? $payload['shipping_option']
+            ?? $payload['shipping_type']
+            ?? 'standard'
+        )));
+
+        if (str_contains($raw, 'express') || str_contains($raw, 'air')) {
+            return 'express';
+        }
+
+        return 'standard';
     }
 }
