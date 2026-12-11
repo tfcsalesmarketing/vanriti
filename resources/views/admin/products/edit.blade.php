@@ -73,6 +73,7 @@
 <form method="POST" action="{{ route('admin.products.update', $product->slug) }}" enctype="multipart/form-data">
     @csrf
     @method('PUT')
+    <input type="hidden" name="return_url" value="{{ old('return_url', request('return_url')) }}">
     @include('admin.products._form')
 </form>
 @endsection

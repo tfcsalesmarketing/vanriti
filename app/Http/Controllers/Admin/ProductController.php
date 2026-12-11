@@ -256,6 +256,12 @@ class ProductController extends Controller
         $new = $product->only(array_keys($old));
         $this->logger->productUpdated(auth('admin')->user(), $product, $old, $new);
 
+        $returnUrl = (string) $request->input('return_url', '');
+        $productsIndexUrl = route('admin.products.index');
+        if ($returnUrl !== '' && (str_starts_with($returnUrl, $productsIndexUrl) || str_starts_with($returnUrl, '/admin/products'))) {
+            return redirect()->to($returnUrl)->with('success', 'Product updated.');
+        }
+
         return redirect()->route('admin.products.index')->with('success', 'Product updated.');
     }
 

@@ -238,7 +238,7 @@
                                 <a href="{{ route('admin.products.show', $product->slug) }}" class="btn btn-sm btn-outline-secondary p-1 px-2" title="View Details">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{{ route('admin.products.edit', $product->slug) }}" class="btn btn-sm btn-outline-primary p-1 px-2" title="Edit Product">
+                                <a href="{{ route('admin.products.edit', ['product' => $product->slug, 'return_url' => request()->fullUrl()]) }}" class="btn btn-sm btn-outline-primary p-1 px-2" title="Edit Product">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <form method="POST" action="{{ route('admin.products.destroy', $product->slug) }}" class="d-inline" data-confirm="Delete this product? This action cannot be undone.">
