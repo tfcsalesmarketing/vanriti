@@ -1790,6 +1790,32 @@ img { max-width: 100%; height: auto; }
     border-color: var(--vr-green);
     color: #ffffff;
 }
+
+/* Product Detail Page Wishlist Icon: Red bg + white heart, vice versa when liked */
+.vr-wish-btn.vr-pdp-wish-btn {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(220, 38, 38, 0.22);
+}
+.vr-wish-btn.vr-pdp-wish-btn:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: #ffffff;
+}
+.vr-wish-btn.vr-pdp-wish-btn.liked {
+    background: #ffffff;
+    border-color: #dc2626;
+    color: #dc2626;
+}
+.vr-wish-btn.vr-pdp-wish-btn.liked i {
+    color: #dc2626;
+}
+.vr-wish-btn.vr-pdp-wish-btn.liked:hover {
+    background: #fef2f2;
+    border-color: #b91c1c;
+    color: #b91c1c;
+}
 .vr-card-cart-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;

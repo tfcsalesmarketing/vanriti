@@ -186,14 +186,23 @@
             @endif
         </div>
 
-        <div class="col-lg-7">
-            @if ($category)
-                <a href="{{ route('shop.category', $category->slug) }}" class="cat-name text-uppercase text-decoration-none d-inline-block mb-1">{{ $category->name }}</a>
-            @endif
-            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
-                <h1 class="h3 fw-bold mb-0">{{ $product->name }}</h1>
+        <div class="col-lg-7 position-relative">
+            <div class="d-flex flex-column align-items-center gap-2 position-absolute top-0 end-0" style="z-index: 2;">
                 @include('storefront.partials.share', ['product' => $product])
+                <form method="POST" action="{{ route('wishlist.toggle', $product) }}" class="m-0 js-wishlist-form">
+                    @csrf
+                    <button type="submit"
+                            class="vr-wish-btn vr-pdp-wish-btn {{ $liked ? 'liked' : '' }}"
+                            title="{{ $liked ? 'Remove from wishlist' : 'Add to wishlist' }}"
+                            aria-label="{{ $liked ? 'Remove from wishlist' : 'Add to wishlist' }}">
+                        <i class="bi {{ $liked ? 'bi-heart-fill' : 'bi-heart' }}" aria-hidden="true"></i>
+                    </button>
+                </form>
             </div>
+            @if ($category)
+                <a href="{{ route('shop.category', $category->slug) }}" class="cat-name text-uppercase text-decoration-none d-inline-block mb-1 pe-5">{{ $category->name }}</a>
+            @endif
+            <h1 class="h4 fw-bold mb-1 pe-5" style="font-size: 1.35rem; line-height: 1.3;">{{ $product->name }}</h1>
 
             @if ($reviewCount > 0)
                 <div class="rating-stars small mb-3">
@@ -272,14 +281,6 @@
                         <i class="bi bi-lightning-charge me-2"></i> Buy Now
                     </button>
                 </div>
-            </form>
-
-            <form method="POST" action="{{ route('wishlist.toggle', $product) }}" class="mb-3">
-                @csrf
-                <button type="submit" class="btn btn-vr-outline btn-lg w-100">
-                    <i class="bi {{ $liked ? 'bi-heart-fill' : 'bi-heart' }} me-2"></i>
-                    {{ $liked ? 'In Wishlist' : 'Add to Wishlist' }}
-                </button>
             </form>
 
             {{-- Alternative Marketplace Purchase Links (Amazon & Flipkart) --}}
