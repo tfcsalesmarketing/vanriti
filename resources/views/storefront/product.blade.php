@@ -650,11 +650,15 @@
                             <p class="small text-muted mb-0 mt-1">{{ $review->comment }}</p>
                         @endif
                         @if ($review->images->isNotEmpty())
+                            @php
+                                $reviewImgUrls = $review->images->map(fn ($img) => image_url($img->path))->values()->all();
+                            @endphp
                             <div class="vr-review-gallery mt-2">
-                                @foreach ($review->images as $image)
-                                    <button type="button" class="vr-review-gallery__thumb"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#vrReviewImage{{ $review->id }}_{{ $image->id }}">
+                                @foreach ($review->images as $imgIdx => $image)
+                                    <button type="button" class="vr-review-gallery__thumb js-vr-review-thumb"
+                                            data-review-images="{{ json_encode($reviewImgUrls, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}"
+                                            data-review-index="{{ $imgIdx }}"
+                                            data-reviewer="{{ $review->reviewer_name }}">
                                         <img src="{{ image_url($image->path) }}" alt="Photo from {{ $review->reviewer_name }}" loading="lazy">
                                     </button>
                                 @endforeach
@@ -699,28 +703,106 @@
                 </script>
             @endif
 
-            @foreach ($reviews as $review)
-                @foreach ($review->images as $image)
-                    <div class="modal fade" id="vrReviewImage{{ $review->id }}_{{ $image->id }}" tabindex="-1" aria-hidden="true">
-                        <div class="modal-dialog modal-lg modal-dialog-centered">
-                            <div class="modal-content">
-                                <div class="modal-header border-0">
-                                    <h6 class="modal-title small">
-                                        Photo by {{ $review->reviewer_name }}
-                                        @if ($review->is_verified_purchase)
-                                            <span class="vr-pill-badge ps-paid ms-1" style="font-size:0.62rem;">Verified Purchase</span>
-                                        @endif
-                                    </h6>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                </div>
-                                <div class="modal-body p-0 text-center">
-                                    <img src="{{ image_url($image->path) }}" alt="Customer review photo" class="img-fluid">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            @endforeach
+            {{-- Review Image Lightbox Viewer (Prev / Next / Zoom / Close) --}}
+            <div id="vrReviewLightbox" class="d-none position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="z-index: 9999; background: rgba(0, 0, 0, 0.88);" aria-hidden="true">
+                <div class="position-absolute top-0 end-0 p-3 d-flex align-items-center gap-2" style="z-index: 10;">
+                    <button type="button" id="vrLightboxZoomBtn" class="btn btn-light btn-sm rounded-circle" style="width: 38px; height: 38px;" title="Zoom In / Out" aria-label="Zoom">
+                        <i class="bi bi-zoom-in"></i>
+                    </button>
+                    <button type="button" id="vrLightboxCloseBtn" class="btn btn-light btn-sm rounded-circle" style="width: 38px; height: 38px;" title="Close" aria-label="Close">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+                <button type="button" id="vrLightboxPrevBtn" class="btn btn-light btn-sm rounded-circle position-absolute start-0 ms-3" style="width: 42px; height: 42px; z-index: 10;" title="Previous" aria-label="Previous image">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <div class="text-center px-5" style="max-width: 90vw; max-height: 85vh; overflow: auto;">
+                    <img id="vrLightboxImg" src="" alt="Review photo" style="max-width: 100%; max-height: 80vh; object-fit: contain; border-radius: 8px; transition: transform 0.25s ease; cursor: zoom-in;">
+                    <div id="vrLightboxCaption" class="text-white small mt-2 opacity-75"></div>
+                </div>
+                <button type="button" id="vrLightboxNextBtn" class="btn btn-light btn-sm rounded-circle position-absolute end-0 me-3" style="width: 42px; height: 42px; z-index: 10;" title="Next" aria-label="Next image">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+            <script nonce="{{ $cspNonce }}">
+            (function () {
+                var box = document.getElementById('vrReviewLightbox');
+                var imgEl = document.getElementById('vrLightboxImg');
+                var capEl = document.getElementById('vrLightboxCaption');
+                var prevBtn = document.getElementById('vrLightboxPrevBtn');
+                var nextBtn = document.getElementById('vrLightboxNextBtn');
+                var zoomBtn = document.getElementById('vrLightboxZoomBtn');
+                var closeBtn = document.getElementById('vrLightboxCloseBtn');
+                if (!box || !imgEl) return;
+
+                var images = [];
+                var idx = 0;
+                var reviewer = '';
+                var zoomed = false;
+
+                function applyZoom(state) {
+                    zoomed = state;
+                    imgEl.style.transform = zoomed ? 'scale(1.8)' : 'scale(1)';
+                    imgEl.style.cursor = zoomed ? 'zoom-out' : 'zoom-in';
+                    if (zoomBtn) {
+                        zoomBtn.innerHTML = zoomed ? '<i class="bi bi-zoom-out"></i>' : '<i class="bi bi-zoom-in"></i>';
+                    }
+                }
+
+                function render() {
+                    if (!images.length) return;
+                    imgEl.src = images[idx];
+                    applyZoom(false);
+                    if (capEl) {
+                        capEl.textContent = (reviewer ? 'Photo by ' + reviewer + ' · ' : '') + (idx + 1) + ' / ' + images.length;
+                    }
+                    var multi = images.length > 1;
+                    if (prevBtn) prevBtn.classList.toggle('d-none', !multi);
+                    if (nextBtn) nextBtn.classList.toggle('d-none', !multi);
+                }
+
+                function closeBox() {
+                    box.classList.add('d-none');
+                    box.setAttribute('aria-hidden', 'true');
+                    applyZoom(false);
+                }
+
+                document.addEventListener('click', function (e) {
+                    var thumb = e.target.closest ? e.target.closest('.js-vr-review-thumb') : null;
+                    if (!thumb) return;
+                    try {
+                        images = JSON.parse(thumb.getAttribute('data-review-images') || '[]');
+                    } catch (err) { images = []; }
+                    idx = parseInt(thumb.getAttribute('data-review-index') || '0', 10) || 0;
+                    reviewer = thumb.getAttribute('data-reviewer') || '';
+                    if (!images.length) return;
+                    render();
+                    box.classList.remove('d-none');
+                    box.setAttribute('aria-hidden', 'false');
+                });
+
+                if (prevBtn) prevBtn.addEventListener('click', function () {
+                    idx = (idx - 1 + images.length) % images.length;
+                    render();
+                });
+                if (nextBtn) nextBtn.addEventListener('click', function () {
+                    idx = (idx + 1) % images.length;
+                    render();
+                });
+                if (zoomBtn) zoomBtn.addEventListener('click', function () { applyZoom(!zoomed); });
+                imgEl.addEventListener('click', function () { applyZoom(!zoomed); });
+                if (closeBtn) closeBtn.addEventListener('click', closeBox);
+                box.addEventListener('click', function (e) {
+                    if (e.target === box) closeBox();
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (box.classList.contains('d-none')) return;
+                    if (e.key === 'Escape') closeBox();
+                    if (e.key === 'ArrowLeft' && images.length > 1) { idx = (idx - 1 + images.length) % images.length; render(); }
+                    if (e.key === 'ArrowRight' && images.length > 1) { idx = (idx + 1) % images.length; render(); }
+                });
+            })();
+            </script>
         @else
             <div class="vr-empty bg-white rounded-4" style="box-shadow:var(--vr-shadow-xs);">
                 <i class="bi bi-chat-left-text"></i>

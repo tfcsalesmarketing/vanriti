@@ -223,6 +223,57 @@ class ReviewController extends Controller
         return redirect()->back()->with('success', 'Review rejected.');
     }
 
+    public function update(Request $request, Review $review)
+    {
+        $validated = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'title' => 'nullable|string|max:255',
+            'comment' => 'nullable|string|max:5000',
+            'status' => 'required|in:pending,approved,rejected',
+            'remove_image_ids' => 'nullable|array',
+            'remove_image_ids.*' => 'integer',
+            'images' => 'nullable|array',
+            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:4096',
+        ]);
+
+        $review->update([
+            'rating' => (int) $validated['rating'],
+            'title' => $validated['title'] ?? null,
+            'comment' => $validated['comment'] ?? null,
+            'status' => $validated['status'],
+        ]);
+
+        if (! empty($validated['remove_image_ids'])) {
+            $toRemove = $review->images()->whereIn('id', $validated['remove_image_ids'])->get();
+            foreach ($toRemove as $img) {
+                if ($img->path && ! str_starts_with($img->path, 'http')) {
+                    \Illuminate\Support\Facades\Storage::disk($img->disk ?: 'public')->delete($img->path);
+                }
+                $img->delete();
+            }
+        }
+
+        if ($request->hasFile('images')) {
+            $nextSort = (int) ($review->images()->max('sort_order') ?? -1) + 1;
+            foreach ($request->file('images') as $file) {
+                $path = $file->store('reviews/' . $review->id, 'public');
+                $review->images()->create([
+                    'path' => $path,
+                    'disk' => 'public',
+                    'mime_type' => $file->getMimeType(),
+                    'size' => $file->getSize(),
+                    'sort_order' => $nextSort++,
+                ]);
+            }
+        }
+
+        if ($review->product) {
+            $this->recomputeProductRatings($review->product);
+        }
+
+        return redirect()->back()->with('success', 'Review updated.');
+    }
+
     public function destroy(Review $review)
     {
         $product = $review->product;

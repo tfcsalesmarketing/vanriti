@@ -112,6 +112,9 @@
                         <td class="small text-muted">{{ $review->created_at->format('d M Y') }}</td>
                         <td class="text-end">
                             <div class="d-flex gap-1 justify-content-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary" title="Edit" data-bs-toggle="modal" data-bs-target="#editReviewModal{{ $review->id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
                                 @if ($review->status !== 'approved')
                                     <form method="POST" action="{{ route('admin.reviews.approve', $review->id) }}">
                                         @csrf
@@ -146,6 +149,70 @@
 </div>
 
 {{-- ── Reviews CSV Import Modal ─────────────────────────────────────── --}}
+@foreach ($reviews as $review)
+<div class="modal fade" id="editReviewModal{{ $review->id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form method="POST" action="{{ route('admin.reviews.update', $review->id) }}" enctype="multipart/form-data" class="modal-content">
+            @csrf
+            @method('PUT')
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Review #{{ $review->id }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Rating</label>
+                        <select name="rating" class="form-select form-select-sm" required>
+                            @for ($r = 5; $r >= 1; $r--)
+                                <option value="{{ $r }}" @selected((int) $review->rating === $r)>{{ $r }} Star{{ $r > 1 ? 's' : '' }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Status</label>
+                        <select name="status" class="form-select form-select-sm" required>
+                            <option value="approved" @selected($review->status === 'approved')>Approved</option>
+                            <option value="pending" @selected($review->status === 'pending')>Pending</option>
+                            <option value="rejected" @selected($review->status === 'rejected')>Rejected</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Review Title</label>
+                    <input type="text" name="title" class="form-control form-control-sm" value="{{ $review->title }}" maxlength="255">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Comment</label>
+                    <textarea name="comment" rows="3" class="form-control form-control-sm" maxlength="5000">{{ $review->comment }}</textarea>
+                </div>
+                @if ($review->images->isNotEmpty())
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold d-block">Existing Images <span class="text-muted fw-normal">(check to remove)</span></label>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach ($review->images as $img)
+                                <label class="d-flex flex-column align-items-center border rounded p-1 bg-light" style="cursor:pointer;">
+                                    <img src="{{ image_url($img->path) }}" alt="" width="64" height="64" class="rounded mb-1" style="object-fit:cover;">
+                                    <span class="small text-danger"><input type="checkbox" name="remove_image_ids[]" value="{{ $img->id }}" class="form-check-input me-1">Remove</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+                <div>
+                    <label class="form-label small fw-semibold">Add New Images</label>
+                    <input type="file" name="images[]" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" multiple>
+                    <div class="form-text">JPG, PNG, or WEBP (max 4MB each).</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endforeach
 <div class="modal fade" id="importReviewsModal" tabindex="-1" aria-labelledby="importReviewsModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <form method="POST" action="{{ route('admin.reviews.import') }}" enctype="multipart/form-data">
