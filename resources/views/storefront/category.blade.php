@@ -97,9 +97,9 @@
             <p class="mt-2 mb-0">No products in this category yet.</p>
         </div>
     @else
-        <div class="row g-4 vr-stagger">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 g-md-4 vr-stagger">
             @foreach ($products as $product)
-                <div class="col-6 col-xl-3">
+                <div class="col">
                     @include('storefront.partials.product-card', ['product' => $product])
                 </div>
             @endforeach

@@ -776,9 +776,9 @@ img { max-width: 100%; height: auto; }
 
 @media (min-width: 992px) {
     .vr-product-slider .vr-slider-item {
-        /* EXACTLY 4 PRODUCT CARDS IN A SINGLE ROW ON DESKTOP */
-        flex: 0 0 calc((100% - (3 * 16px)) / 4) !important;
-        max-width: calc((100% - (3 * 16px)) / 4) !important;
+        /* EXACTLY 5 PRODUCT CARDS IN A SINGLE ROW ON DESKTOP */
+        flex: 0 0 calc((100% - (4 * 16px)) / 5) !important;
+        max-width: calc((100% - (4 * 16px)) / 5) !important;
     }
 }
 
