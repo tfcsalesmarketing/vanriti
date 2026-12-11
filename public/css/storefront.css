@@ -2924,28 +2924,8 @@ img { max-width: 100%; height: auto; }
     transform: scale(0.88);
 }
 
-.vr-dock-item.active,
 .vr-dock-item:hover {
     color: #FFFFFF;
-}
-
-.vr-dock-item.active .vr-dock-icon {
-    background: transparent;
-    color: #FFFFFF;
-    transform: translateY(-2px) scale(1.08);
-}
-
-.vr-dock-item.active::after {
-    content: '';
-    position: absolute;
-    bottom: -2px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: #E5C158;
-    box-shadow: 0 0 10px #E5C158, 0 0 4px #E5C158;
 }
 
 /* Center Home Accent - Clean & Uniform */
@@ -7205,7 +7185,7 @@ img { max-width: 100%; height: auto; }
 
 /* Elegant Title strictly aligned across all 3 cards */
 .vr-cat-name-showcase {
-    font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+    font-family: var(--vr-font-sans);
     font-size: 1.45rem;
     font-weight: 600;
     color: #111827;

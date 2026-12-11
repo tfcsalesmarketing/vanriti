@@ -7,7 +7,7 @@
     <div class="container" style="max-width: 580px;">
         <div class="text-center mb-4">
             <a href="{{ route('home') }}" class="d-inline-block text-decoration-none">
-                <span class="fs-2 fw-bold" style="font-family: 'Cinzel', serif; letter-spacing: 2px; color: var(--vr-green, #172B18);">VANRITI</span>
+                <span class="fs-2 fw-bold" style="font-family: var(--vr-font-sans, 'Inter', system-ui, -apple-system, sans-serif); letter-spacing: 2px; color: var(--vr-green, #172B18);">VANRITI</span>
                 <span class="d-block small text-muted text-uppercase" style="letter-spacing: 3px; font-size: 0.7rem;">Ayurveda & Nature</span>
             </a>
         </div>

@@ -155,7 +155,7 @@
 
 /* Typography */
 .vr-brand-name {
-    font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+    font-family: var(--vr-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
     font-weight: 700;
     font-size: 1.45rem;
     letter-spacing: 0.18em;
@@ -263,7 +263,7 @@
 }
 
 .vr-form-heading {
-    font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+    font-family: var(--vr-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
     font-weight: 700;
     font-size: 1.45rem;
     color: #1A301D;

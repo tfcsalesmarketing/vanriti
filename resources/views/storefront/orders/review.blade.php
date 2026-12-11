@@ -13,7 +13,7 @@
                     <span class="badge bg-success-subtle text-success px-3 py-1.5 rounded-pill fw-semibold border border-success-subtle">
                         <i class="ri-checkbox-circle-fill me-1"></i> Verified Delivery &middot; {{ $order->order_number }}
                     </span>
-                    <h2 class="h3 fw-bold mt-2 mb-1" style="color: #1C3C24; font-family: 'Playfair Display', serif;">Share Your Experience</h2>
+                    <h2 class="h3 fw-bold mt-2 mb-1" style="color: #1C3C24; font-family: var(--vr-font-sans, 'Inter', system-ui, -apple-system, sans-serif);">Share Your Experience</h2>
                     <p class="text-muted small">Your feedback helps fellow botanical wellness seekers.</p>
                 </div>
 

@@ -314,35 +314,35 @@
             <span class="vr-dock-label">Category</span>
         </button>
 
-        {{-- Item 3: Home (Home Icon - Clean Uniform Styling) --}}
-        <a href="{{ route('home') }}" class="vr-dock-item {{ request()->routeIs('home') ? 'active' : '' }}" aria-label="Go to homepage">
+        {{-- Item 3: Home --}}
+        <a href="{{ route('home') }}" class="vr-dock-item" aria-label="Go to homepage">
             <div class="vr-dock-icon">
-                <i class="{{ request()->routeIs('home') ? 'ri-home-5-fill' : 'ri-home-5-line' }}" aria-hidden="true"></i>
+                <i class="ri-home-5-line" aria-hidden="true"></i>
             </div>
             <span class="vr-dock-label">Home</span>
         </a>
 
         {{-- Item 4: Account (User Icon) --}}
         @auth('web')
-            <button type="button" class="vr-dock-item {{ request()->routeIs('account.*') ? 'active' : '' }}" data-bs-toggle="offcanvas" data-bs-target="#vrUserPanel" aria-controls="vrUserPanel" aria-label="My account">
+            <button type="button" class="vr-dock-item" data-bs-toggle="offcanvas" data-bs-target="#vrUserPanel" aria-controls="vrUserPanel" aria-label="My account">
                 <div class="vr-dock-icon">
-                    <i class="{{ request()->routeIs('account.*') ? 'ri-user-3-fill' : 'ri-user-3-line' }}" aria-hidden="true"></i>
+                    <i class="ri-user-3-line" aria-hidden="true"></i>
                 </div>
                 <span class="vr-dock-label">Account</span>
             </button>
         @else
-            <button type="button" class="vr-dock-item {{ request()->routeIs('login') ? 'active' : '' }}" data-bs-toggle="offcanvas" data-bs-target="#vrUserPanel" aria-controls="vrUserPanel" aria-label="Sign in to your account">
+            <button type="button" class="vr-dock-item" data-bs-toggle="offcanvas" data-bs-target="#vrUserPanel" aria-controls="vrUserPanel" aria-label="Sign in to your account">
                 <div class="vr-dock-icon">
-                    <i class="{{ request()->routeIs('login') ? 'ri-user-3-fill' : 'ri-user-3-line' }}" aria-hidden="true"></i>
+                    <i class="ri-user-3-line" aria-hidden="true"></i>
                 </div>
                 <span class="vr-dock-label">Sign In</span>
             </button>
         @endauth
 
         {{-- Item 5: Cart (Bag Icon) --}}
-        <a href="{{ route('cart.index') }}" class="vr-dock-item js-cart-drawer-trigger {{ request()->routeIs('cart.*') ? 'active' : '' }}" aria-label="View shopping cart">
+        <a href="{{ route('cart.index') }}" class="vr-dock-item js-cart-drawer-trigger" aria-label="View shopping cart">
             <div class="vr-dock-icon position-relative">
-                <i class="{{ request()->routeIs('cart.*') ? 'ri-shopping-bag-3-fill' : 'ri-shopping-bag-3-line' }}" aria-hidden="true"></i>
+                <i class="ri-shopping-bag-3-line" aria-hidden="true"></i>
                 @if ($cartCount > 0)
                     <span class="vr-dock-badge js-cart-count">{{ $cartCount }}</span>
                 @else

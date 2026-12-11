@@ -14,7 +14,7 @@
 }
 
 .vr-cart-title {
-    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    font-family: var(--vr-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
     font-size: clamp(1.85rem, 3.2vw, 2.35rem);
     font-weight: 700;
     color: #1C3C24;
@@ -358,7 +358,7 @@
 }
 
 .vr-summary-title {
-    font-family: 'Playfair Display', Georgia, serif;
+    font-family: var(--vr-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
     font-size: 1.35rem;
     font-weight: 700;
     color: #1C3C24;
@@ -712,7 +712,7 @@
                      style="width: 80px; height: 80px; background: #EBF3ED; color: #1C3C24; font-size: 2.4rem;">
                     <i class="ri-shopping-bag-line"></i>
                 </div>
-                <h4 class="fw-bold mb-2 text-dark" style="font-family: 'Playfair Display', Georgia, serif;">Your Cart is Empty</h4>
+                <h4 class="fw-bold mb-2 text-dark" style="font-family: var(--vr-font-sans, 'Inter', system-ui, -apple-system, sans-serif);">Your Cart is Empty</h4>
                 <p class="text-muted small mb-4">Looks like you haven't added any natural wellness essentials to your cart yet.</p>
                 <a href="{{ route('shop.index') }}" class="btn vr-btn-checkout mx-auto" style="max-width: 260px;">
                     <i class="ri-compass-line me-1"></i> Start Shopping
