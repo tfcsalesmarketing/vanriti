@@ -1791,30 +1791,30 @@ img { max-width: 100%; height: auto; }
     color: #ffffff;
 }
 
-/* Product Detail Page Wishlist Icon: Red bg + white heart, vice versa when liked */
+/* Product Detail Page Wishlist Icon: Same as share icon; heart turns green when liked */
 .vr-wish-btn.vr-pdp-wish-btn {
-    background: #dc2626;
-    border-color: #dc2626;
-    color: #ffffff;
-    box-shadow: 0 3px 10px rgba(220, 38, 38, 0.22);
+    background: #ffffff;
+    border-color: var(--vr-border);
+    color: var(--vr-text);
+    box-shadow: var(--vr-shadow-xs);
 }
 .vr-wish-btn.vr-pdp-wish-btn:hover {
-    background: #b91c1c;
-    border-color: #b91c1c;
-    color: #ffffff;
+    background: #f8faf8;
+    border-color: var(--vr-green-dark);
+    color: var(--vr-green-dark);
 }
 .vr-wish-btn.vr-pdp-wish-btn.liked {
     background: #ffffff;
-    border-color: #dc2626;
-    color: #dc2626;
+    border-color: var(--vr-green-dark);
+    color: var(--vr-green-dark);
 }
 .vr-wish-btn.vr-pdp-wish-btn.liked i {
-    color: #dc2626;
+    color: var(--vr-green-dark);
 }
 .vr-wish-btn.vr-pdp-wish-btn.liked:hover {
-    background: #fef2f2;
-    border-color: #b91c1c;
-    color: #b91c1c;
+    background: #f0fdf4;
+    border-color: var(--vr-green);
+    color: var(--vr-green);
 }
 .vr-card-cart-btn:disabled {
     opacity: 0.5;
