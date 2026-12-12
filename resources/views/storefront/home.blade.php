@@ -494,11 +494,11 @@
                             </div>
                             <div class="vr-review-comment">
                                 &ldquo;{{ Str::limit($rev->comment, 130) }}&rdquo;
-                                <a href="#vrFullReview{{ $rev->id }}"
-                                   class="glightbox-review fw-bold text-decoration-none ms-1"
-                                   style="color: var(--vr-green-dark);"
-                                   data-gallery="home-reviews">Read more</a>
                             </div>
+                            <a href="#vrFullReview{{ $rev->id }}"
+                               class="glightbox-review d-inline-block mt-1 mb-2 small fw-bold text-decoration-none"
+                               style="color: var(--vr-green-dark);"
+                               data-gallery="home-reviews">Read more</a>
                         </div>
 
                         @if ($revProduct)
