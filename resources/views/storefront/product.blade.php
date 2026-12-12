@@ -558,20 +558,7 @@
             </div>
         @endif
 
-        @if ($product->warnings)
-            <div class="accordion-item">
-                <h2 class="accordion-header">
-                    <button class="accordion-button collapsed text-danger" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-warnings">
-                        <i class="bi bi-exclamation-triangle me-1"></i>Warnings
-                    </button>
-                </h2>
-                <div id="collapse-warnings" class="accordion-collapse collapse" data-bs-parent="#vrProductAccordion">
-                    <div class="accordion-body">
-                        {!! Str::contains($product->warnings, ['<p', '<ul', '<ol', '<li', '<b', '<strong', '<div']) ? clean_html($product->warnings) : nl2br(e($product->warnings)) !!}
-                    </div>
-                </div>
-            </div>
-        @endif
+        {{-- Warnings section hidden on storefront product detail page --}}
 
         @if ($product->precautions)
             <div class="accordion-item">
