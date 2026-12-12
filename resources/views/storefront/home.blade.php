@@ -260,7 +260,7 @@
                         $revParts = preg_split('/\s+/', $revName) ?: ['C'];
                         $revInitials = strtoupper(mb_substr($revParts[0], 0, 1) . (isset($revParts[1]) ? mb_substr($revParts[1], 0, 1) : ''));
                     @endphp
-                    <div class="vr-review-card">
+                    <div class="vr-review-card" style="cursor: pointer;" onclick="if (!event.target.closest('a, button')) { this.querySelector('.glightbox-review')?.click(); }">
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-2">
                                 <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0" style="width: 36px; height: 36px; background: var(--vr-green-dark); font-size: 0.78rem;">
@@ -280,13 +280,11 @@
                             </div>
                             <div class="vr-review-comment">
                                 &ldquo;{{ Str::limit($rev->comment, 130) }}&rdquo;
+                                <a href="#vrFullReview{{ $rev->id }}"
+                                   class="glightbox-review fw-bold text-decoration-none ms-1"
+                                   style="color: var(--vr-green-dark);"
+                                   data-gallery="home-reviews">Read more</a>
                             </div>
-                            <a href="#vrFullReview{{ $rev->id }}"
-                               class="glightbox-review d-inline-block mt-1 mb-2 small fw-semibold text-decoration-none"
-                               style="color: var(--vr-green-dark);"
-                               data-gallery="home-reviews">
-                                See full review <i class="bi bi-arrow-up-right"></i>
-                            </a>
                         </div>
 
                         @if ($revProduct)
@@ -334,15 +332,15 @@
                                 @endif
                                 <p class="text-muted mb-3" style="line-height: 1.6;">&ldquo;{{ $rev->comment }}&rdquo;</p>
                                 @if ($revProduct)
-                                    <div class="d-flex align-items-center justify-content-between pt-3 border-top">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <img src="{{ $revThumb ? image_url($revThumb) : asset('images/placeholder.png') }}" alt="{{ $revProduct->name }}" width="42" height="42" class="rounded" style="object-fit: cover;">
-                                            <div>
-                                                <div class="small fw-semibold">{{ $revProduct->name }}</div>
+                                    <div class="d-flex align-items-center justify-content-between gap-3 pt-3 border-top">
+                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                            <img src="{{ $revThumb ? image_url($revThumb) : asset('images/placeholder.png') }}" alt="{{ $revProduct->name }}" width="42" height="42" class="rounded flex-shrink-0" style="object-fit: cover;">
+                                            <div class="min-w-0">
+                                                <div class="small fw-semibold text-truncate">{{ $revProduct->name }}</div>
                                                 <div class="small fw-bold" style="color: #263D25;">{{ format_price($revProduct->selling_price) }}</div>
                                             </div>
                                         </div>
-                                        <a href="{{ route('product.show', $revProduct) }}" class="btn btn-sm btn-success">Shop Now</a>
+                                        <a href="{{ route('product.show', $revProduct) }}" class="btn btn-vr btn-sm px-3 text-nowrap flex-shrink-0">Shop Now</a>
                                     </div>
                                 @endif
                             </div>
@@ -694,13 +692,21 @@ document.addEventListener('DOMContentLoaded', function () {
         prevBtn.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
-            slider.scrollBy({ left: -getCardStep(), behavior: 'smooth' });
+            if (slider.scrollLeft <= 2) {
+                slider.scrollTo({ left: Math.max(0, slider.scrollWidth - slider.clientWidth), behavior: 'smooth' });
+            } else {
+                slider.scrollBy({ left: -getCardStep(), behavior: 'smooth' });
+            }
         });
 
         nextBtn.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
-            slider.scrollBy({ left: getCardStep(), behavior: 'smooth' });
+            if (slider.scrollLeft + slider.clientWidth >= slider.scrollWidth - 2) {
+                slider.scrollTo({ left: 0, behavior: 'smooth' });
+            } else {
+                slider.scrollBy({ left: getCardStep(), behavior: 'smooth' });
+            }
         });
 
         // Mouse Drag to Scroll for Desktop
