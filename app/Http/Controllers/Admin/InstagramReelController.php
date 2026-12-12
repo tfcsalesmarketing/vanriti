@@ -69,6 +69,7 @@ class InstagramReelController extends Controller
             'thumbnail_url' => 'nullable|url|max:500',
             'thumbnail_file' => 'nullable|image|mimes:jpeg,png,webp,jpg|max:5120',
             'product_id' => 'nullable|exists:products,id',
+            'product_sku' => 'nullable|string|max:100|exists:products,sku',
             'views_count' => 'nullable|string|max:50',
             'likes_count' => 'nullable|integer|min:0',
             'shares_count' => 'nullable|integer|min:0',
@@ -78,6 +79,19 @@ class InstagramReelController extends Controller
 
         $validated['is_active'] = $request->boolean('is_active');
         $validated['sort_order'] = (int) ($validated['sort_order'] ?? 0);
+
+        if (array_key_exists('product_sku', $validated)) {
+            $sku = trim((string) ($validated['product_sku'] ?? ''));
+            $validated['product_id'] = $sku !== ''
+                ? \App\Models\Product::where('sku', $sku)->value('id')
+                : null;
+            unset($validated['product_sku']);
+        }
+
+        if (! empty($validated['product_sku'])) {
+            $validated['product_id'] = \App\Models\Product::where('sku', trim($validated['product_sku']))->value('id');
+        }
+        unset($validated['product_sku']);
 
         if (! empty($validated['instagram_url'])) {
             $validated['instagram_shortcode'] = InstagramReel::extractShortcode($validated['instagram_url']);
@@ -128,6 +142,7 @@ class InstagramReelController extends Controller
             'thumbnail_url' => 'nullable|url|max:500',
             'thumbnail_file' => 'nullable|image|mimes:jpeg,png,webp,jpg|max:5120',
             'product_id' => 'nullable|exists:products,id',
+            'product_sku' => 'nullable|string|max:100|exists:products,sku',
             'views_count' => 'nullable|string|max:50',
             'likes_count' => 'nullable|integer|min:0',
             'shares_count' => 'nullable|integer|min:0',
@@ -137,6 +152,19 @@ class InstagramReelController extends Controller
 
         $validated['is_active'] = $request->boolean('is_active');
         $validated['sort_order'] = (int) ($validated['sort_order'] ?? 0);
+
+        if (array_key_exists('product_sku', $validated)) {
+            $sku = trim((string) ($validated['product_sku'] ?? ''));
+            $validated['product_id'] = $sku !== ''
+                ? \App\Models\Product::where('sku', $sku)->value('id')
+                : null;
+            unset($validated['product_sku']);
+        }
+
+        if (! empty($validated['product_sku'])) {
+            $validated['product_id'] = \App\Models\Product::where('sku', trim($validated['product_sku']))->value('id');
+        }
+        unset($validated['product_sku']);
 
         if (! empty($validated['instagram_url'])) {
             $validated['instagram_shortcode'] = InstagramReel::extractShortcode($validated['instagram_url']);

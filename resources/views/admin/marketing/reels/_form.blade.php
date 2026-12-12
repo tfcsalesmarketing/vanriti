@@ -235,100 +235,19 @@
             @php
                 $selectedProdId = old('product_id', $reel->product_id ?? '');
                 $selectedProd = $selectedProdId ? $products->firstWhere('id', (int) $selectedProdId) : null;
+                $selectedSku = old('product_sku', $selectedProd?->sku ?? '');
             @endphp
-            <div class="mb-3 position-relative" id="vrReelProductDropdown">
-                <label for="vrReelProductToggle" class="form-label small fw-semibold">Featured Product</label>
-                <input type="hidden" name="product_id" id="product_id" value="{{ $selectedProdId }}">
-                <button type="button"
-                        id="vrReelProductToggle"
-                        class="form-select text-start d-flex align-items-center justify-content-between @error('product_id') is-invalid @enderror">
-                    <span id="vrReelProductLabel" class="text-truncate">
-                        @if ($selectedProd)
-                            {{ $selectedProd->name }} ({{ $selectedProd->sku }}) — {{ format_price($selectedProd->selling_price) }}
-                        @else
-                            — None (Video only) —
-                        @endif
-                    </span>
-                </button>
-                <div id="vrReelProductMenu"
-                     class="bg-white border rounded shadow-sm position-absolute start-0 end-0 mt-1"
-                     style="display: none; top: 100%; z-index: 1055;">
-                    <div class="p-2 border-bottom bg-light">
-                        <input type="text"
-                               id="vrReelProductSearch"
-                               class="form-control form-control-sm"
-                               placeholder="Search by product name or SKU...">
-                    </div>
-                    <div id="vrReelProductList" style="max-height: 240px; overflow-y: auto;">
-                        <button type="button"
-                                class="dropdown-item small py-2 js-vr-reel-prod-opt"
-                                data-id=""
-                                data-label="— None (Video only) —"
-                                data-search="">
-                            — None (Video only) —
-                        </button>
-                        @foreach ($products as $prod)
-                            <button type="button"
-                                    class="dropdown-item small py-2 js-vr-reel-prod-opt"
-                                    data-id="{{ $prod->id }}"
-                                    data-label="{{ $prod->name }} ({{ $prod->sku }}) — {{ format_price($prod->selling_price) }}"
-                                    data-search="{{ strtolower($prod->name . ' ' . $prod->sku) }}">
-                                <div class="fw-semibold text-truncate">{{ $prod->name }}</div>
-                                <div class="text-muted" style="font-size: 0.75rem;">SKU: {{ $prod->sku }} · {{ format_price($prod->selling_price) }}</div>
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-                @error('product_id') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+            <div class="mb-3">
+                <label for="product_sku" class="form-label small fw-semibold">Featured Product SKU <span class="text-muted fw-normal">(optional)</span></label>
+                <input type="text"
+                       name="product_sku"
+                       id="product_sku"
+                       class="form-control @error('product_sku') is-invalid @enderror"
+                       value="{{ $selectedSku }}"
+                       placeholder="e.g. VAN-AMLA-100 (leave blank for video only)">
+                <div class="form-text small">Enter the exact product SKU code to attach a product card to this reel.</div>
+                @error('product_sku') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
             </div>
-            <script>
-            (function () {
-                var wrap = document.getElementById('vrReelProductDropdown');
-                var toggle = document.getElementById('vrReelProductToggle');
-                var menu = document.getElementById('vrReelProductMenu');
-                var search = document.getElementById('vrReelProductSearch');
-                var hidden = document.getElementById('product_id');
-                var label = document.getElementById('vrReelProductLabel');
-                if (!wrap || !toggle || !menu || !hidden) return;
-
-                toggle.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    var isOpen = menu.style.display === 'block';
-                    menu.style.display = isOpen ? 'none' : 'block';
-                    if (!isOpen && search) {
-                        search.value = '';
-                        wrap.querySelectorAll('.js-vr-reel-prod-opt').forEach(function (el) { el.style.display = ''; });
-                        setTimeout(function () { search.focus(); }, 20);
-                    }
-                });
-
-                if (search) {
-                    search.addEventListener('input', function () {
-                        var q = search.value.trim().toLowerCase();
-                        wrap.querySelectorAll('.js-vr-reel-prod-opt').forEach(function (el) {
-                            var hay = el.getAttribute('data-search') || '';
-                            el.style.display = (q !== '' && hay !== '' && hay.indexOf(q) === -1) ? 'none' : '';
-                        });
-                    });
-                    search.addEventListener('click', function (e) { e.stopPropagation(); });
-                }
-
-                wrap.querySelectorAll('.js-vr-reel-prod-opt').forEach(function (opt) {
-                    opt.addEventListener('click', function (e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        hidden.value = opt.getAttribute('data-id') || '';
-                        if (label) label.textContent = opt.getAttribute('data-label') || '— None (Video only) —';
-                        menu.style.display = 'none';
-                    });
-                });
-
-                document.addEventListener('click', function (e) {
-                    if (!wrap.contains(e.target)) menu.style.display = 'none';
-                });
-            })();
-            </script>
         </div>
 
         {{-- Display & Ordering Settings --}}
