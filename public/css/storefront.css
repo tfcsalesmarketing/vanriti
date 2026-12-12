@@ -7302,6 +7302,20 @@ img { max-width: 100%; height: auto; }
     display: none;
 }
 
+@media (max-width: 768px) {
+    .glightbox-container .gnext,
+    .glightbox-container .gprev {
+        display: flex !important;
+        opacity: 0.9 !important;
+        width: 36px !important;
+        height: 36px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+    }
+    .glightbox-container .gprev { left: 8px !important; }
+    .glightbox-container .gnext { right: 8px !important; }
+}
+
 /* 2 visible on mobile */
 .vr-review-card {
     flex: 0 0 calc((100% - 12px) / 2);
