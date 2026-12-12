@@ -13,7 +13,7 @@
             </p>
 
             <div class="row g-3">
-                <div class="col-md-6">
+                <div class="col-md-6" id="vrVideoFileCol">
                     <label for="video_file" class="form-label small fw-semibold">
                         Upload Video File <span class="text-muted fw-normal">(MP4, MOV, WebM — Max 100MB)</span>
                     </label>
@@ -25,7 +25,7 @@
                     <div class="form-text small">Recommended: Under 40MB for optimal mobile streaming speed.</div>
                     @error('video_file') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-6" id="vrVideoUrlCol">
                     <label for="video_url" class="form-label small fw-semibold">
                         Or Video Path / URL <span class="text-muted fw-normal">(Storage / CDN / Cloud)</span>
                     </label>
@@ -328,6 +328,33 @@ document.addEventListener('DOMContentLoaded', function () {
     var form = document.getElementById('vrReelForm');
     var fileInput = document.getElementById('video_file');
     var urlInput = document.getElementById('video_url');
+    var fileCol = document.getElementById('vrVideoFileCol');
+    var urlCol = document.getElementById('vrVideoUrlCol');
+
+    function syncVideoSourceVisibility() {
+        var hasFile = !!(fileInput && fileInput.files && fileInput.files.length > 0);
+        var hasUrl = !!(urlInput && urlInput.value.trim() !== '');
+        if (urlCol) urlCol.classList.toggle('d-none', hasFile);
+        if (fileCol) fileCol.classList.toggle('d-none', !hasFile && hasUrl);
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener('change', function () {
+            if (fileInput.files && fileInput.files.length > 0 && urlInput) {
+                urlInput.value = '';
+            }
+            syncVideoSourceVisibility();
+        });
+    }
+    if (urlInput) {
+        urlInput.addEventListener('input', function () {
+            if (urlInput.value.trim() !== '' && fileInput) {
+                fileInput.value = '';
+            }
+            syncVideoSourceVisibility();
+        });
+    }
+    syncVideoSourceVisibility();
     var infoBox = document.getElementById('vrFileInfoBox');
     var fileName = document.getElementById('vrFileName');
     var fileSize = document.getElementById('vrFileSize');

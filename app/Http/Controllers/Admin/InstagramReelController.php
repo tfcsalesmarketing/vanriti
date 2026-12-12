@@ -45,8 +45,8 @@ class InstagramReelController extends Controller
         ]);
 
         $file = $request->file('video_file');
-        $path = $file->store('reels', 'public');
-        $videoUrl = 'storage/' . $path;
+        $path = $file->store('reels', 's3');
+        $videoUrl = $path;
 
         return response()->json([
             'success' => true,
@@ -64,7 +64,7 @@ class InstagramReelController extends Controller
             'title' => 'nullable|string|max:255',
             'caption' => 'nullable|string|max:1000',
             'video_file' => 'nullable|file|mimes:mp4,mov,webm,m4v,ogg|max:102400', // 100MB
-            'video_url' => 'nullable|url|max:500',
+            'video_url' => 'nullable|string|max:500',
             'instagram_url' => 'nullable|url|max:500',
             'thumbnail_url' => 'nullable|url|max:500',
             'thumbnail_file' => 'nullable|image|mimes:jpeg,png,webp,jpg|max:5120',
@@ -85,14 +85,12 @@ class InstagramReelController extends Controller
 
         // Handle uploaded video file
         if ($request->hasFile('video_file')) {
-            $path = $request->file('video_file')->store('reels', 'public');
-            $validated['video_url'] = 'storage/' . $path;
+            $validated['video_url'] = $request->file('video_file')->store('reels', 's3');
         }
 
         // Handle uploaded thumbnail cover image
         if ($request->hasFile('thumbnail_file')) {
-            $path = $request->file('thumbnail_file')->store('reels/thumbnails', 'public');
-            $validated['thumbnail_url'] = 'storage/' . $path;
+            $validated['thumbnail_url'] = $request->file('thumbnail_file')->store('reels/thumbnails', 's3');
         }
 
         $reel = InstagramReel::create($validated);
@@ -125,7 +123,7 @@ class InstagramReelController extends Controller
             'title' => 'nullable|string|max:255',
             'caption' => 'nullable|string|max:1000',
             'video_file' => 'nullable|file|mimes:mp4,mov,webm,m4v,ogg|max:102400',
-            'video_url' => 'nullable|url|max:500',
+            'video_url' => 'nullable|string|max:500',
             'instagram_url' => 'nullable|url|max:500',
             'thumbnail_url' => 'nullable|url|max:500',
             'thumbnail_file' => 'nullable|image|mimes:jpeg,png,webp,jpg|max:5120',
@@ -148,22 +146,28 @@ class InstagramReelController extends Controller
 
         // Handle video replacement
         if ($request->hasFile('video_file')) {
-            if ($reel->video_url && str_starts_with($reel->video_url, 'storage/reels/')) {
-                Storage::disk('public')->delete(str_replace('storage/', '', $reel->video_url));
+            if ($reel->video_url && ! str_starts_with($reel->video_url, 'http')) {
+                if (str_starts_with($reel->video_url, 'storage/reels/')) {
+                    Storage::disk('public')->delete(str_replace('storage/', '', $reel->video_url));
+                } else {
+                    Storage::disk('s3')->delete($reel->video_url);
+                }
             }
-            $path = $request->file('video_file')->store('reels', 'public');
-            $validated['video_url'] = 'storage/' . $path;
+            $validated['video_url'] = $request->file('video_file')->store('reels', 's3');
         } elseif (! empty($validated['video_url'])) {
             // Updated to a direct URL
         }
 
         // Handle thumbnail replacement
         if ($request->hasFile('thumbnail_file')) {
-            if ($reel->thumbnail_url && str_starts_with($reel->thumbnail_url, 'storage/reels/')) {
-                Storage::disk('public')->delete(str_replace('storage/', '', $reel->thumbnail_url));
+            if ($reel->thumbnail_url && ! str_starts_with($reel->thumbnail_url, 'http')) {
+                if (str_starts_with($reel->thumbnail_url, 'storage/reels/')) {
+                    Storage::disk('public')->delete(str_replace('storage/', '', $reel->thumbnail_url));
+                } else {
+                    Storage::disk('s3')->delete($reel->thumbnail_url);
+                }
             }
-            $path = $request->file('thumbnail_file')->store('reels/thumbnails', 'public');
-            $validated['thumbnail_url'] = 'storage/' . $path;
+            $validated['thumbnail_url'] = $request->file('thumbnail_file')->store('reels/thumbnails', 's3');
         }
 
         $reel->update($validated);
