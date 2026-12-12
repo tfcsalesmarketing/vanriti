@@ -192,183 +192,6 @@
 </section>
 @endif
 
-{{-- BANNER SLOT 2: AFTER CATEGORY IMAGES SHOWCASE --}}
-@include('storefront.partials.section-banner', ['banner' => $slot2Banner])
-
-{{-- 3. MULTIPLE SECTIONS FOR EACH CATEGORY WITH PRODUCT SLIDERS (LIKE KHETIKA) --}}
-@if (isset($categorySections) && $categorySections->isNotEmpty())
-    @foreach ($categorySections as $catSection)
-        @if ($catSection->products->isNotEmpty())
-            <section class="vr-section vr-category-shelf py-4 py-md-5">
-                <div class="container">
-                    <div class="d-flex align-items-end justify-content-between mb-3 mb-md-4 vr-animate-in">
-                        <div>
-                            <h2 class="vr-section-title mb-1">{{ $catSection->name }}</h2>
-                            @if ($catSection->description)
-                                <p class="vr-section-sub mb-0">{{ $catSection->description }}</p>
-                            @endif
-                        </div>
-                        <a href="{{ route('shop.category', $catSection->slug) }}" class="vr-link-more">
-                            View all <i class="bi bi-arrow-right"></i>
-                        </a>
-                    </div>
-                    <div class="vr-slider-wrapper position-relative">
-                        <button type="button" class="vr-slider-nav prev js-slider-prev" aria-label="Previous products in {{ $catSection->name }}">
-                            <i class="bi bi-chevron-left"></i>
-                        </button>
-                        <div class="vr-product-slider">
-                            @foreach ($catSection->products as $catProduct)
-                                <div class="vr-slider-item">
-                                    @include('storefront.partials.product-card', ['product' => $catProduct])
-                                </div>
-                            @endforeach
-                        </div>
-                        <button type="button" class="vr-slider-nav next js-slider-next" aria-label="Next products in {{ $catSection->name }}">
-                            <i class="bi bi-chevron-right"></i>
-                        </button>
-                    </div>
-                </div>
-            </section>
-        @endif
-    @endforeach
-@endif
-
-{{-- BANNER SLOT 3: BEFORE REVIEWS SECTION --}}
-@include('storefront.partials.section-banner', ['banner' => $slot3Banner])
-
-{{-- 4. REVIEWS SECTION WITH PRODUCT "SHOP NOW" (5 ON DESKTOP, 3 ON MOBILE, DISTINCT PRODUCTS) --}}
-@if (isset($homepageReviews) && $homepageReviews->isNotEmpty())
-<section class="vr-section vr-section-reviews">
-    <div class="container">
-        <div class="d-flex align-items-end justify-content-between mb-3 mb-md-4 vr-animate-in">
-            <div>
-                <h2 class="vr-section-title mb-1">Customer Reviews &amp; Stories</h2>
-                <p class="vr-section-sub mb-0">Feedback from verified buyers</p>
-            </div>
-            <a href="{{ route('shop.index') }}" class="vr-link-more">Shop all products <i class="bi bi-arrow-right"></i></a>
-        </div>
-        <div class="vr-slider-wrapper position-relative">
-            <button type="button" class="vr-slider-nav prev js-slider-prev" aria-label="Previous customer reviews">
-                <i class="bi bi-chevron-left"></i>
-            </button>
-            <div class="vr-reviews-slider-track">
-                @foreach ($homepageReviews as $rev)
-                    @php
-                        $revProduct = $rev->product;
-                        $revThumb = $revProduct?->getPrimaryImage()?->image_path;
-                        $revName = trim((string) ($rev->reviewer_name ?: 'Customer'));
-                        $revParts = preg_split('/\s+/', $revName) ?: ['C'];
-                        $revInitials = strtoupper(mb_substr($revParts[0], 0, 1) . (isset($revParts[1]) ? mb_substr($revParts[1], 0, 1) : ''));
-                    @endphp
-                    <div class="vr-review-card" style="cursor: pointer;" onclick="if (!event.target.closest('a, button')) { this.querySelector('.glightbox-review')?.click(); }">
-                        <div>
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0" style="width: 36px; height: 36px; background: var(--vr-green-dark); font-size: 0.78rem;">
-                                    {{ $revInitials }}
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="vr-review-author text-truncate">{{ $revName }}</div>
-                                    <div class="vr-review-verified">
-                                        <i class="bi bi-patch-check-fill"></i> Verified Buyer
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="vr-review-stars mb-2">
-                                @for ($s = 1; $s <= 5; $s++)
-                                    <i class="bi bi-star{{ $s <= (int) $rev->rating ? '-fill' : '' }}"></i>
-                                @endfor
-                            </div>
-                            <div class="vr-review-comment">
-                                &ldquo;{{ Str::limit($rev->comment, 130) }}&rdquo;
-                                <a href="#vrFullReview{{ $rev->id }}"
-                                   class="glightbox-review fw-bold text-decoration-none ms-1"
-                                   style="color: var(--vr-green-dark);"
-                                   data-gallery="home-reviews">Read more</a>
-                            </div>
-                        </div>
-
-                        @if ($revProduct)
-                            <div class="vr-review-product-box">
-                                <img src="{{ $revThumb ? image_url($revThumb) : asset('images/placeholder.png') }}"
-                                     alt="{{ $revProduct->name }}"
-                                     class="vr-review-prod-thumb"
-                                     loading="lazy"
-                                     width="44"
-                                     height="44">
-                                <div class="vr-review-prod-info">
-                                    <a href="{{ route('product.show', $revProduct) }}" class="vr-review-prod-title">
-                                        {{ $revProduct->name }}
-                                    </a>
-                                    <div class="vr-review-prod-price">
-                                        {{ format_price($revProduct->selling_price) }}
-                                    </div>
-                                </div>
-                                <a href="{{ route('product.show', $revProduct) }}" class="vr-review-shop-btn" aria-label="Shop {{ $revProduct->name }}">
-                                    Shop Now <i class="bi bi-arrow-right"></i>
-                                </a>
-                            </div>
-                        @endif
-
-                        {{-- Hidden full review card for GLightbox scroller --}}
-                        <div id="vrFullReview{{ $rev->id }}" style="display: none;">
-                            <div class="p-4 bg-white rounded-3 text-dark" style="max-width: 520px; margin: 0 auto;">
-                                <div class="d-flex align-items-center gap-3 mb-3">
-                                    <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0" style="width: 44px; height: 44px; background: #263D25; font-size: 0.9rem;">
-                                        {{ $revInitials }}
-                                    </div>
-                                    <div>
-                                        <div class="fw-bold">{{ $revName }}</div>
-                                        <div class="small text-success fw-semibold"><i class="bi bi-patch-check-fill me-1"></i>Verified Buyer</div>
-                                    </div>
-                                    <div class="ms-auto small text-muted">{{ $rev->created_at?->format('d M Y') }}</div>
-                                </div>
-                                <div class="mb-2" style="color: #eab308;">
-                                    @for ($s = 1; $s <= 5; $s++)
-                                        <i class="bi bi-star{{ $s <= (int) $rev->rating ? '-fill' : '' }}"></i>
-                                    @endfor
-                                </div>
-                                @if ($rev->title)
-                                    <div class="fw-semibold mb-1">{{ $rev->title }}</div>
-                                @endif
-                                <p class="text-muted mb-3" style="line-height: 1.6;">&ldquo;{{ $rev->comment }}&rdquo;</p>
-                                @if ($revProduct)
-                                    <div class="d-flex align-items-center justify-content-between gap-3 pt-3 border-top">
-                                        <div class="d-flex align-items-center gap-2 min-w-0">
-                                            <img src="{{ $revThumb ? image_url($revThumb) : asset('images/placeholder.png') }}" alt="{{ $revProduct->name }}" width="42" height="42" class="rounded flex-shrink-0" style="object-fit: cover;">
-                                            <div class="min-w-0">
-                                                <div class="small fw-semibold text-truncate">{{ $revProduct->name }}</div>
-                                                <div class="small fw-bold" style="color: #263D25;">{{ format_price($revProduct->selling_price) }}</div>
-                                            </div>
-                                        </div>
-                                        <a href="{{ route('product.show', $revProduct) }}" class="btn btn-vr btn-sm px-3 text-nowrap flex-shrink-0">Shop Now</a>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-            <button type="button" class="vr-slider-nav next js-slider-next" aria-label="Next customer reviews">
-                <i class="bi bi-chevron-right"></i>
-            </button>
-        </div>
-    </div>
-</section>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/css/glightbox.min.css">
-<script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js" nonce="{{ $cspNonce }}"></script>
-<script nonce="{{ $cspNonce }}">
-document.addEventListener('DOMContentLoaded', function () {
-    if (typeof GLightbox === 'function') {
-        GLightbox({
-            selector: '.glightbox-review',
-            touchNavigation: true,
-            loop: true
-        });
-    }
-});
-</script>
-@endif
-
 @if (isset($reels) && $reels->isNotEmpty())
     <section class="vr-section vr-section-reels py-5" id="vrReelsSection">
         <div class="container">
@@ -581,6 +404,183 @@ document.addEventListener('DOMContentLoaded', function () {
 
     {{-- Toast Notification for Share / Copy --}}
     <div class="vr-reel-toast d-none" id="vrReelToast">Link copied to clipboard!</div>
+@endif
+
+{{-- BANNER SLOT 2: AFTER CATEGORY IMAGES SHOWCASE --}}
+@include('storefront.partials.section-banner', ['banner' => $slot2Banner])
+
+{{-- 3. MULTIPLE SECTIONS FOR EACH CATEGORY WITH PRODUCT SLIDERS (LIKE KHETIKA) --}}
+@if (isset($categorySections) && $categorySections->isNotEmpty())
+    @foreach ($categorySections as $catSection)
+        @if ($catSection->products->isNotEmpty())
+            <section class="vr-section vr-category-shelf py-4 py-md-5">
+                <div class="container">
+                    <div class="d-flex align-items-end justify-content-between mb-3 mb-md-4 vr-animate-in">
+                        <div>
+                            <h2 class="vr-section-title mb-1">{{ $catSection->name }}</h2>
+                            @if ($catSection->description)
+                                <p class="vr-section-sub mb-0">{{ $catSection->description }}</p>
+                            @endif
+                        </div>
+                        <a href="{{ route('shop.category', $catSection->slug) }}" class="vr-link-more">
+                            View all <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="vr-slider-wrapper position-relative">
+                        <button type="button" class="vr-slider-nav prev js-slider-prev" aria-label="Previous products in {{ $catSection->name }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <div class="vr-product-slider">
+                            @foreach ($catSection->products as $catProduct)
+                                <div class="vr-slider-item">
+                                    @include('storefront.partials.product-card', ['product' => $catProduct])
+                                </div>
+                            @endforeach
+                        </div>
+                        <button type="button" class="vr-slider-nav next js-slider-next" aria-label="Next products in {{ $catSection->name }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        @endif
+    @endforeach
+@endif
+
+{{-- BANNER SLOT 3: BEFORE REVIEWS SECTION --}}
+@include('storefront.partials.section-banner', ['banner' => $slot3Banner])
+
+{{-- 4. REVIEWS SECTION WITH PRODUCT "SHOP NOW" (5 ON DESKTOP, 3 ON MOBILE, DISTINCT PRODUCTS) --}}
+@if (isset($homepageReviews) && $homepageReviews->isNotEmpty())
+<section class="vr-section vr-section-reviews">
+    <div class="container">
+        <div class="d-flex align-items-end justify-content-between mb-3 mb-md-4 vr-animate-in">
+            <div>
+                <h2 class="vr-section-title mb-1">Customer Reviews &amp; Stories</h2>
+                <p class="vr-section-sub mb-0">Feedback from verified buyers</p>
+            </div>
+            <a href="{{ route('shop.index') }}" class="vr-link-more">Shop all products <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="vr-slider-wrapper position-relative">
+            <button type="button" class="vr-slider-nav prev js-slider-prev" aria-label="Previous customer reviews">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <div class="vr-reviews-slider-track">
+                @foreach ($homepageReviews as $rev)
+                    @php
+                        $revProduct = $rev->product;
+                        $revThumb = $revProduct?->getPrimaryImage()?->image_path;
+                        $revName = trim((string) ($rev->reviewer_name ?: 'Customer'));
+                        $revParts = preg_split('/\s+/', $revName) ?: ['C'];
+                        $revInitials = strtoupper(mb_substr($revParts[0], 0, 1) . (isset($revParts[1]) ? mb_substr($revParts[1], 0, 1) : ''));
+                    @endphp
+                    <div class="vr-review-card" style="cursor: pointer;" onclick="if (!event.target.closest('a, button')) { this.querySelector('.glightbox-review')?.click(); }">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0" style="width: 36px; height: 36px; background: var(--vr-green-dark); font-size: 0.78rem;">
+                                    {{ $revInitials }}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="vr-review-author text-truncate">{{ $revName }}</div>
+                                    <div class="vr-review-verified">
+                                        <i class="bi bi-patch-check-fill"></i> Verified Buyer
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="vr-review-stars mb-2">
+                                @for ($s = 1; $s <= 5; $s++)
+                                    <i class="bi bi-star{{ $s <= (int) $rev->rating ? '-fill' : '' }}"></i>
+                                @endfor
+                            </div>
+                            <div class="vr-review-comment">
+                                &ldquo;{{ Str::limit($rev->comment, 130) }}&rdquo;
+                                <a href="#vrFullReview{{ $rev->id }}"
+                                   class="glightbox-review fw-bold text-decoration-none ms-1"
+                                   style="color: var(--vr-green-dark);"
+                                   data-gallery="home-reviews">Read more</a>
+                            </div>
+                        </div>
+
+                        @if ($revProduct)
+                            <div class="vr-review-product-box">
+                                <img src="{{ $revThumb ? image_url($revThumb) : asset('images/placeholder.png') }}"
+                                     alt="{{ $revProduct->name }}"
+                                     class="vr-review-prod-thumb"
+                                     loading="lazy"
+                                     width="44"
+                                     height="44">
+                                <div class="vr-review-prod-info">
+                                    <a href="{{ route('product.show', $revProduct) }}" class="vr-review-prod-title">
+                                        {{ $revProduct->name }}
+                                    </a>
+                                    <div class="vr-review-prod-price">
+                                        {{ format_price($revProduct->selling_price) }}
+                                    </div>
+                                </div>
+                                <a href="{{ route('product.show', $revProduct) }}" class="vr-review-shop-btn" aria-label="Shop {{ $revProduct->name }}">
+                                    Shop Now <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        @endif
+
+                        {{-- Hidden full review card for GLightbox scroller --}}
+                        <div id="vrFullReview{{ $rev->id }}" style="display: none;">
+                            <div class="p-4 bg-white rounded-3 text-dark" style="max-width: 520px; margin: 0 auto;">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0" style="width: 44px; height: 44px; background: #263D25; font-size: 0.9rem;">
+                                        {{ $revInitials }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">{{ $revName }}</div>
+                                        <div class="small text-success fw-semibold"><i class="bi bi-patch-check-fill me-1"></i>Verified Buyer</div>
+                                    </div>
+                                    <div class="ms-auto small text-muted">{{ $rev->created_at?->format('d M Y') }}</div>
+                                </div>
+                                <div class="mb-2" style="color: #eab308;">
+                                    @for ($s = 1; $s <= 5; $s++)
+                                        <i class="bi bi-star{{ $s <= (int) $rev->rating ? '-fill' : '' }}"></i>
+                                    @endfor
+                                </div>
+                                @if ($rev->title)
+                                    <div class="fw-semibold mb-1">{{ $rev->title }}</div>
+                                @endif
+                                <p class="text-muted mb-3" style="line-height: 1.6;">&ldquo;{{ $rev->comment }}&rdquo;</p>
+                                @if ($revProduct)
+                                    <div class="d-flex align-items-center justify-content-between gap-3 pt-3 border-top">
+                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                            <img src="{{ $revThumb ? image_url($revThumb) : asset('images/placeholder.png') }}" alt="{{ $revProduct->name }}" width="42" height="42" class="rounded flex-shrink-0" style="object-fit: cover;">
+                                            <div class="min-w-0">
+                                                <div class="small fw-semibold text-truncate">{{ $revProduct->name }}</div>
+                                                <div class="small fw-bold" style="color: #263D25;">{{ format_price($revProduct->selling_price) }}</div>
+                                            </div>
+                                        </div>
+                                        <a href="{{ route('product.show', $revProduct) }}" class="btn btn-vr btn-sm px-3 text-nowrap flex-shrink-0">Shop Now</a>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <button type="button" class="vr-slider-nav next js-slider-next" aria-label="Next customer reviews">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+</section>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/css/glightbox.min.css">
+<script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js" nonce="{{ $cspNonce }}"></script>
+<script nonce="{{ $cspNonce }}">
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof GLightbox === 'function') {
+        GLightbox({
+            selector: '.glightbox-review',
+            touchNavigation: true,
+            loop: true
+        });
+    }
+});
+</script>
 @endif
 
 @if (isset($recentBlogs) && $recentBlogs->isNotEmpty())

@@ -7302,10 +7302,10 @@ img { max-width: 100%; height: auto; }
     display: none;
 }
 
-/* 3 visible on mobile */
+/* 2 visible on mobile */
 .vr-review-card {
-    flex: 0 0 calc((100% - 24px) / 3);
-    min-width: calc((100% - 24px) / 3);
+    flex: 0 0 calc((100% - 12px) / 2);
+    min-width: calc((100% - 12px) / 2);
     scroll-snap-align: start;
     background: #ffffff;
     border: 1px solid rgba(38, 61, 37, 0.08);
