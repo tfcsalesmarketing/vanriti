@@ -314,13 +314,104 @@ class ProductController extends Controller
     protected function buildAPlusPayload(Request $request, ?array $existing = null): ?array
     {
         $rawModules = $request->input('a_plus_modules');
-        if (! is_array($rawModules)) {
+        $rawBlocks = $request->input('a_plus_blocks');
+        if (! is_array($rawModules) && ! is_array($rawBlocks)) {
             return $existing;
         }
 
         $existingModules = collect($existing['modules'] ?? [])->keyBy('type');
         $modules = [];
         $sortOrder = 1;
+
+        // Dynamic Custom A+ Blocks (Banner, Cards, Slider, Paragraph)
+        if (is_array($rawBlocks)) {
+            foreach ($rawBlocks as $blockIdx => $block) {
+                if (! is_array($block) || empty($block['type'])) {
+                    continue;
+                }
+                $type = (string) $block['type'];
+                if ($type === 'custom_banner') {
+                    $img = trim((string) ($block['image'] ?? ''));
+                    if ($request->hasFile("a_plus_block_files.{$blockIdx}.image")) {
+                        $img = $request->file("a_plus_block_files.{$blockIdx}.image")->store('a-plus', 's3');
+                    }
+                    if ($img !== '' || ! empty($block['title']) || ! empty($block['subtitle'])) {
+                        $modules[] = [
+                            'type' => 'custom_banner',
+                            'sort_order' => $sortOrder++,
+                            'image' => $img ?: null,
+                            'title' => trim((string) ($block['title'] ?? '')),
+                            'subtitle' => trim((string) ($block['subtitle'] ?? '')),
+                            'link_text' => trim((string) ($block['link_text'] ?? '')),
+                            'link_url' => trim((string) ($block['link_url'] ?? '')),
+                        ];
+                    }
+                } elseif ($type === 'custom_paragraph') {
+                    $heading = trim((string) ($block['heading'] ?? ''));
+                    $body = trim((string) ($block['body'] ?? ''));
+                    if ($heading !== '' || $body !== '') {
+                        $modules[] = [
+                            'type' => 'custom_paragraph',
+                            'sort_order' => $sortOrder++,
+                            'heading' => $heading,
+                            'body' => $body,
+                            'align' => in_array($block['align'] ?? 'left', ['left', 'center'], true) ? $block['align'] : 'left',
+                        ];
+                    }
+                } elseif ($type === 'custom_cards') {
+                    $cards = [];
+                    foreach ((array) ($block['cards'] ?? []) as $cIdx => $card) {
+                        $cImg = trim((string) ($card['image'] ?? ''));
+                        if ($request->hasFile("a_plus_block_files.{$blockIdx}.cards.{$cIdx}.image")) {
+                            $cImg = $request->file("a_plus_block_files.{$blockIdx}.cards.{$cIdx}.image")->store('a-plus', 's3');
+                        }
+                        if ($cImg !== '' || ! empty($card['title']) || ! empty($card['text'])) {
+                            $cards[] = [
+                                'image' => $cImg ?: null,
+                                'title' => trim((string) ($card['title'] ?? '')),
+                                'text' => trim((string) ($card['text'] ?? '')),
+                            ];
+                        }
+                    }
+                    if (! empty($cards)) {
+                        $modules[] = [
+                            'type' => 'custom_cards',
+                            'sort_order' => $sortOrder++,
+                            'heading' => trim((string) ($block['heading'] ?? '')),
+                            'columns' => in_array((int) ($block['columns'] ?? 3), [2, 3, 4], true) ? (int) $block['columns'] : 3,
+                            'cards' => $cards,
+                        ];
+                    }
+                } elseif ($type === 'custom_slider') {
+                    $slides = [];
+                    foreach ((array) ($block['slides'] ?? []) as $sIdx => $slide) {
+                        $sImg = trim((string) ($slide['image'] ?? ''));
+                        if ($request->hasFile("a_plus_block_files.{$blockIdx}.slides.{$sIdx}.image")) {
+                            $sImg = $request->file("a_plus_block_files.{$blockIdx}.slides.{$sIdx}.image")->store('a-plus', 's3');
+                        }
+                        if ($sImg !== '') {
+                            $slides[] = [
+                                'image' => $sImg,
+                                'title' => trim((string) ($slide['title'] ?? '')),
+                                'caption' => trim((string) ($slide['caption'] ?? '')),
+                            ];
+                        }
+                    }
+                    if (! empty($slides)) {
+                        $modules[] = [
+                            'type' => 'custom_slider',
+                            'sort_order' => $sortOrder++,
+                            'heading' => trim((string) ($block['heading'] ?? '')),
+                            'slides' => $slides,
+                        ];
+                    }
+                }
+            }
+        }
+
+        if (! is_array($rawModules)) {
+            return ['version' => 2, 'modules' => $modules];
+        }
 
         // 1. Hero Banner
         if (isset($rawModules['hero_banner'])) {

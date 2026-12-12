@@ -38,11 +38,204 @@
             When <strong>Enabled</strong>, the custom modules configured below will display. When disabled, the storefront automatically renders the elegant smart fallback.
         </p>
 
-        <div class="d-flex justify-content-end mb-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-primary" onclick="vrAddAPlusBlock('custom_banner')">
+                    <i class="bi bi-image me-1"></i> + Add Banner
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="vrAddAPlusBlock('custom_cards')">
+                    <i class="bi bi-grid-3x3-gap me-1"></i> + Add Cards Grid
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="vrAddAPlusBlock('custom_slider')">
+                    <i class="bi bi-images me-1"></i> + Add Slider
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="vrAddAPlusBlock('custom_paragraph')">
+                    <i class="bi bi-text-paragraph me-1"></i> + Add Paragraph / Text
+                </button>
+            </div>
             <button type="button" class="btn btn-sm btn-outline-success" id="btnAutoDraftAPlus">
                 <i class="bi bi-magic me-1"></i> Auto-Draft Template from Product Details
             </button>
         </div>
+
+        @php
+            $customBlocks = collect($modules)->filter(fn ($m) => in_array($m['type'] ?? '', ['custom_banner', 'custom_cards', 'custom_slider', 'custom_paragraph'], true))->values()->all();
+        @endphp
+        <div id="vrAPlusDynamicBlocks" class="d-flex flex-column gap-3 mb-4"></div>
+
+        <script>
+        (function () {
+            var container = document.getElementById('vrAPlusDynamicBlocks');
+            if (!container) return;
+            var blockCounter = 0;
+
+            function esc(str) {
+                return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function renderBlockWrapper(idx, title, bodyHtml) {
+                var card = document.createElement('div');
+                card.className = 'card border shadow-xs vr-aplus-dyn-block';
+                card.innerHTML = `
+                    <div class="card-header bg-light py-2 px-3 d-flex align-items-center justify-content-between">
+                        <span class="fw-semibold small text-dark">${title}</span>
+                        <div class="d-flex align-items-center gap-1">
+                            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" onclick="vrMoveAPlusBlock(this, -1)" title="Move Up">&uarr;</button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" onclick="vrMoveAPlusBlock(this, 1)" title="Move Down">&darr;</button>
+                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="this.closest('.vr-aplus-dyn-block').remove()" title="Remove">&times;</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-3">${bodyHtml}</div>
+                `;
+                return card;
+            }
+
+            window.vrMoveAPlusBlock = function (btn, dir) {
+                var block = btn.closest('.vr-aplus-dyn-block');
+                if (!block) return;
+                if (dir < 0 && block.previousElementSibling) {
+                    container.insertBefore(block, block.previousElementSibling);
+                } else if (dir > 0 && block.nextElementSibling) {
+                    container.insertBefore(block.nextElementSibling, block);
+                }
+            };
+
+            window.vrAddCardItem = function (btn, bIdx) {
+                var list = btn.closest('.vr-cards-wrap').querySelector('.vr-cards-list');
+                var cIdx = list.children.length;
+                var row = document.createElement('div');
+                row.className = 'border rounded p-2 bg-light position-relative';
+                row.innerHTML = `
+                    <button type="button" class="btn btn-xs btn-outline-danger position-absolute top-0 end-0 m-1 py-0 px-1" onclick="this.parentElement.remove()">&times;</button>
+                    <div class="row g-2">
+                        <div class="col-md-4"><input type="file" name="a_plus_block_files[${bIdx}][cards][${cIdx}][image]" class="form-control form-control-sm" accept="image/*"><input type="text" name="a_plus_blocks[${bIdx}][cards][${cIdx}][image]" class="form-control form-control-sm mt-1" placeholder="Or image URL/S3 key"></div>
+                        <div class="col-md-4"><input type="text" name="a_plus_blocks[${bIdx}][cards][${cIdx}][title]" class="form-control form-control-sm" placeholder="Card Title"></div>
+                        <div class="col-md-4"><textarea name="a_plus_blocks[${bIdx}][cards][${cIdx}][text]" rows="2" class="form-control form-control-sm" placeholder="Card description..."></textarea></div>
+                    </div>
+                `;
+                list.appendChild(row);
+            };
+
+            window.vrAddSlideItem = function (btn, bIdx) {
+                var list = btn.closest('.vr-slides-wrap').querySelector('.vr-slides-list');
+                var sIdx = list.children.length;
+                var row = document.createElement('div');
+                row.className = 'border rounded p-2 bg-light position-relative';
+                row.innerHTML = `
+                    <button type="button" class="btn btn-xs btn-outline-danger position-absolute top-0 end-0 m-1 py-0 px-1" onclick="this.parentElement.remove()">&times;</button>
+                    <div class="row g-2">
+                        <div class="col-md-4"><input type="file" name="a_plus_block_files[${bIdx}][slides][${sIdx}][image]" class="form-control form-control-sm" accept="image/*"><input type="text" name="a_plus_blocks[${bIdx}][slides][${sIdx}][image]" class="form-control form-control-sm mt-1" placeholder="Or slide image URL/S3 key"></div>
+                        <div class="col-md-4"><input type="text" name="a_plus_blocks[${bIdx}][slides][${sIdx}][title]" class="form-control form-control-sm" placeholder="Slide Title (optional)"></div>
+                        <div class="col-md-4"><input type="text" name="a_plus_blocks[${bIdx}][slides][${sIdx}][caption]" class="form-control form-control-sm" placeholder="Slide Caption (optional)"></div>
+                    </div>
+                `;
+                list.appendChild(row);
+            };
+
+            window.vrAddAPlusBlock = function (type, data) {
+                data = data || {};
+                var idx = blockCounter++;
+                var html = `<input type="hidden" name="a_plus_blocks[${idx}][type]" value="${type}">`;
+                var title = 'Block';
+
+                if (type === 'custom_banner') {
+                    title = 'Banner Block';
+                    html += `
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Upload Banner Image (S3)</label>
+                                <input type="file" name="a_plus_block_files[${idx}][image]" class="form-control form-control-sm" accept="image/*">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Or Image URL / S3 Path</label>
+                                <input type="text" name="a_plus_blocks[${idx}][image]" class="form-control form-control-sm" value="${esc(data.image)}" placeholder="a-plus/... or https://...">
+                            </div>
+                            <div class="col-md-6"><input type="text" name="a_plus_blocks[${idx}][title]" class="form-control form-control-sm" value="${esc(data.title)}" placeholder="Banner Heading (optional)"></div>
+                            <div class="col-md-6"><input type="text" name="a_plus_blocks[${idx}][subtitle]" class="form-control form-control-sm" value="${esc(data.subtitle)}" placeholder="Banner Subtitle (optional)"></div>
+                            <div class="col-md-6"><input type="text" name="a_plus_blocks[${idx}][link_text]" class="form-control form-control-sm" value="${esc(data.link_text)}" placeholder="Button Text (optional)"></div>
+                            <div class="col-md-6"><input type="text" name="a_plus_blocks[${idx}][link_url]" class="form-control form-control-sm" value="${esc(data.link_url)}" placeholder="Button URL (optional)"></div>
+                        </div>
+                    `;
+                } else if (type === 'custom_paragraph') {
+                    title = 'Paragraph / Text Block';
+                    html += `
+                        <div class="row g-2">
+                            <div class="col-md-8"><input type="text" name="a_plus_blocks[${idx}][heading]" class="form-control form-control-sm" value="${esc(data.heading)}" placeholder="Section Heading (optional)"></div>
+                            <div class="col-md-4">
+                                <select name="a_plus_blocks[${idx}][align]" class="form-select form-select-sm">
+                                    <option value="left" ${data.align === 'center' ? '' : 'selected'}>Align Left</option>
+                                    <option value="center" ${data.align === 'center' ? 'selected' : ''}>Align Center</option>
+                                </select>
+                            </div>
+                            <div class="col-12"><textarea name="a_plus_blocks[${idx}][body]" rows="4" class="form-control form-control-sm" placeholder="Write paragraph or HTML content...">${esc(data.body)}</textarea></div>
+                        </div>
+                    `;
+                } else if (type === 'custom_cards') {
+                    title = 'Cards Grid Block';
+                    var cards = Array.isArray(data.cards) && data.cards.length ? data.cards : [{}, {}, {}];
+                    var cardsHtml = cards.map(function (c, cIdx) {
+                        return `
+                            <div class="border rounded p-2 bg-light position-relative">
+                                <button type="button" class="btn btn-xs btn-outline-danger position-absolute top-0 end-0 m-1 py-0 px-1" onclick="this.parentElement.remove()">&times;</button>
+                                <div class="row g-2">
+                                    <div class="col-md-4"><input type="file" name="a_plus_block_files[${idx}][cards][${cIdx}][image]" class="form-control form-control-sm" accept="image/*"><input type="text" name="a_plus_blocks[${idx}][cards][${cIdx}][image]" class="form-control form-control-sm mt-1" value="${esc(c.image)}" placeholder="Or image URL/S3 key"></div>
+                                    <div class="col-md-4"><input type="text" name="a_plus_blocks[${idx}][cards][${cIdx}][title]" class="form-control form-control-sm" value="${esc(c.title)}" placeholder="Card Title"></div>
+                                    <div class="col-md-4"><textarea name="a_plus_blocks[${idx}][cards][${cIdx}][text]" rows="2" class="form-control form-control-sm" placeholder="Card description...">${esc(c.text)}</textarea></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    html += `
+                        <div class="vr-cards-wrap">
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-8"><input type="text" name="a_plus_blocks[${idx}][heading]" class="form-control form-control-sm" value="${esc(data.heading)}" placeholder="Cards Section Heading (optional)"></div>
+                                <div class="col-md-4">
+                                    <select name="a_plus_blocks[${idx}][columns]" class="form-select form-select-sm">
+                                        <option value="2" ${Number(data.columns) === 2 ? 'selected' : ''}>2 Columns</option>
+                                        <option value="3" ${!data.columns || Number(data.columns) === 3 ? 'selected' : ''}>3 Columns</option>
+                                        <option value="4" ${Number(data.columns) === 4 ? 'selected' : ''}>4 Columns</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="vr-cards-list d-flex flex-column gap-2 mb-2">${cardsHtml}</div>
+                            <button type="button" class="btn btn-xs btn-outline-primary" onclick="vrAddCardItem(this, ${idx})">+ Add Card</button>
+                        </div>
+                    `;
+                } else if (type === 'custom_slider') {
+                    title = 'Image Slider Block';
+                    var slides = Array.isArray(data.slides) && data.slides.length ? data.slides : [{}, {}];
+                    var slidesHtml = slides.map(function (s, sIdx) {
+                        return `
+                            <div class="border rounded p-2 bg-light position-relative">
+                                <button type="button" class="btn btn-xs btn-outline-danger position-absolute top-0 end-0 m-1 py-0 px-1" onclick="this.parentElement.remove()">&times;</button>
+                                <div class="row g-2">
+                                    <div class="col-md-4"><input type="file" name="a_plus_block_files[${idx}][slides][${sIdx}][image]" class="form-control form-control-sm" accept="image/*"><input type="text" name="a_plus_blocks[${idx}][slides][${sIdx}][image]" class="form-control form-control-sm mt-1" value="${esc(s.image)}" placeholder="Or slide image URL/S3 key"></div>
+                                    <div class="col-md-4"><input type="text" name="a_plus_blocks[${idx}][slides][${sIdx}][title]" class="form-control form-control-sm" value="${esc(s.title)}" placeholder="Slide Title (optional)"></div>
+                                    <div class="col-md-4"><input type="text" name="a_plus_blocks[${idx}][slides][${sIdx}][caption]" class="form-control form-control-sm" value="${esc(s.caption)}" placeholder="Slide Caption (optional)"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    html += `
+                        <div class="vr-slides-wrap">
+                            <input type="text" name="a_plus_blocks[${idx}][heading]" class="form-control form-control-sm mb-2" value="${esc(data.heading)}" placeholder="Slider Heading (optional)">
+                            <div class="vr-slides-list d-flex flex-column gap-2 mb-2">${slidesHtml}</div>
+                            <button type="button" class="btn btn-xs btn-outline-primary" onclick="vrAddSlideItem(this, ${idx})">+ Add Slide</button>
+                        </div>
+                    `;
+                }
+
+                container.appendChild(renderBlockWrapper(idx, title, html));
+            };
+
+            var initialBlocks = @json($customBlocks);
+            if (Array.isArray(initialBlocks)) {
+                initialBlocks.forEach(function (b) {
+                    if (b && b.type) vrAddAPlusBlock(b.type, b);
+                });
+            }
+        })();
+        </script>
 
         <div class="accordion" id="vrAPlusModulesAccordion">
             <!-- MODULE 1: Cinematic Brand Hero Banner -->
