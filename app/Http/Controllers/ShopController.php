@@ -65,7 +65,7 @@ class ShopController extends Controller
             ->with(['categories', 'images', 'variants', 'activeVariants', 'approvedReviews'])
             ->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $ids)->active())
             ->orderByDesc('created_at')
-            ->paginate(12)
+            ->paginate(20)
             ->withQueryString();
 
         return view('storefront.category', [
@@ -125,6 +125,6 @@ class ShopController extends Controller
             default => $queryBuilder->orderByDesc('created_at'),
         };
 
-        return $queryBuilder->paginate(12)->withQueryString();
+        return $queryBuilder->paginate(20)->withQueryString();
     }
 }
