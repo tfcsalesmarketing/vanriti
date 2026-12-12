@@ -156,7 +156,12 @@
             @csrf
             @method('PUT')
             <div class="modal-header">
-                <h5 class="modal-title">Edit Review #{{ $review->id }}</h5>
+                <div>
+                    <h5 class="modal-title mb-0">Edit Review #{{ $review->id }}</h5>
+                    @if ($review->product)
+                        <div class="small text-muted">{{ $review->product->name }}</div>
+                    @endif
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
