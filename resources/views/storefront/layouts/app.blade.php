@@ -383,6 +383,21 @@
 
         window.vrFastCheckoutEnabled = !!fastEnabled;
 
+        window.addEventListener('popstate', function () {
+            var overlays = document.querySelectorAll('#fastrr-checkout-container, .fastrr-checkout-modal, [id*="fastrr"], [class*="fastrr-modal"], iframe[src*="fastrr"], iframe[src*="shiprocket"]');
+            if (overlays.length > 0) {
+                overlays.forEach(function (el) {
+                    if (el.tagName === 'IFRAME' && el.parentElement && el.parentElement !== document.body) {
+                        el.parentElement.remove();
+                    } else {
+                        el.remove();
+                    }
+                });
+                document.body.style.overflow = '';
+                document.documentElement.style.overflow = '';
+            }
+        });
+
         window.vrLaunchFastCheckout = function (event, opts, btn) {
             opts = opts || {};
             var mode = opts.mode || (opts.productId ? 'buy_now' : 'cart');
@@ -441,6 +456,9 @@
                     if (openOffcanvas && window.bootstrap && window.bootstrap.Offcanvas) {
                         var drawerInstance = window.bootstrap.Offcanvas.getInstance(openOffcanvas);
                         if (drawerInstance) drawerInstance.hide();
+                    }
+                    if (window.history && typeof window.history.pushState === 'function') {
+                        window.history.pushState({ vrFastCheckoutOpen: true }, '', window.location.href);
                     }
                     window.HeadlessCheckout.addToCart(event || window.event, data.token, {
                         fallbackUrl: targetFallback,
