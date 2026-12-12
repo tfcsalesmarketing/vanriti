@@ -242,6 +242,7 @@ Route::post('/cart/save-whatsapp', [\App\Http\Controllers\CartController::class,
 // ---------- Public Shoppable Reels Interactions ----------
 Route::post('/reels/{reel}/like', [\App\Http\Controllers\ReelInteractionController::class, 'like'])->name('reels.like');
 Route::post('/reels/{reel}/share', [\App\Http\Controllers\ReelInteractionController::class, 'share'])->name('reels.share');
+Route::post('/reels/{reel}/view', [\App\Http\Controllers\ReelInteractionController::class, 'view'])->name('reels.view');
 
 
 

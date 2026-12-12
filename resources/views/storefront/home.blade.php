@@ -403,6 +403,7 @@ document.addEventListener('DOMContentLoaded', function () {
                              data-shares="{{ $shares }}"
                              data-like-url="{{ route('reels.like', $reel) }}"
                              data-share-url="{{ route('reels.share', $reel) }}"
+                             data-view-url="{{ route('reels.view', $reel) }}"
                              @if ($taggedProduct)
                                  data-has-product="true"
                                  data-product-name="{{ $taggedProduct->name }}"
@@ -858,6 +859,28 @@ document.addEventListener('DOMContentLoaded', function () {
         if (index < 0 || index >= cards.length) return;
         currentIndex = index;
         var card = cards[index];
+
+        var viewUrl = card.getAttribute('data-view-url');
+        if (viewUrl) {
+            fetch(viewUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                }
+            }).then(function (r) { return r.json(); })
+              .then(function (data) {
+                  if (data && data.success && data.views) {
+                      card.setAttribute('data-views', data.views);
+                      var pill = card.querySelector('.vr-reel-views-pill');
+                      if (pill) pill.textContent = data.views + ' Views';
+                      if (cards[currentIndex] === card && viewsText) {
+                          viewsText.textContent = data.views;
+                      }
+                  }
+              }).catch(function () {});
+        }
 
         var reelId = card.getAttribute('data-id');
         var videoSrc = card.getAttribute('data-video');
