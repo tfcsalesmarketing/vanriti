@@ -350,14 +350,17 @@
             </div>
 
             {{-- Pincode Delivery & COD Estimator --}}
-            <div class="vr-pdp-check-card" id="vrPdpPincodeCard">
+            <div class="vr-pdp-check-card" id="vrPdpPincodeCard" style="background: #f9faef; border: 1.5px solid #96a47d; border-radius: 14px;">
                 <div class="vr-pdp-check-header">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
                         <label for="pdpPincodeInput" class="vr-pdp-check-title mb-0">
                             <i class="ri-map-pin-range-line"></i>
                             <span>Delivery &amp; COD Availability</span>
                         </label>
-                        <span class="vr-pdp-location-pill" id="vrPdpPincodeLocation"></span>
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <span class="vr-pdp-result-date small fw-semibold text-success" id="vrPdpDeliveryDate"></span>
+                            <span class="vr-pdp-location-pill" id="vrPdpPincodeLocation"></span>
+                        </span>
                     </div>
                 </div>
 
@@ -375,71 +378,67 @@
                     <button class="btn vr-pdp-capsule-btn" type="button" id="pdpPincodeCheckBtn">Check</button>
                 </div>
 
-                <div class="vr-pdp-result-box d-none" id="vrPdpPincodeResult">
-                    <div class="vr-pdp-result-main">
-                        <div class="vr-pdp-result-icon">
-                            <i class="ri-truck-line"></i>
-                        </div>
-                        <div class="vr-pdp-result-meta">
-                            <span class="vr-pdp-result-date" id="vrPdpDeliveryDate">Delivery in 2–4 days</span>
-                            <span class="vr-pdp-result-dispatch" id="vrPdpDispatchNote">Dispatches within 24 hours</span>
-                        </div>
-                    </div>
-                    <div class="vr-pdp-result-pills">
-                        <span class="vr-pdp-status-pill" id="vrPdpCodBadge">
-                            <i class="ri-checkbox-circle-fill"></i>
-                            <span id="vrPdpCodText">COD Available</span>
-                        </span>
-                        <span class="vr-pdp-status-pill">
-                            <i class="ri-shield-check-fill"></i>
-                            <span>{{ (float) setting('free_shipping_threshold', 0) <= 0 ? 'Free Delivery' : 'Free Delivery > ' . format_price(setting('free_shipping_threshold', 499)) }}</span>
-                        </span>
-                    </div>
-                </div>
-
                 <div class="vr-pdp-check-error d-none" id="vrPdpPincodeError"></div>
             </div>
 
-            {{-- Trust Highlights 2x2 Grid on Mobile / 4-Col on Desktop --}}
-            <div class="vr-pdp-trust-grid">
-                <div class="vr-pdp-trust-card">
-                    <div class="vr-pdp-trust-icon">
-                        <i class="ri-truck-line"></i>
-                    </div>
-                    <div class="vr-pdp-trust-info">
-                        <span class="vr-pdp-trust-title">Free Shipping</span>
-                        <span class="vr-pdp-trust-desc">{{ (float) setting('free_shipping_threshold', 0) <= 0 ? 'On All Orders' : 'Above ' . format_price(setting('free_shipping_threshold', 499)) }}</span>
-                    </div>
-                </div>
-
-                <div class="vr-pdp-trust-card">
-                    <div class="vr-pdp-trust-icon">
-                        <i class="ri-hand-coin-line"></i>
-                    </div>
-                    <div class="vr-pdp-trust-info">
-                        <span class="vr-pdp-trust-title">Cash on Delivery</span>
-                        <span class="vr-pdp-trust-desc">Pay at your doorstep</span>
-                    </div>
-                </div>
-
-                <div class="vr-pdp-trust-card">
-                    <div class="vr-pdp-trust-icon">
-                        <i class="ri-arrow-go-back-line"></i>
-                    </div>
-                    <div class="vr-pdp-trust-info">
-                        <span class="vr-pdp-trust-title">{{ setting('return_window_days', 7) }}-Day Returns</span>
-                        <span class="vr-pdp-trust-desc">Hassle-free process</span>
-                    </div>
-                </div>
-
-                <div class="vr-pdp-trust-card">
-                    <div class="vr-pdp-trust-icon">
-                        <i class="ri-verified-badge-line"></i>
-                    </div>
-                    <div class="vr-pdp-trust-info">
-                        <span class="vr-pdp-trust-title">100% Ayurvedic</span>
-                        <span class="vr-pdp-trust-desc">Pure &amp; cruelty-free</span>
-                    </div>
+            {{-- Free Delivery Animated Banner --}}
+            <style>
+                @keyframes vrFreeDeliveryMarquee {
+                    0% { transform: translateX(0); }
+                    100% { transform: translateX(-50%); }
+                }
+                .vr-fd-banner {
+                    background: #f9faef;
+                    border: 1.5px solid #263D25;
+                    border-radius: 8px;
+                    height: 46px;
+                    overflow: hidden;
+                    display: flex;
+                    align-items: center;
+                }
+                .vr-fd-track {
+                    display: flex;
+                    align-items: center;
+                    width: max-content;
+                    animation: vrFreeDeliveryMarquee 18s linear infinite;
+                }
+                .vr-fd-banner:hover .vr-fd-track {
+                    animation-play-state: paused;
+                }
+                .vr-fd-item {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 14px;
+                    padding-right: 36px;
+                    white-space: nowrap;
+                    font-size: 0.85rem;
+                    color: #263D25;
+                }
+                .vr-fd-badge {
+                    background: #263D25;
+                    color: #ffffff;
+                    font-weight: 700;
+                    padding: 3px 10px;
+                    border-radius: 4px;
+                    font-size: 0.8rem;
+                    letter-spacing: 0.2px;
+                }
+            </style>
+            <div class="vr-pdp-trust-banner vr-fd-banner mt-2 w-100">
+                <div class="vr-fd-track">
+                    @for($i = 0; $i < 4; $i++)
+                        <div class="vr-fd-item">
+                            <i class="ri-truck-fill fs-5"></i>
+                            <span class="vr-fd-badge">Free Delivery</span>
+                            <span>on all orders, across India</span>
+                            <span class="opacity-50">|</span>
+                            <i class="ri-map-pin-2-fill"></i>
+                            <span>Fast &amp; Reliable Nationwide Shipping</span>
+                            <span class="opacity-50">|</span>
+                            <i class="ri-verified-badge-fill"></i>
+                            <span>100% Pure &amp; Natural</span>
+                        </div>
+                    @endfor
                 </div>
             </div>
         </div>
@@ -1532,7 +1531,7 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
         if (!pin || pin.length !== 6 || !/^\d{6}$/.test(pin)) {
             errorBox.textContent = 'Please enter a valid 6-digit postal pincode.';
             errorBox.classList.remove('d-none');
-            resultBox.classList.add('d-none');
+            if (resultBox) resultBox.classList.add('d-none');
             return;
         }
 
@@ -1558,15 +1557,17 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
             if (!data.success || !data.serviceable) {
                 errorBox.textContent = data.message || 'We are currently unable to deliver to this pincode.';
                 errorBox.classList.remove('d-none');
-                resultBox.classList.add('d-none');
+                if (resultBox) resultBox.classList.add('d-none');
                 locationEl.textContent = '';
                 return;
             }
 
             errorBox.classList.add('d-none');
-            resultBox.classList.remove('d-none');
+            if (resultBox) resultBox.classList.remove('d-none');
             dateEl.textContent = 'Delivery by ' + (data.estimated_delivery || '3-5 days');
-            noteEl.textContent = data.dispatch_note || 'Dispatches within 24 hours';
+            if (noteEl) {
+                noteEl.textContent = data.dispatch_note || 'Dispatches within 24 hours';
+            }
             locationEl.textContent = data.location_display ? data.location_display : '';
             if (codText) {
                 codText.textContent = data.cod_available ? 'COD Available' : 'Prepaid Only';
@@ -1602,7 +1603,7 @@ window.dataLayer.push({!! json_encode($viewItemPayload, JSON_HEX_TAG | JSON_HEX_
         if (val.length === 6) {
             checkPincode(val);
         } else {
-            resultBox.classList.add('d-none');
+            if (resultBox) resultBox.classList.add('d-none');
             errorBox.classList.add('d-none');
             checkBtn.textContent = 'Check';
         }
