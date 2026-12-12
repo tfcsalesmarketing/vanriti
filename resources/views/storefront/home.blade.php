@@ -256,23 +256,37 @@
                     @php
                         $revProduct = $rev->product;
                         $revThumb = $revProduct?->getPrimaryImage()?->image_path;
+                        $revName = trim((string) ($rev->reviewer_name ?: 'Customer'));
+                        $revParts = preg_split('/\s+/', $revName) ?: ['C'];
+                        $revInitials = strtoupper(mb_substr($revParts[0], 0, 1) . (isset($revParts[1]) ? mb_substr($revParts[1], 0, 1) : ''));
                     @endphp
                     <div class="vr-review-card">
                         <div>
-                            <div class="vr-review-header">
-                                <div class="vr-review-author">{{ $rev->reviewer_name }}</div>
-                                <div class="vr-review-verified">
-                                    <i class="bi bi-patch-check-fill"></i> Verified Buyer
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0" style="width: 36px; height: 36px; background: var(--vr-green-dark); font-size: 0.78rem;">
+                                    {{ $revInitials }}
                                 </div>
-                                <div class="vr-review-stars">
-                                    @for ($s = 1; $s <= 5; $s++)
-                                        <i class="bi bi-star{{ $s <= (int) $rev->rating ? '-fill' : '' }}"></i>
-                                    @endfor
+                                <div class="min-w-0">
+                                    <div class="vr-review-author text-truncate">{{ $revName }}</div>
+                                    <div class="vr-review-verified">
+                                        <i class="bi bi-patch-check-fill"></i> Verified Buyer
+                                    </div>
                                 </div>
                             </div>
-                            <div class="vr-review-comment" title="{{ $rev->comment }}">
-                                &ldquo;{{ $rev->comment }}&rdquo;
+                            <div class="vr-review-stars mb-2">
+                                @for ($s = 1; $s <= 5; $s++)
+                                    <i class="bi bi-star{{ $s <= (int) $rev->rating ? '-fill' : '' }}"></i>
+                                @endfor
                             </div>
+                            <div class="vr-review-comment">
+                                &ldquo;{{ Str::limit($rev->comment, 130) }}&rdquo;
+                            </div>
+                            <a href="#vrFullReview{{ $rev->id }}"
+                               class="glightbox-review d-inline-block mt-1 mb-2 small fw-semibold text-decoration-none"
+                               style="color: var(--vr-green-dark);"
+                               data-gallery="home-reviews">
+                                See full review <i class="bi bi-arrow-up-right"></i>
+                            </a>
                         </div>
 
                         @if ($revProduct)
@@ -284,7 +298,7 @@
                                      width="44"
                                      height="44">
                                 <div class="vr-review-prod-info">
-                                    <a href="{{ route('product.show', $revProduct) }}" class="vr-review-prod-title" title="{{ $revProduct->name }}">
+                                    <a href="{{ route('product.show', $revProduct) }}" class="vr-review-prod-title">
                                         {{ $revProduct->name }}
                                     </a>
                                     <div class="vr-review-prod-price">
@@ -296,6 +310,43 @@
                                 </a>
                             </div>
                         @endif
+
+                        {{-- Hidden full review card for GLightbox scroller --}}
+                        <div id="vrFullReview{{ $rev->id }}" style="display: none;">
+                            <div class="p-4 bg-white rounded-3 text-dark" style="max-width: 520px; margin: 0 auto;">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0" style="width: 44px; height: 44px; background: #263D25; font-size: 0.9rem;">
+                                        {{ $revInitials }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">{{ $revName }}</div>
+                                        <div class="small text-success fw-semibold"><i class="bi bi-patch-check-fill me-1"></i>Verified Buyer</div>
+                                    </div>
+                                    <div class="ms-auto small text-muted">{{ $rev->created_at?->format('d M Y') }}</div>
+                                </div>
+                                <div class="mb-2" style="color: #eab308;">
+                                    @for ($s = 1; $s <= 5; $s++)
+                                        <i class="bi bi-star{{ $s <= (int) $rev->rating ? '-fill' : '' }}"></i>
+                                    @endfor
+                                </div>
+                                @if ($rev->title)
+                                    <div class="fw-semibold mb-1">{{ $rev->title }}</div>
+                                @endif
+                                <p class="text-muted mb-3" style="line-height: 1.6;">&ldquo;{{ $rev->comment }}&rdquo;</p>
+                                @if ($revProduct)
+                                    <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <img src="{{ $revThumb ? image_url($revThumb) : asset('images/placeholder.png') }}" alt="{{ $revProduct->name }}" width="42" height="42" class="rounded" style="object-fit: cover;">
+                                            <div>
+                                                <div class="small fw-semibold">{{ $revProduct->name }}</div>
+                                                <div class="small fw-bold" style="color: #263D25;">{{ format_price($revProduct->selling_price) }}</div>
+                                            </div>
+                                        </div>
+                                        <a href="{{ route('product.show', $revProduct) }}" class="btn btn-sm btn-success">Shop Now</a>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -305,6 +356,19 @@
         </div>
     </div>
 </section>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/css/glightbox.min.css">
+<script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js" nonce="{{ $cspNonce }}"></script>
+<script nonce="{{ $cspNonce }}">
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof GLightbox === 'function') {
+        GLightbox({
+            selector: '.glightbox-review',
+            touchNavigation: true,
+            loop: true
+        });
+    }
+});
+</script>
 @endif
 
 @if (isset($reels) && $reels->isNotEmpty())
