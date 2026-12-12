@@ -251,8 +251,8 @@
                     </span>
                 </button>
                 <div id="vrReelProductMenu"
-                     class="bg-white border rounded shadow-sm position-absolute start-0 end-0 mt-1 d-none"
-                     style="top: 100%; z-index: 1050;">
+                     class="bg-white border rounded shadow-sm position-absolute start-0 end-0 mt-1"
+                     style="display: none; top: 100%; z-index: 1055;">
                     <div class="p-2 border-bottom bg-light">
                         <input type="text"
                                id="vrReelProductSearch"
@@ -292,12 +292,13 @@
                 if (!wrap || !toggle || !menu || !hidden) return;
 
                 toggle.addEventListener('click', function (e) {
+                    e.preventDefault();
                     e.stopPropagation();
-                    var open = !menu.classList.contains('d-none');
-                    menu.classList.toggle('d-none', open);
-                    if (!open && search) {
+                    var isOpen = menu.style.display === 'block';
+                    menu.style.display = isOpen ? 'none' : 'block';
+                    if (!isOpen && search) {
                         search.value = '';
-                        wrap.querySelectorAll('.js-vr-reel-prod-opt').forEach(function (el) { el.classList.remove('d-none'); });
+                        wrap.querySelectorAll('.js-vr-reel-prod-opt').forEach(function (el) { el.style.display = ''; });
                         setTimeout(function () { search.focus(); }, 20);
                     }
                 });
@@ -307,22 +308,24 @@
                         var q = search.value.trim().toLowerCase();
                         wrap.querySelectorAll('.js-vr-reel-prod-opt').forEach(function (el) {
                             var hay = el.getAttribute('data-search') || '';
-                            el.classList.toggle('d-none', q !== '' && hay !== '' && hay.indexOf(q) === -1);
+                            el.style.display = (q !== '' && hay !== '' && hay.indexOf(q) === -1) ? 'none' : '';
                         });
                     });
                     search.addEventListener('click', function (e) { e.stopPropagation(); });
                 }
 
                 wrap.querySelectorAll('.js-vr-reel-prod-opt').forEach(function (opt) {
-                    opt.addEventListener('click', function () {
+                    opt.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
                         hidden.value = opt.getAttribute('data-id') || '';
                         if (label) label.textContent = opt.getAttribute('data-label') || '— None (Video only) —';
-                        menu.classList.add('d-none');
+                        menu.style.display = 'none';
                     });
                 });
 
                 document.addEventListener('click', function (e) {
-                    if (!wrap.contains(e.target)) menu.classList.add('d-none');
+                    if (!wrap.contains(e.target)) menu.style.display = 'none';
                 });
             })();
             </script>
