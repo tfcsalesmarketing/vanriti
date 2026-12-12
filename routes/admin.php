@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\NewsletterController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductContentController;
 use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\ReturnController;
 use App\Http\Controllers\Admin\ReviewController;
@@ -80,6 +81,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('products/{product}/stock', [ProductController::class, 'updateStock'])->name('products.stock');
             Route::post('products/{product}/toggle-status', [ProductController::class, 'toggleStatus'])->name('products.toggle-status');
             Route::post('products/{product}/toggle-featured', [ProductController::class, 'toggleFeatured'])->name('products.toggle-featured');
+
+            // Product A+ Visual Content Builder
+            Route::get('products/{product:slug}/a-plus-builder', [ProductContentController::class, 'editor'])->name('products.a-plus.editor');
+            Route::post('products/{product:slug}/a-plus-builder/draft', [ProductContentController::class, 'saveDraft'])->name('products.a-plus.draft');
+            Route::post('products/{product:slug}/a-plus-builder/publish', [ProductContentController::class, 'publish'])->name('products.a-plus.publish');
+            Route::get('products/{product:slug}/a-plus-builder/preview', [ProductContentController::class, 'preview'])->name('products.a-plus.preview');
+            Route::post('products/{product:slug}/a-plus-builder/upload', [ProductContentController::class, 'uploadMedia'])->name('products.a-plus.upload');
+            Route::post('products/{product:slug}/a-plus-builder/versions/{version}/restore', [ProductContentController::class, 'restoreVersion'])->name('products.a-plus.restore');
+            Route::post('a-plus-templates', [ProductContentController::class, 'storeTemplate'])->name('a-plus.templates.store');
+            Route::delete('a-plus-templates/{template}', [ProductContentController::class, 'deleteTemplate'])->name('a-plus.templates.destroy');
         });
 
         Route::get('categories', [CategoryController::class, 'index'])->name('categories.index')->middleware('permission:view-categories,manage-categories');
