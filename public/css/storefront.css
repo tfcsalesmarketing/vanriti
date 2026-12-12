@@ -7295,18 +7295,11 @@ img { max-width: 100%; height: auto; }
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
     padding: 0.5rem 0 1rem;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(38, 61, 37, 0.2) transparent;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 .vr-reviews-slider-track::-webkit-scrollbar {
-    height: 6px;
-}
-.vr-reviews-slider-track::-webkit-scrollbar-thumb {
-    background: rgba(38, 61, 37, 0.2);
-    border-radius: 999px;
-}
-.vr-reviews-slider-track::-webkit-scrollbar-track {
-    background: transparent;
+    display: none;
 }
 
 /* 3 visible on mobile */
