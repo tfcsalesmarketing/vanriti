@@ -578,7 +578,8 @@
                     + inputField('CTA URL', 'cta_url', d.cta_url);
                 break;
             case 'feature_cards':
-                html += selectField('Columns', 'columns', d.columns || '3', [['2','2 Columns'],['3','3 Columns'],['4','4 Columns']])
+                html += selectField('Cards per Row', 'columns', d.columns || '3', [['1','1 per Row'],['2','2 per Row'],['3','3 per Row'],['4','4 per Row'],['6','6 per Row']])
+                    + selectField('Alignment', 'align', d.align || 'left', [['left','Left'],['center','Center'],['right','Right']])
                     + renderRepeater('cards', d.cards || [], [
                         { key: 'title', label: 'Card Title', type: 'text' },
                         { key: 'description', label: 'Description', type: 'textarea' },
@@ -601,6 +602,8 @@
                 break;
             case 'ingredients':
                 html += inputField('Section Heading', 'heading', d.heading)
+                    + selectField('Cards per Row', 'columns', d.columns || '3', [['1','1 per Row'],['2','2 per Row'],['3','3 per Row'],['4','4 per Row'],['6','6 per Row']])
+                    + selectField('Alignment', 'align', d.align || 'left', [['left','Left'],['center','Center'],['right','Right']])
                     + renderRepeater('items', d.items || [], [
                         { key: 'name', label: 'Ingredient Name', type: 'text' },
                         { key: 'image', label: 'Image', type: 'image' },
@@ -610,6 +613,8 @@
             case 'how_to_use':
                 html += inputField('Section Heading', 'heading', d.heading)
                     + selectField('Layout', 'layout', d.layout || 'horizontal', [['horizontal','Horizontal'],['vertical','Vertical']])
+                    + selectField('Cards per Row', 'columns', d.columns || '3', [['1','1 per Row'],['2','2 per Row'],['3','3 per Row'],['4','4 per Row'],['6','6 per Row']])
+                    + selectField('Alignment', 'align', d.align || 'left', [['left','Left'],['center','Center'],['right','Right']])
                     + renderRepeater('steps', d.steps || [], [
                         { key: 'title', label: 'Step Title', type: 'text' },
                         { key: 'description', label: 'Description', type: 'textarea' },
@@ -631,6 +636,8 @@
                 break;
             case 'testimonials':
                 html += inputField('Section Heading', 'heading', d.heading)
+                    + selectField('Cards per Row', 'columns', d.columns || '3', [['1','1 per Row'],['2','2 per Row'],['3','3 per Row'],['4','4 per Row'],['6','6 per Row']])
+                    + selectField('Alignment', 'align', d.align || 'left', [['left','Left'],['center','Center'],['right','Right']])
                     + renderRepeater('items', d.items || [], [
                         { key: 'name', label: 'Customer Name', type: 'text' },
                         { key: 'quote', label: 'Quote', type: 'textarea' },
