@@ -95,6 +95,12 @@ class FastCheckoutWebhookController extends Controller
         $rawBody = $request->getContent();
         $payload = $this->decodePayload($request, $rawBody);
 
+        Log::info('Fast Checkout abandon webhook received', [
+            'has_hmac' => $request->hasHeader('X-Api-HMAC-SHA256'),
+            'has_token' => $request->query('token') !== null || $request->hasHeader('X-Webhook-Token'),
+            'payload_keys' => array_keys($payload),
+        ]);
+
         if ($payload === []) {
             return response()->json(['ok' => false, 'message' => 'Empty abandon cart payload.'], 422);
         }
@@ -103,6 +109,7 @@ class FastCheckoutWebhookController extends Controller
         $srCartId = $this->extractCartId($payload);
 
         if ($srOrderId === '' && $srCartId === '') {
+            Log::warning('Fast Checkout abandon webhook missing cart_id/order_id', ['payload' => $payload]);
             return response()->json(['ok' => false, 'message' => 'Missing cart_id or order_id.'], 422);
         }
 
@@ -167,7 +174,7 @@ class FastCheckoutWebhookController extends Controller
     {
         $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
 
-        return trim((string) ($payload['cart_id'] ?? $data['cart_id'] ?? $payload['fastrr_cart_id'] ?? $data['fastrr_cart_id'] ?? $payload['cart_token'] ?? $data['cart_token'] ?? ''));
+        return trim((string) ($payload['cart_id'] ?? $data['cart_id'] ?? $payload['fastrr_cart_id'] ?? $data['fastrr_cart_id'] ?? $payload['cart_token'] ?? $data['cart_token'] ?? $payload['session_id'] ?? $data['session_id'] ?? $payload['id'] ?? $data['id'] ?? ''));
     }
 
     /**
