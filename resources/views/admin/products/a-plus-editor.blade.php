@@ -258,8 +258,10 @@
     const canvasEl = document.getElementById('vrCanvas');
     const settingsEl = document.getElementById('vrSettingsPanel');
 
+    const urlMap = {};
     function resolveImg(path) {
         if (!path) return '';
+        if (urlMap[path]) return urlMap[path];
         if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('/')) return path;
         return mediaBaseUrl ? (mediaBaseUrl + '/' + path.replace(/^\/+/, '')) : path;
     }
@@ -775,14 +777,16 @@
             body: fd
         });
         const data = await res.json();
-        if (data.path) {
+        if (data.path || data.url) {
+            const val = data.path || data.url;
+            if (data.path && data.url) urlMap[data.path] = data.url;
             if (isSingle) {
-                sections[selectedIndex].data[e.target.dataset.key] = data.path;
+                sections[selectedIndex].data[e.target.dataset.key] = val;
             } else {
                 const arr = e.target.dataset.array;
                 const i = parseInt(e.target.dataset.index, 10);
                 const f = e.target.dataset.field;
-                sections[selectedIndex].data[arr][i][f] = data.path;
+                sections[selectedIndex].data[arr][i][f] = val;
             }
             pushHistory();
             render();
