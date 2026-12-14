@@ -45,7 +45,7 @@ class DelhiveryWebhookController extends Controller
             return response()->json([
                 'result' => '0',
                 'message' => $result['message'] ?? 'Could not apply webhook',
-            ], 404);
+            ], 200);
         } catch (\Throwable $e) {
             Log::error('Delhivery webhook processing failed.', [
                 'error' => $e->getMessage(),
