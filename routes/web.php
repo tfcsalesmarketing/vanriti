@@ -154,6 +154,10 @@ Route::post('/checkout/whatsapp-pay/{token}/verify', [WhatsAppPaymentController:
 Route::post('/delhivery/webhook', [DelhiveryWebhookController::class, 'handle'])
     ->name('delhivery.webhook')
     ->middleware('throttle:120,1');
+Route::post('/webhooks/delhivery', [DelhiveryWebhookController::class, 'handle'])
+    ->name('delhivery.webhook.alias')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+    ->middleware('throttle:120,1');
 
 // ---------- Shiprocket Fast Checkout (session token, neutral webhook & catalog pull) ----------
 Route::post('/fast-checkout/session', [FastCheckoutController::class, 'createSession'])
