@@ -98,7 +98,7 @@ class FastCheckoutWebhookController extends Controller
         Log::info('Fast Checkout abandon webhook received', [
             'has_hmac' => $request->hasHeader('X-Api-HMAC-SHA256'),
             'has_token' => $request->query('token') !== null || $request->hasHeader('X-Webhook-Token'),
-            'payload_keys' => array_keys($payload),
+            'payload' => $payload,
         ]);
 
         if ($payload === []) {

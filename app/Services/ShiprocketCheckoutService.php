@@ -963,6 +963,8 @@ class ShiprocketCheckoutService
             $data['last_step'] ?? null,
             $data['step'] ?? null,
             $data['abandon_stage'] ?? null,
+            $data['checkout_status'] ?? null,
+            $data['status'] ?? null,
         ], 80);
 
         $firstPayment = is_array($data['payments'] ?? null) && ! empty($data['payments']) && is_array($data['payments'][0])
@@ -988,6 +990,12 @@ class ShiprocketCheckoutService
             $feedbackObj['comment'] ?? null,
             $data['reason'] ?? null,
             $data['feedback'] ?? null,
+            $data['comment'] ?? null,
+            $data['comments'] ?? null,
+            $data['exit_comment'] ?? null,
+            $data['dropoff_note'] ?? null,
+            $data['note'] ?? null,
+            $data['notes'] ?? null,
             $data['failure_reason'] ?? null,
             $data['error_message'] ?? null,
             $firstPayment['error_description'] ?? null,
