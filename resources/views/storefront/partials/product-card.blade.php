@@ -52,7 +52,7 @@
                         title="{{ $out ? 'Out of stock' : 'Add to Cart' }}"
                         aria-label="Add {{ $product->name }} to cart"
                         {{ $out ? 'disabled' : '' }}>
-                    <i class="bi {{ $cartQty > 0 ? 'bi-bag-check-fill' : 'bi-bag-plus' }}" aria-hidden="true"></i>
+                    <i class="bi {{ $cartQty > 0 ? 'bi-cart-check-fill' : 'bi-cart-plus' }}" aria-hidden="true"></i>
                     <span class="vr-card-cart-badge {{ $cartQty > 0 ? '' : 'd-none' }}">{{ $cartQty }}</span>
                 </button>
             </form>
