@@ -139,6 +139,7 @@
         let sweepTimer = null;
         function runSweep() {
             if (userInteracted) return;
+            syncWidth();
             clearInterval(sweepTimer);
             const sweepFrames = [50, 38, 62, 50];
             let step = 0;
@@ -164,7 +165,7 @@
                 entries.forEach(entry => {
                     if (entry.isIntersecting) runSweep();
                 });
-            }, { threshold: 0.35 });
+            }, { threshold: 0.1 });
             obs.observe(box);
         } else {
             runSweep();
