@@ -547,7 +547,13 @@ class ProductController extends Controller
 
         $type = $validated['type'] ?? 'gallery';
         $file = $request->file('image');
-        $path = $file->store('products', 's3');
+        $folder = match ($type) {
+            'main' => 'products/main',
+            'whatsapp' => 'products/whatsapp',
+            'thumbnail' => 'products/thumbnails',
+            default => 'products/gallery',
+        };
+        $path = $file->store($folder, 's3');
         $imagePath = $path;
 
         if ($type === 'main') {
