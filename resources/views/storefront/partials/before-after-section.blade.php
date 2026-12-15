@@ -133,28 +133,45 @@
             range.value = val;
         }
 
-        // Gentle initial sweep so users immediately notice it's draggable
-        let swept = false;
-        const sweepFrames = [50, 38, 62, 50];
-        let step = 0;
-        const sweepTimer = setInterval(() => {
-            if (swept) { clearInterval(sweepTimer); return; }
-            beforeWrap.style.transition = 'width 0.45s ease';
-            divider.style.transition = 'left 0.45s ease';
-            handle.style.transition = 'left 0.45s ease';
-            setPos(sweepFrames[step++]);
-            if (step >= sweepFrames.length) {
-                clearInterval(sweepTimer);
-                setTimeout(() => {
-                    beforeWrap.style.transition = '';
-                    divider.style.transition = '';
-                    handle.style.transition = '';
-                }, 460);
-            }
-        }, 550);
+        // Gentle sweep when scrolled into view
+        let userInteracted = false;
+        let sweepTimer = null;
+        function runSweep() {
+            if (userInteracted) return;
+            clearInterval(sweepTimer);
+            const sweepFrames = [50, 38, 62, 50];
+            let step = 0;
+            sweepTimer = setInterval(() => {
+                if (userInteracted) { clearInterval(sweepTimer); return; }
+                beforeWrap.style.transition = 'width 0.45s ease';
+                divider.style.transition = 'left 0.45s ease';
+                handle.style.transition = 'left 0.45s ease';
+                setPos(sweepFrames[step++]);
+                if (step >= sweepFrames.length) {
+                    clearInterval(sweepTimer);
+                    setTimeout(() => {
+                        beforeWrap.style.transition = '';
+                        divider.style.transition = '';
+                        handle.style.transition = '';
+                    }, 460);
+                }
+            }, 550);
+        }
+
+        if ('IntersectionObserver' in window) {
+            const obs = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) runSweep();
+                });
+            }, { threshold: 0.35 });
+            obs.observe(box);
+        } else {
+            runSweep();
+        }
 
         range.addEventListener('input', () => {
-            swept = true;
+            userInteracted = true;
+            clearInterval(sweepTimer);
             beforeWrap.style.transition = '';
             divider.style.transition = '';
             handle.style.transition = '';
