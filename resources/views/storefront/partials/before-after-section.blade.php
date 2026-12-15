@@ -50,15 +50,7 @@
     <div class="container">
         <div class="text-center mb-4">
             <h2 class="fw-bold mb-2" id="vrBaHeading">{{ $initialTitle }}</h2>
-            <p class="text-muted small mb-3">Slide horizontally to compare Before &amp; After</p>
-            <div class="vr-ba-tabs" role="tablist">
-                @if($skinItems->isNotEmpty())
-                    <button type="button" class="vr-ba-tab active" data-ba-tab="skin_care" data-ba-title="{{ $skinItems->first()->title ?: 'Real Botanical Results' }}">Skin Care</button>
-                @endif
-                @if($hairItems->isNotEmpty())
-                    <button type="button" class="vr-ba-tab {{ $skinItems->isEmpty() ? 'active' : '' }}" data-ba-tab="hair_care" data-ba-title="{{ $hairItems->first()->title ?: 'Real Botanical Results' }}">Hair Care</button>
-                @endif
-            </div>
+            <p class="text-muted small mb-0">Slide horizontally to compare Before &amp; After</p>
         </div>
 
         @foreach(['skin_care' => $skinItems, 'hair_care' => $hairItems] as $catKey => $catItems)
