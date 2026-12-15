@@ -346,6 +346,12 @@
                         <i class="bi bi-images"></i><span>Banners &amp; Sliders</span>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.before-after.*') ? 'active' : '' }}"
+                       href="{{ route('admin.before-after.index') }}">
+                        <i class="bi bi-symmetry-horizontal"></i><span>Before &amp; After</span>
+                    </a>
+                </li>
                 @endif
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.reels.*') ? 'active' : '' }}"

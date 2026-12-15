@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\BannerController;
+use App\Http\Controllers\Admin\BeforeAfterController;
 use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\CartWishlistController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -220,6 +221,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('banners/{banner}/edit', [BannerController::class, 'edit'])->name('banners.edit');
             Route::put('banners/{banner}', [BannerController::class, 'update'])->name('banners.update');
             Route::delete('banners/{banner}', [BannerController::class, 'destroy'])->name('banners.destroy');
+        });
+
+        // Before & After Showcase
+        Route::get('before-after', [BeforeAfterController::class, 'index'])->name('before-after.index')->middleware('permission:view-banners,manage-banners');
+        Route::middleware('permission:manage-banners')->group(function () {
+            Route::post('before-after', [BeforeAfterController::class, 'store'])->name('before-after.store');
+            Route::put('before-after/{beforeAfter}', [BeforeAfterController::class, 'update'])->name('before-after.update');
+            Route::delete('before-after/{beforeAfter}', [BeforeAfterController::class, 'destroy'])->name('before-after.destroy');
         });
 
         Route::get('media', [MediaController::class, 'index'])->name('media.index')->middleware('permission:view-media,manage-media');

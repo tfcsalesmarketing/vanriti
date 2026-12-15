@@ -408,6 +408,7 @@
 
 {{-- BANNER SLOT 2: AFTER CATEGORY IMAGES SHOWCASE --}}
 @include('storefront.partials.section-banner', ['banner' => $slot2Banner])
+@include('storefront.partials.before-after-section')
 
 {{-- 3. MULTIPLE SECTIONS FOR EACH CATEGORY WITH PRODUCT SLIDERS (LIKE KHETIKA) --}}
 @if (isset($categorySections) && $categorySections->isNotEmpty())
