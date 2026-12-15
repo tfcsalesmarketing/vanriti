@@ -37,7 +37,8 @@
     }
     @media (max-width: 991.98px) {
         .vr-ba-slider-box { border-radius: 14px 14px 0 0; height: 300px; }
-        .vr-ba-product-card { border-radius: 0 0 14px 14px; border-left: 1px solid #e5e2dc; border-top: 0; height: 260px; }
+        .vr-ba-product-card { border-radius: 0 0 14px 14px; border-left: 1px solid #e5e2dc; border-top: 0; height: auto; }
+        .vr-ba-product-card img { height: auto; object-fit: contain; }
     }
 </style>
 
