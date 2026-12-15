@@ -112,8 +112,10 @@ class ProductController extends Controller
             'primary_category_id' => 'nullable|exists:categories,id',
         ]);
 
-        unset($validated['slug']);
-        $validated['slug'] = Product::uniqueSlugFromName($validated['name']);
+        $customSlug = trim((string) ($validated['slug'] ?? ''));
+        $validated['slug'] = $customSlug !== ''
+            ? Product::uniqueSlugFromName($customSlug)
+            : Product::uniqueSlugFromName($validated['name']);
         $validated['discount_percent'] = ($validated['mrp'] > $validated['selling_price'])
             ? round((($validated['mrp'] - $validated['selling_price']) / $validated['mrp']) * 100, 1)
             : 0;
@@ -219,8 +221,10 @@ class ProductController extends Controller
             'is_featured', 'is_bestseller', 'is_new_arrival',
         ]);
 
-        unset($validated['slug']);
-        $validated['slug'] = Product::uniqueSlugFromName($validated['name'], $product->id);
+        $customSlug = trim((string) ($validated['slug'] ?? ''));
+        $validated['slug'] = $customSlug !== ''
+            ? Product::uniqueSlugFromName($customSlug, $product->id)
+            : Product::uniqueSlugFromName($validated['name'], $product->id);
         $validated['discount_percent'] = ($validated['mrp'] > $validated['selling_price'])
             ? round((($validated['mrp'] - $validated['selling_price']) / $validated['mrp']) * 100, 1)
             : 0;

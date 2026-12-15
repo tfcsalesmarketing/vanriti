@@ -14,6 +14,10 @@
                         <label class="form-label small fw-semibold">Product Name <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control form-control-sm" value="{{ old('name', $product->name ?? '') }}" required>
                     </div>
+                    <div class="col-md-12">
+                        <label class="form-label small fw-semibold">Slug (URL) <span class="text-muted fw-normal">(leave blank to auto-generate from name)</span></label>
+                        <input type="text" name="slug" class="form-control form-control-sm" value="{{ old('slug', $product->slug ?? '') }}" placeholder="auto-generated-from-product-name">
+                    </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">SKU</label>
                         <input type="text" name="sku" class="form-control form-control-sm" value="{{ old('sku', $product->sku ?? '') }}">
