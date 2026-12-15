@@ -126,7 +126,7 @@
                             </form>
 
                             <div class="modal fade text-start" id="editBaModal{{ $item->id }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-lg">
+                                <div class="modal-dialog modal-xl">
                                     <div class="modal-content">
                                         <form action="{{ route('admin.before-after.update', $item) }}" method="POST" enctype="multipart/form-data">
                                             @csrf

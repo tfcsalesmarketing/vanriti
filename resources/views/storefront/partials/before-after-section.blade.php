@@ -19,7 +19,11 @@
     .vr-ba-before-wrap { position: absolute; inset: 0; width: 50%; overflow: hidden; }
     .vr-ba-before-wrap img { width: 100%; height: 100%; object-fit: cover; max-width: none; }
     .vr-ba-divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #ffffff; box-shadow: 0 0 8px rgba(0,0,0,0.35); pointer-events: none; }
-    .vr-ba-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 36px; height: 36px; border-radius: 50%; background: #ffffff; color: #263D25; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,0.25); pointer-events: none; font-size: 15px; }
+    @keyframes vrBaNudge {
+        0%, 100% { transform: translate(-50%, -50%) scale(1); }
+        50% { transform: translate(-50%, -50%) scale(1.12); box-shadow: 0 0 0 6px rgba(255,255,255,0.35), 0 2px 10px rgba(0,0,0,0.25); }
+    }
+    .vr-ba-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; background: #ffffff; color: #263D25; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,0.25); pointer-events: none; font-size: 15px; animation: vrBaNudge 2s ease-in-out infinite; }
     .vr-ba-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; z-index: 5; }
     .vr-ba-label { position: absolute; bottom: 12px; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,0.6); color: #fff; font-size: 12px; font-weight: 600; z-index: 4; pointer-events: none; }
     .vr-ba-label-before { left: 12px; }
@@ -121,11 +125,40 @@
         syncWidth();
         window.addEventListener('resize', syncWidth);
 
-        range.addEventListener('input', () => {
-            const pct = range.value + '%';
+        function setPos(val) {
+            const pct = val + '%';
             beforeWrap.style.width = pct;
             divider.style.left = pct;
             handle.style.left = pct;
+            range.value = val;
+        }
+
+        // Gentle initial sweep so users immediately notice it's draggable
+        let swept = false;
+        const sweepFrames = [50, 38, 62, 50];
+        let step = 0;
+        const sweepTimer = setInterval(() => {
+            if (swept) { clearInterval(sweepTimer); return; }
+            beforeWrap.style.transition = 'width 0.45s ease';
+            divider.style.transition = 'left 0.45s ease';
+            handle.style.transition = 'left 0.45s ease';
+            setPos(sweepFrames[step++]);
+            if (step >= sweepFrames.length) {
+                clearInterval(sweepTimer);
+                setTimeout(() => {
+                    beforeWrap.style.transition = '';
+                    divider.style.transition = '';
+                    handle.style.transition = '';
+                }, 460);
+            }
+        }, 550);
+
+        range.addEventListener('input', () => {
+            swept = true;
+            beforeWrap.style.transition = '';
+            divider.style.transition = '';
+            handle.style.transition = '';
+            setPos(range.value);
         });
     });
 })();
