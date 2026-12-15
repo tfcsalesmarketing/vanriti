@@ -38,16 +38,20 @@
 </style>
 
 <section class="vr-ba-section" id="vrBeforeAfterSection">
+    @php
+        $initialItem = $skinItems->isNotEmpty() ? $skinItems->first() : $hairItems->first();
+        $initialTitle = $initialItem?->title ?: 'Real Botanical Results';
+    @endphp
     <div class="container">
         <div class="text-center mb-4">
-            <h2 class="fw-bold mb-2">Real Botanical Results</h2>
+            <h2 class="fw-bold mb-2" id="vrBaHeading">{{ $initialTitle }}</h2>
             <p class="text-muted small mb-3">Slide horizontally to compare Before &amp; After</p>
             <div class="vr-ba-tabs" role="tablist">
                 @if($skinItems->isNotEmpty())
-                    <button type="button" class="vr-ba-tab active" data-ba-tab="skin_care">Skin Care</button>
+                    <button type="button" class="vr-ba-tab active" data-ba-tab="skin_care" data-ba-title="{{ $skinItems->first()->title ?: 'Real Botanical Results' }}">Skin Care</button>
                 @endif
                 @if($hairItems->isNotEmpty())
-                    <button type="button" class="vr-ba-tab {{ $skinItems->isEmpty() ? 'active' : '' }}" data-ba-tab="hair_care">Hair Care</button>
+                    <button type="button" class="vr-ba-tab {{ $skinItems->isEmpty() ? 'active' : '' }}" data-ba-tab="hair_care" data-ba-title="{{ $hairItems->first()->title ?: 'Real Botanical Results' }}">Hair Care</button>
                 @endif
             </div>
         </div>
@@ -89,10 +93,14 @@
     const root = document.getElementById('vrBeforeAfterSection');
     if (!root) return;
 
+    const headingEl = document.getElementById('vrBaHeading');
     root.querySelectorAll('.vr-ba-tab').forEach(btn => {
         btn.addEventListener('click', () => {
             root.querySelectorAll('.vr-ba-tab').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
+            if (headingEl && btn.dataset.baTitle) {
+                headingEl.textContent = btn.dataset.baTitle;
+            }
             const target = btn.dataset.baTab;
             root.querySelectorAll('.vr-ba-pane').forEach(p => {
                 p.classList.toggle('d-none', p.dataset.baPane !== target);
