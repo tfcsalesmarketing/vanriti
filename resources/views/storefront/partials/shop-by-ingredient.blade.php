@@ -61,7 +61,7 @@
         </div>
 
         <div class="position-relative">
-            <button type="button" class="btn btn-sm btn-light border shadow-sm rounded-circle position-absolute top-50 start-0 translate-middle-y z-2" id="vrIngPrev" aria-label="Previous ingredients" style="width:36px;height:36px;">
+            <button type="button" class="btn btn-sm btn-light border shadow-sm rounded-circle position-absolute start-0 translate-middle-y z-2" id="vrIngPrev" aria-label="Previous ingredients" style="width:36px;height:36px;top:56px;">
                 <i class="bi bi-chevron-left"></i>
             </button>
             <div class="vr-ing-track px-4" id="vrIngTrack">
@@ -79,7 +79,7 @@
                     </a>
                 @endforeach
             </div>
-            <button type="button" class="btn btn-sm btn-light border shadow-sm rounded-circle position-absolute top-50 end-0 translate-middle-y z-2" id="vrIngNext" aria-label="Next ingredients" style="width:36px;height:36px;">
+            <button type="button" class="btn btn-sm btn-light border shadow-sm rounded-circle position-absolute end-0 translate-middle-y z-2" id="vrIngNext" aria-label="Next ingredients" style="width:36px;height:36px;top:56px;">
                 <i class="bi bi-chevron-right"></i>
             </button>
         </div>
