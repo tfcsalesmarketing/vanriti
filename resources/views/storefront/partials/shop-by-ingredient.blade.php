@@ -10,20 +10,24 @@
     .vr-ing-section { padding: 36px 0; }
     .vr-ing-track {
         display: flex;
-        gap: 20px;
+        gap: 16px;
         overflow-x: auto;
         scroll-behavior: smooth;
-        padding: 8px 4px;
+        padding: 8px 0;
         scrollbar-width: none;
     }
     .vr-ing-track::-webkit-scrollbar { display: none; }
     .vr-ing-item {
-        flex: 0 0 auto;
-        width: 112px;
+        flex: 0 0 calc((100% - 112px) / 8);
         text-align: center;
         text-decoration: none;
         color: #1f2937;
         transition: transform 0.2s ease;
+    }
+    @media (max-width: 991.98px) {
+        .vr-ing-track { gap: 12px; }
+        .vr-ing-item { flex: 0 0 calc((100% - 24px) / 3); }
+        .vr-ing-circle { width: 78px !important; height: 78px !important; }
     }
     .vr-ing-item:hover { transform: translateY(-4px); color: #263D25; }
     .vr-ing-circle {
@@ -90,8 +94,20 @@
     const prev = document.getElementById('vrIngPrev');
     const next = document.getElementById('vrIngNext');
     if (!track) return;
-    if (prev) prev.addEventListener('click', () => track.scrollBy({ left: -320, behavior: 'smooth' }));
-    if (next) next.addEventListener('click', () => track.scrollBy({ left: 320, behavior: 'smooth' }));
+    if (prev) prev.addEventListener('click', () => {
+        if (track.scrollLeft <= 4) {
+            track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+        } else {
+            track.scrollBy({ left: -track.clientWidth * 0.75, behavior: 'smooth' });
+        }
+    });
+    if (next) next.addEventListener('click', () => {
+        if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) {
+            track.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
+            track.scrollBy({ left: track.clientWidth * 0.75, behavior: 'smooth' });
+        }
+    });
 })();
 </script>
 @endif
