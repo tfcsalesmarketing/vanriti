@@ -55,33 +55,33 @@
 
 <section class="vr-ing-section" id="vrShopByIngredient">
     <div class="container">
-        <div class="text-center position-relative mb-3">
+        <div class="text-center mb-3">
             <h2 class="vr-section-title mb-0">Shop by Ingredient</h2>
             <p class="text-muted small mb-0">Explore pure botanicals by key ingredient</p>
-            <div class="d-flex gap-2 position-absolute top-50 end-0 translate-middle-y">
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" id="vrIngPrev" aria-label="Previous ingredients" style="width:34px;height:34px;">
-                    <i class="bi bi-chevron-left"></i>
-                </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" id="vrIngNext" aria-label="Next ingredients" style="width:34px;height:34px;">
-                    <i class="bi bi-chevron-right"></i>
-                </button>
-            </div>
         </div>
 
-        <div class="vr-ing-track" id="vrIngTrack">
-            @foreach($homeIngredients as $ing)
-                <a href="{{ route('shop.index', ['ingredient' => $ing->slug]) }}" class="vr-ing-item">
-                    <div class="vr-ing-circle">
-                        @if($ing->image)
-                            <img src="{{ image_url($ing->image) }}" alt="{{ $ing->name }}" loading="lazy">
+        <div class="position-relative">
+            <button type="button" class="btn btn-sm btn-light border shadow-sm rounded-circle position-absolute top-50 start-0 translate-middle-y z-2" id="vrIngPrev" aria-label="Previous ingredients" style="width:36px;height:36px;">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <div class="vr-ing-track px-4" id="vrIngTrack">
+                @foreach($homeIngredients as $ing)
+                    <a href="{{ route('shop.index', ['ingredient' => $ing->slug]) }}" class="vr-ing-item">
+                        <div class="vr-ing-circle">
+                            @if($ing->image)
+                                <img src="{{ image_url($ing->image) }}" alt="{{ $ing->name }}" loading="lazy">
+                            @endif
+                        </div>
+                        <div class="vr-ing-name">{{ $ing->name }}</div>
+                        @if($ing->scientific_name)
+                            <div class="text-muted text-truncate" style="font-size: 11px; line-height: 1.2; margin-top: 2px;">{{ $ing->scientific_name }}</div>
                         @endif
-                    </div>
-                    <div class="vr-ing-name">{{ $ing->name }}</div>
-                    @if($ing->scientific_name)
-                        <div class="text-muted text-truncate" style="font-size: 11px; line-height: 1.2; margin-top: 2px;">{{ $ing->scientific_name }}</div>
-                    @endif
-                </a>
-            @endforeach
+                    </a>
+                @endforeach
+            </div>
+            <button type="button" class="btn btn-sm btn-light border shadow-sm rounded-circle position-absolute top-50 end-0 translate-middle-y z-2" id="vrIngNext" aria-label="Next ingredients" style="width:36px;height:36px;">
+                <i class="bi bi-chevron-right"></i>
+            </button>
         </div>
     </div>
 </section>
