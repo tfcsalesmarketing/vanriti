@@ -28,7 +28,7 @@ class IngredientController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'scientific_name' => 'nullable|string|max:150',
-            'image' => 'required|image|mimes:jpeg,jpg,png,webp|max:5120',
+            'image' => 'required|image|mimes:jpeg,jpg,png,webp|max:8192',
             'sort_order' => 'nullable|integer|min:0',
             'is_active' => 'nullable|boolean',
         ]);
@@ -55,7 +55,7 @@ class IngredientController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'scientific_name' => 'nullable|string|max:150',
-            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:5120',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:8192',
             'sort_order' => 'nullable|integer|min:0',
             'is_active' => 'nullable|boolean',
         ]);

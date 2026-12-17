@@ -103,7 +103,7 @@ class ProductController extends Controller
             'a_plus_modules' => 'nullable|array',
             'a_plus_hero_file' => 'nullable|image|mimes:jpeg,png,webp|max:8192',
             'a_plus_story_file' => 'nullable|image|mimes:jpeg,png,webp|max:8192',
-            'video' => 'nullable|file|mimes:mp4,webm,ogg,ogv,mov,3gp|max:51200',
+            'video' => 'nullable|file|mimes:mp4,webm,ogg,ogv,mov,3gp|max:81920',
             'is_featured' => 'nullable',
             'is_bestseller' => 'nullable',
             'is_new_arrival' => 'nullable',
@@ -207,7 +207,7 @@ class ProductController extends Controller
             'a_plus_modules' => 'nullable|array',
             'a_plus_hero_file' => 'nullable|image|mimes:jpeg,png,webp|max:8192',
             'a_plus_story_file' => 'nullable|image|mimes:jpeg,png,webp|max:8192',
-            'video' => 'nullable|file|mimes:mp4,webm,ogg,ogv,mov,3gp|max:51200',
+            'video' => 'nullable|file|mimes:mp4,webm,ogg,ogv,mov,3gp|max:81920',
             'is_featured' => 'nullable',
             'is_bestseller' => 'nullable',
             'is_new_arrival' => 'nullable',
@@ -546,7 +546,7 @@ class ProductController extends Controller
     public function storeImage(Request $request, Product $product)
     {
         $validated = $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,webp|max:5120',
+            'image' => 'required|image|mimes:jpeg,png,webp|max:8192',
             'alt_text' => 'nullable|string|max:255',
             'type' => 'nullable|in:main,gallery,thumbnail,whatsapp',
         ]);
