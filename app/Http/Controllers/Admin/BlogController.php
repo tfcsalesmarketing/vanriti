@@ -59,7 +59,7 @@ class BlogController extends Controller
 
         if ($request->hasFile('featured_image')) {
             try {
-                $validated['featured_image'] = $request->file('featured_image')->store('blogs', 's3');
+                $validated['featured_image'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('featured_image'), 'blogs');
             } catch (\Throwable $e) {
                 report($e);
                 $validated['featured_image'] = $request->file('featured_image')->store('blogs', 'public');
@@ -112,7 +112,7 @@ class BlogController extends Controller
 
         if ($request->hasFile('featured_image')) {
             try {
-                $validated['featured_image'] = $request->file('featured_image')->store('blogs', 's3');
+                $validated['featured_image'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('featured_image'), 'blogs');
             } catch (\Throwable $e) {
                 report($e);
                 $validated['featured_image'] = $request->file('featured_image')->store('blogs', 'public');

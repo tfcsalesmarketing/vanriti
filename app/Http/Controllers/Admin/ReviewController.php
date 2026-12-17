@@ -256,7 +256,7 @@ class ReviewController extends Controller
         if ($request->hasFile('images')) {
             $nextSort = (int) ($review->images()->max('sort_order') ?? -1) + 1;
             foreach ($request->file('images') as $file) {
-                $path = $file->store('reviews/' . $review->id, 's3');
+                $path = app(\App\Services\ImageUploadService::class)->storeAsWebp($file, 'reviews/' . $review->id);
                 $review->images()->create([
                     'path' => $path,
                     'disk' => 's3',

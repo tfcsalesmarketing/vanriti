@@ -544,7 +544,7 @@ class ProductController extends Controller
     public function storeImage(Request $request, Product $product)
     {
         $validated = $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,webp|max:4096',
+            'image' => 'required|image|mimes:jpeg,png,webp|max:5120',
             'alt_text' => 'nullable|string|max:255',
             'type' => 'nullable|in:main,gallery,thumbnail,whatsapp',
         ]);
@@ -557,7 +557,7 @@ class ProductController extends Controller
             'thumbnail' => 'products/thumbnails',
             default => 'products/gallery',
         };
-        $path = $file->store($folder, 's3');
+        $path = app(\App\Services\ImageUploadService::class)->storeAsWebp($file, $folder);
         $imagePath = $path;
 
         if ($type === 'main') {

@@ -44,7 +44,7 @@ class OrderReviewController extends Controller
             'title' => ['nullable', 'string', 'max:120'],
             'comment' => ['nullable', 'string', 'max:1500'],
             'images' => ['nullable', 'array', 'max:5'],
-            'images.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
+            'images.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
         ]);
 
         $item = $order->items()->findOrFail($data['order_item_id']);

@@ -43,7 +43,7 @@ class MainCategoryController extends Controller
 
         if ($request->hasFile('image')) {
             try {
-                $validated['image'] = $request->file('image')->store('categories', 's3');
+                $validated['image'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('image'), 'categories');
             } catch (\Throwable $e) {
                 report($e);
                 $validated['image'] = $request->file('image')->store('categories', 'public');
@@ -83,7 +83,7 @@ class MainCategoryController extends Controller
 
         if ($request->hasFile('image')) {
             try {
-                $validated['image'] = $request->file('image')->store('categories', 's3');
+                $validated['image'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('image'), 'categories');
             } catch (\Throwable $e) {
                 report($e);
                 $validated['image'] = $request->file('image')->store('categories', 'public');

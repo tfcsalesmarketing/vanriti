@@ -23,17 +23,18 @@ class BeforeAfterController extends Controller
         $validated = $request->validate([
             'category' => 'required|in:skin_care,hair_care',
             'title' => 'nullable|string|max:150',
-            'before_image' => 'required|image|mimes:jpeg,png,webp|max:4096',
-            'after_image' => 'required|image|mimes:jpeg,png,webp|max:4096',
-            'product_image' => 'required|image|mimes:jpeg,png,webp|max:4096',
+            'before_image' => 'required|image|mimes:jpeg,png,webp|max:5120',
+            'after_image' => 'required|image|mimes:jpeg,png,webp|max:5120',
+            'product_image' => 'required|image|mimes:jpeg,png,webp|max:5120',
             'product_url' => 'required|string|max:500',
             'sort_order' => 'nullable|integer|min:0',
             'is_active' => 'nullable|boolean',
         ]);
 
-        $validated['before_image'] = $request->file('before_image')->store('before-after', 's3');
-        $validated['after_image'] = $request->file('after_image')->store('before-after', 's3');
-        $validated['product_image'] = $request->file('product_image')->store('before-after', 's3');
+        $webp = app(\App\Services\ImageUploadService::class);
+        $validated['before_image'] = $webp->storeAsWebp($request->file('before_image'), 'before-after');
+        $validated['after_image'] = $webp->storeAsWebp($request->file('after_image'), 'before-after');
+        $validated['product_image'] = $webp->storeAsWebp($request->file('product_image'), 'before-after');
         $validated['sort_order'] = (int) ($validated['sort_order'] ?? 0);
         $validated['is_active'] = $request->boolean('is_active', true);
 
@@ -47,9 +48,9 @@ class BeforeAfterController extends Controller
         $validated = $request->validate([
             'category' => 'required|in:skin_care,hair_care',
             'title' => 'nullable|string|max:150',
-            'before_image' => 'nullable|image|mimes:jpeg,png,webp|max:4096',
-            'after_image' => 'nullable|image|mimes:jpeg,png,webp|max:4096',
-            'product_image' => 'nullable|image|mimes:jpeg,png,webp|max:4096',
+            'before_image' => 'nullable|image|mimes:jpeg,png,webp|max:5120',
+            'after_image' => 'nullable|image|mimes:jpeg,png,webp|max:5120',
+            'product_image' => 'nullable|image|mimes:jpeg,png,webp|max:5120',
             'product_url' => 'required|string|max:500',
             'sort_order' => 'nullable|integer|min:0',
             'is_active' => 'nullable|boolean',
@@ -60,7 +61,7 @@ class BeforeAfterController extends Controller
                 if ($beforeAfter->{$field}) {
                     Storage::disk('s3')->delete($beforeAfter->{$field});
                 }
-                $validated[$field] = $request->file($field)->store('before-after', 's3');
+                $validated[$field] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file($field), 'before-after');
             } else {
                 unset($validated[$field]);
             }

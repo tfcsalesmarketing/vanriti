@@ -46,13 +46,13 @@ class BannerController extends Controller
         unset($validated['image_url'], $validated['mobile_image_url']);
 
         if ($request->hasFile('image')) {
-            $validated['image'] = $request->file('image')->store('banners', 's3');
+            $validated['image'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('image'), 'banners');
         } elseif ($request->input('image_url')) {
             $validated['image'] = $request->input('image_url');
         }
 
         if ($request->hasFile('mobile_image')) {
-            $validated['mobile_image'] = $request->file('mobile_image')->store('banners', 's3');
+            $validated['mobile_image'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('mobile_image'), 'banners');
         } elseif ($request->input('mobile_image_url')) {
             $validated['mobile_image'] = $request->input('mobile_image_url');
         }
@@ -92,7 +92,7 @@ class BannerController extends Controller
             if ($banner->image && ! str_starts_with($banner->image, 'http')) {
                 Storage::disk('s3')->delete($banner->image);
             }
-            $validated['image'] = $request->file('image')->store('banners', 's3');
+            $validated['image'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('image'), 'banners');
         } elseif ($request->input('image_url')) {
             $validated['image'] = $request->input('image_url');
         } else {
@@ -108,7 +108,7 @@ class BannerController extends Controller
             if ($banner->mobile_image && ! str_starts_with($banner->mobile_image, 'http')) {
                 Storage::disk('s3')->delete($banner->mobile_image);
             }
-            $validated['mobile_image'] = $request->file('mobile_image')->store('banners', 's3');
+            $validated['mobile_image'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('mobile_image'), 'banners');
         } elseif ($request->input('mobile_image_url')) {
             $validated['mobile_image'] = $request->input('mobile_image_url');
         } else {

@@ -115,11 +115,14 @@ class ProductContentController extends Controller
     public function uploadMedia(Request $request, Product $product): JsonResponse
     {
         $request->validate([
-            'file' => 'required|file|mimes:jpeg,jpg,png,webp,mp4,webm|max:25600',
+            'file' => 'required|file|mimes:jpeg,jpg,png,webp,mp4,webm|max:40960',
         ]);
 
         $file = $request->file('file');
-        $path = $file->store('a-plus/' . $product->id, 's3');
+        $isImage = str_starts_with((string) $file->getMimeType(), 'image/');
+        $path = $isImage
+            ? app(\App\Services\ImageUploadService::class)->storeAsWebp($file, 'a-plus/' . $product->id)
+            : $file->store('a-plus/' . $product->id, 's3');
 
         return response()->json([
             'success' => true,

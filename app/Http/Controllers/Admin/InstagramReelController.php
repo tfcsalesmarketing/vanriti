@@ -41,7 +41,7 @@ class InstagramReelController extends Controller
     public function uploadVideo(Request $request): JsonResponse
     {
         $request->validate([
-            'video_file' => 'required|file|mimes:mp4,mov,webm,m4v,ogg|max:102400',
+            'video_file' => 'required|file|mimes:mp4,mov,webm,m4v,ogg|max:40960',
         ]);
 
         $file = $request->file('video_file');
@@ -63,7 +63,7 @@ class InstagramReelController extends Controller
         $validated = $request->validate([
             'title' => 'nullable|string|max:255',
             'caption' => 'nullable|string|max:1000',
-            'video_file' => 'nullable|file|mimes:mp4,mov,webm,m4v,ogg|max:102400', // 100MB
+            'video_file' => 'nullable|file|mimes:mp4,mov,webm,m4v,ogg|max:40960', // 100MB
             'video_url' => 'nullable|string|max:500',
             'instagram_url' => 'nullable|url|max:500',
             'thumbnail_url' => 'nullable|url|max:500',
@@ -104,7 +104,7 @@ class InstagramReelController extends Controller
 
         // Handle uploaded thumbnail cover image
         if ($request->hasFile('thumbnail_file')) {
-            $validated['thumbnail_url'] = $request->file('thumbnail_file')->store('reels/thumbnails', 's3');
+            $validated['thumbnail_url'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('thumbnail_file'), 'reels/thumbnails');
         }
 
         $reel = InstagramReel::create($validated);
@@ -136,7 +136,7 @@ class InstagramReelController extends Controller
         $validated = $request->validate([
             'title' => 'nullable|string|max:255',
             'caption' => 'nullable|string|max:1000',
-            'video_file' => 'nullable|file|mimes:mp4,mov,webm,m4v,ogg|max:102400',
+            'video_file' => 'nullable|file|mimes:mp4,mov,webm,m4v,ogg|max:40960',
             'video_url' => 'nullable|string|max:500',
             'instagram_url' => 'nullable|url|max:500',
             'thumbnail_url' => 'nullable|url|max:500',
@@ -195,7 +195,7 @@ class InstagramReelController extends Controller
                     Storage::disk('s3')->delete($reel->thumbnail_url);
                 }
             }
-            $validated['thumbnail_url'] = $request->file('thumbnail_file')->store('reels/thumbnails', 's3');
+            $validated['thumbnail_url'] = app(\App\Services\ImageUploadService::class)->storeAsWebp($request->file('thumbnail_file'), 'reels/thumbnails');
         }
 
         $reel->update($validated);
