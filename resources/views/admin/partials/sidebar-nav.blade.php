@@ -352,6 +352,12 @@
                         <i class="bi bi-symmetry-horizontal"></i><span>Before &amp; After</span>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.ingredients.*') ? 'active' : '' }}"
+                       href="{{ route('admin.ingredients.index') }}">
+                        <i class="bi bi-droplet"></i><span>Ingredients</span>
+                    </a>
+                </li>
                 @endif
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.reels.*') ? 'active' : '' }}"

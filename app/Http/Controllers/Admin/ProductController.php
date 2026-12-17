@@ -133,6 +133,7 @@ class ProductController extends Controller
         unset($validated['category_ids'], $validated['primary_category_id']);
 
         $product = Product::create($validated);
+        $product->ingredients()->sync($request->input('ingredient_ids', []));
 
         foreach ($categoryIds as $catId) {
             DB::table('product_category')->insert([
@@ -247,6 +248,7 @@ class ProductController extends Controller
         }
 
         $product->update($validated);
+        $product->ingredients()->sync($request->input('ingredient_ids', []));
 
         DB::table('product_category')->where('product_id', $product->id)->delete();
         foreach ($categoryIds as $catId) {

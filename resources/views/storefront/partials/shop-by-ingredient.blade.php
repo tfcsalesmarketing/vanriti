@@ -1,0 +1,94 @@
+@php
+    $homeIngredients = \App\Models\Ingredient::where('is_active', true)
+        ->orderBy('sort_order')
+        ->orderBy('name')
+        ->get();
+@endphp
+
+@if($homeIngredients->isNotEmpty())
+<style>
+    .vr-ing-section { padding: 36px 0; }
+    .vr-ing-track {
+        display: flex;
+        gap: 20px;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        padding: 8px 4px;
+        scrollbar-width: none;
+    }
+    .vr-ing-track::-webkit-scrollbar { display: none; }
+    .vr-ing-item {
+        flex: 0 0 auto;
+        width: 112px;
+        text-align: center;
+        text-decoration: none;
+        color: #1f2937;
+        transition: transform 0.2s ease;
+    }
+    .vr-ing-item:hover { transform: translateY(-4px); color: #263D25; }
+    .vr-ing-circle {
+        width: 96px;
+        height: 96px;
+        margin: 0 auto 10px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid #e5e2dc;
+        background: #faf8f4;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .vr-ing-circle img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .vr-ing-name {
+        font-size: 0.88rem;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+</style>
+
+<section class="vr-ing-section" id="vrShopByIngredient">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="vr-section-title mb-0">Shop by Ingredient</h2>
+                <p class="text-muted small mb-0">Explore pure botanicals by key ingredient</p>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" id="vrIngPrev" aria-label="Previous ingredients" style="width:34px;height:34px;">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" id="vrIngNext" aria-label="Next ingredients" style="width:34px;height:34px;">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="vr-ing-track" id="vrIngTrack">
+            @foreach($homeIngredients as $ing)
+                <a href="{{ route('shop', ['ingredient' => $ing->slug]) }}" class="vr-ing-item">
+                    <div class="vr-ing-circle">
+                        @if($ing->image)
+                            <img src="{{ image_url($ing->image) }}" alt="{{ $ing->name }}" loading="lazy">
+                        @endif
+                    </div>
+                    <div class="vr-ing-name">{{ $ing->name }}</div>
+                </a>
+            @endforeach
+        </div>
+    </div>
+</section>
+
+<script nonce="{{ $cspNonce ?? '' }}">
+(function() {
+    const track = document.getElementById('vrIngTrack');
+    const prev = document.getElementById('vrIngPrev');
+    const next = document.getElementById('vrIngNext');
+    if (!track) return;
+    if (prev) prev.addEventListener('click', () => track.scrollBy({ left: -320, behavior: 'smooth' }));
+    if (next) next.addEventListener('click', () => track.scrollBy({ left: 320, behavior: 'smooth' }));
+})();
+</script>
+@endif

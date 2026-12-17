@@ -78,6 +78,7 @@ class ShopController extends Controller
     {
         return [
             'category' => array_values(array_filter((array) $request->input('category'))),
+            'ingredient' => $request->query('ingredient', ''),
             'min_price' => $request->query('min_price'),
             'max_price' => $request->query('max_price'),
             'sort' => $request->query('sort', ''),
@@ -106,6 +107,11 @@ class ShopController extends Controller
         $category = array_values(array_filter((array) $request->input('category')));
         if (! empty($category)) {
             $queryBuilder->whereHas('categories', fn ($c) => $c->whereIn('categories.id', $category));
+        }
+
+        $ingredientSlug = trim((string) $request->query('ingredient', ''));
+        if ($ingredientSlug !== '') {
+            $queryBuilder->whereHas('ingredients', fn ($ing) => $ing->where('slug', $ingredientSlug));
         }
 
         $minPrice = $request->query('min_price');

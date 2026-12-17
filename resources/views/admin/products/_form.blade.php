@@ -18,6 +18,23 @@
                         <label class="form-label small fw-semibold">Slug (URL) <span class="text-muted fw-normal">(leave blank to auto-generate from name)</span></label>
                         <input type="text" name="slug" class="form-control form-control-sm" value="{{ old('slug', $product->slug ?? '') }}" placeholder="auto-generated-from-product-name">
                     </div>
+                    @php
+                        $allIngredients = \App\Models\Ingredient::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+                        $selectedIngredientIds = old('ingredient_ids', isset($product) && $product->exists ? $product->ingredients()->pluck('ingredients.id')->toArray() : []);
+                    @endphp
+                    @if($allIngredients->isNotEmpty())
+                        <div class="col-md-12">
+                            <label class="form-label small fw-semibold">Ingredients</label>
+                            <div class="d-flex flex-wrap gap-2 p-2 border rounded bg-light" style="max-height: 150px; overflow-y: auto;">
+                                @foreach($allIngredients as $ing)
+                                    <label class="form-check form-check-inline small mb-0">
+                                        <input class="form-check-input" type="checkbox" name="ingredient_ids[]" value="{{ $ing->id }}" {{ in_array($ing->id, $selectedIngredientIds) ? 'checked' : '' }}>
+                                        <span class="form-check-label">{{ $ing->name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">SKU</label>
                         <input type="text" name="sku" class="form-control form-control-sm" value="{{ old('sku', $product->sku ?? '') }}">

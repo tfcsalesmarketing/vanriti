@@ -897,6 +897,11 @@ class Product extends Model
             ->exists();
     }
 
+    public function ingredients(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Ingredient::class, 'ingredient_product');
+    }
+
     public function getNetQuantityAttribute(): ?string
     {
         return isset($this->attributes['weight']) && $this->attributes['weight'] !== null

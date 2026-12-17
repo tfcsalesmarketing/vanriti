@@ -192,6 +192,8 @@
 </section>
 @endif
 
+@include('storefront.partials.shop-by-ingredient')
+
 @if (isset($reels) && $reels->isNotEmpty())
     <section class="vr-section vr-section-reels py-5" id="vrReelsSection">
         <div class="container">
