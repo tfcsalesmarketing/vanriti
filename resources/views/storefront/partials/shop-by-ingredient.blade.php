@@ -55,12 +55,10 @@
 
 <section class="vr-ing-section" id="vrShopByIngredient">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-                <h2 class="vr-section-title mb-0">Shop by Ingredient</h2>
-                <p class="text-muted small mb-0">Explore pure botanicals by key ingredient</p>
-            </div>
-            <div class="d-flex gap-2">
+        <div class="text-center position-relative mb-3">
+            <h2 class="vr-section-title mb-0">Shop by Ingredient</h2>
+            <p class="text-muted small mb-0">Explore pure botanicals by key ingredient</p>
+            <div class="d-flex gap-2 position-absolute top-50 end-0 translate-middle-y">
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" id="vrIngPrev" aria-label="Previous ingredients" style="width:34px;height:34px;">
                     <i class="bi bi-chevron-left"></i>
                 </button>
