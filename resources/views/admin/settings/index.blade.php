@@ -245,13 +245,44 @@
                             </span>
                             <h6>Return Window & Customer Policy</h6>
                         </div>
-                        <div class="row g-3">
+                        <div class="row g-3" id="vrReturnsPolicySection">
                             @foreach ($settingsGrouped['returns'] as $setting)
                                 <div class="{{ $setting->type === 'textarea' ? 'col-12' : 'col-12 col-md-6' }}">
                                     @php $renderSettingField($setting); @endphp
                                 </div>
                             @endforeach
                         </div>
+                        <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
+                        <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+                        <script nonce="{{ $cspNonce ?? '' }}">
+                            document.addEventListener('DOMContentLoaded', function () {
+                                const section = document.getElementById('vrReturnsPolicySection');
+                                if (!section || typeof Quill === 'undefined') return;
+                                section.querySelectorAll('textarea').forEach(function (ta) {
+                                    const editorDiv = document.createElement('div');
+                                    editorDiv.style.minHeight = '160px';
+                                    editorDiv.style.background = '#ffffff';
+                                    editorDiv.innerHTML = ta.value || '';
+                                    ta.style.display = 'none';
+                                    ta.parentNode.insertBefore(editorDiv, ta.nextSibling);
+
+                                    const quill = new Quill(editorDiv, {
+                                        theme: 'snow',
+                                        modules: {
+                                            toolbar: [
+                                                [{ header: [2, 3, 4, false] }],
+                                                ['bold', 'italic', 'underline'],
+                                                [{ list: 'ordered' }, { list: 'bullet' }],
+                                                ['link', 'clean']
+                                            ]
+                                        }
+                                    });
+                                    quill.on('text-change', function () {
+                                        ta.value = quill.root.innerHTML;
+                                    });
+                                });
+                            });
+                        </script>
                     @endif
                 </div>
             </div>

@@ -54,6 +54,12 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.ingredients.*') ? 'active' : '' }}"
+                       href="{{ route('admin.ingredients.index') }}">
+                        <i class="bi bi-droplet"></i><span>Ingredients</span>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.marketplace-clicks.*') ? 'active' : '' }}"
                        href="{{ route('admin.marketplace-clicks.index') }}">
                         <i class="bi bi-cursor"></i><span>Marketplace Clicks</span>
@@ -350,12 +356,6 @@
                     <a class="nav-link {{ request()->routeIs('admin.before-after.*') ? 'active' : '' }}"
                        href="{{ route('admin.before-after.index') }}">
                         <i class="bi bi-symmetry-horizontal"></i><span>Before &amp; After</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('admin.ingredients.*') ? 'active' : '' }}"
-                       href="{{ route('admin.ingredients.index') }}">
-                        <i class="bi bi-droplet"></i><span>Ingredients</span>
                     </a>
                 </li>
                 @endif
