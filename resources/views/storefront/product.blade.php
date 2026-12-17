@@ -243,16 +243,17 @@
                     .vr-pdp-ing-name { font-size: 0.78rem; font-weight: 600; line-height: 1.2; }
                 </style>
                 <div class="mb-3" id="vrPdpIngredients">
+                    <div class="small fw-semibold text-muted mb-2">Made with these pure ingredients:</div>
                     <div class="vr-pdp-ing-track">
                         @foreach($productIngredients as $ing)
-                            <a href="{{ route('shop.index', ['ingredient' => $ing->slug]) }}" class="vr-pdp-ing-item">
+                            <div class="vr-pdp-ing-item">
                                 <div class="vr-pdp-ing-circle">
                                     @if($ing->image)
                                         <img src="{{ image_url($ing->image) }}" alt="{{ $ing->name }}" loading="lazy">
                                     @endif
                                 </div>
                                 <div class="vr-pdp-ing-name">{{ $ing->name }}</div>
-                            </a>
+                            </div>
                         @endforeach
                     </div>
                 </div>
