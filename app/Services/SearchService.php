@@ -40,6 +40,11 @@ class SearchService
             $queryBuilder->whereHas('categories', fn ($c) => $c->whereIn('categories.id', (array) $filters['category']));
         }
 
+        if (! empty($filters['ingredient'])) {
+            $ingSlug = trim((string) $filters['ingredient']);
+            $queryBuilder->whereHas('ingredients', fn ($ing) => $ing->where('slug', $ingSlug));
+        }
+
         $minPrice = $filters['min_price'] ?? null;
         $maxPrice = $filters['max_price'] ?? null;
         if (($minPrice !== null && $minPrice !== '') || ($maxPrice !== null && $maxPrice !== '')) {
