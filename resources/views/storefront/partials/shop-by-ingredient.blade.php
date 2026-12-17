@@ -75,6 +75,9 @@
                         @endif
                     </div>
                     <div class="vr-ing-name">{{ $ing->name }}</div>
+                    @if($ing->scientific_name)
+                        <div class="text-muted text-truncate" style="font-size: 11px; line-height: 1.2; margin-top: 2px;">{{ $ing->scientific_name }}</div>
+                    @endif
                 </a>
             @endforeach
         </div>

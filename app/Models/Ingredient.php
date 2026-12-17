@@ -9,6 +9,7 @@ class Ingredient extends Model
 {
     protected $fillable = [
         'name',
+        'scientific_name',
         'slug',
         'image',
         'sort_order',

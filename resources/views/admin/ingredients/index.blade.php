@@ -31,11 +31,15 @@
         <form action="{{ route('admin.ingredients.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="row g-3 align-items-end">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label small fw-semibold">Ingredient Name *</label>
-                    <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Amla, Bhringraj, Neem" required>
+                    <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Amla, Bhringraj" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Scientific Name</label>
+                    <input type="text" name="scientific_name" class="form-control form-control-sm" placeholder="e.g. Phyllanthus emblica">
+                </div>
+                <div class="col-md-2">
                     <label class="form-label small fw-semibold">Image *</label>
                     <input type="file" name="image" class="form-control form-control-sm" accept="image/*" required>
                 </div>
@@ -82,7 +86,12 @@
                                 <img src="{{ image_url($ing->image) }}" alt="{{ $ing->name }}" class="rounded-circle" style="width:44px;height:44px;object-fit:cover;">
                             @endif
                         </td>
-                        <td class="fw-semibold">{{ $ing->name }}</td>
+                        <td class="fw-semibold">
+                            {{ $ing->name }}
+                            @if($ing->scientific_name)
+                                <div class="text-muted fw-normal" style="font-size: 11px;">{{ $ing->scientific_name }}</div>
+                            @endif
+                        </td>
                         <td class="text-muted">{{ $ing->slug }}</td>
                         <td><span class="badge bg-light text-dark border">{{ $ing->products_count }}</span></td>
                         <td>{{ $ing->sort_order }}</td>
@@ -115,6 +124,10 @@
                                                 <div class="mb-3">
                                                     <label class="form-label small fw-semibold">Name *</label>
                                                     <input type="text" name="name" class="form-control form-control-sm" value="{{ $ing->name }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-semibold">Scientific Name</label>
+                                                    <input type="text" name="scientific_name" class="form-control form-control-sm" value="{{ $ing->scientific_name }}">
                                                 </div>
                                                 <div class="mb-3">
                                                     <label class="form-label small fw-semibold">Replace Image</label>
