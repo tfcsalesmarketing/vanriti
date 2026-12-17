@@ -225,6 +225,39 @@
                 <p class="text-muted mb-3">{{ $product->short_description }}</p>
             @endif
 
+            @php
+                $productIngredients = $product->ingredients()
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get();
+            @endphp
+            @if($productIngredients->isNotEmpty())
+                <style>
+                    .vr-pdp-ing-track { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+                    .vr-pdp-ing-track::-webkit-scrollbar { display: none; }
+                    .vr-pdp-ing-item { flex: 0 0 auto; width: 82px; text-align: center; text-decoration: none; color: #1f2937; transition: transform 0.2s ease; }
+                    .vr-pdp-ing-item:hover { transform: translateY(-3px); color: #263D25; }
+                    .vr-pdp-ing-circle { width: 66px; height: 66px; margin: 0 auto 6px; border-radius: 50%; overflow: hidden; border: 2px solid #e5e2dc; background: #faf8f4; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+                    .vr-pdp-ing-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+                    .vr-pdp-ing-name { font-size: 0.78rem; font-weight: 600; line-height: 1.2; }
+                </style>
+                <div class="mb-3" id="vrPdpIngredients">
+                    <div class="vr-pdp-ing-track">
+                        @foreach($productIngredients as $ing)
+                            <a href="{{ route('shop.index', ['ingredient' => $ing->slug]) }}" class="vr-pdp-ing-item">
+                                <div class="vr-pdp-ing-circle">
+                                    @if($ing->image)
+                                        <img src="{{ image_url($ing->image) }}" alt="{{ $ing->name }}" loading="lazy">
+                                    @endif
+                                </div>
+                                <div class="vr-pdp-ing-name">{{ $ing->name }}</div>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             <form method="POST" action="{{ route('cart.add', $product) }}" id="addToCartForm" class="js-add-to-cart-form" data-variant-cart="{{ json_encode($cartLinesByVariant, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}" data-stock="{{ min(5, max(1, $available)) }}">
                 @csrf
                 <input type="hidden" name="buy_now" value="0">
@@ -349,7 +382,7 @@
                 @endif
             </div>
 
-            {{-- Pincode Delivery & COD Estimator --}}
+            {{-- Pincode Delivery & COD Estimator (hidden)
             <div class="vr-pdp-check-card" id="vrPdpPincodeCard" style="background: #f9faef; border: 1.5px solid #96a47d; border-radius: 14px;">
                 <div class="vr-pdp-check-header">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 w-100">
@@ -380,6 +413,7 @@
 
                 <div class="vr-pdp-check-error d-none" id="vrPdpPincodeError"></div>
             </div>
+            --}}
 
             {{-- Free Delivery Animated Banner --}}
             <style>
@@ -443,40 +477,6 @@
             </div>
         </div>
     </div>
-
-    @php
-        $productIngredients = $product->ingredients()
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
-    @endphp
-    @if($productIngredients->isNotEmpty())
-        <style>
-            .vr-pdp-ing-track { display: flex; gap: 18px; overflow-x: auto; padding: 6px 2px; scrollbar-width: none; }
-            .vr-pdp-ing-track::-webkit-scrollbar { display: none; }
-            .vr-pdp-ing-item { flex: 0 0 auto; width: 100px; text-align: center; text-decoration: none; color: #1f2937; transition: transform 0.2s ease; }
-            .vr-pdp-ing-item:hover { transform: translateY(-3px); color: #263D25; }
-            .vr-pdp-ing-circle { width: 84px; height: 84px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; border: 2px solid #e5e2dc; background: #faf8f4; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-            .vr-pdp-ing-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
-            .vr-pdp-ing-name { font-size: 0.84rem; font-weight: 600; line-height: 1.25; }
-        </style>
-        <div class="mt-4 pt-2" id="vrPdpIngredients">
-            <h5 class="fw-bold mb-3">Key Ingredients</h5>
-            <div class="vr-pdp-ing-track">
-                @foreach($productIngredients as $ing)
-                    <a href="{{ route('shop.index', ['ingredient' => $ing->slug]) }}" class="vr-pdp-ing-item">
-                        <div class="vr-pdp-ing-circle">
-                            @if($ing->image)
-                                <img src="{{ image_url($ing->image) }}" alt="{{ $ing->name }}" loading="lazy">
-                            @endif
-                        </div>
-                        <div class="vr-pdp-ing-name">{{ $ing->name }}</div>
-                    </a>
-                @endforeach
-            </div>
-        </div>
-    @endif
 
     <div class="vr-accordion accordion mt-5" id="vrProductAccordion">
         <div class="accordion-item">
