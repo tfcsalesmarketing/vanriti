@@ -68,7 +68,7 @@
 
         <div class="vr-ing-track" id="vrIngTrack">
             @foreach($homeIngredients as $ing)
-                <a href="{{ route('shop', ['ingredient' => $ing->slug]) }}" class="vr-ing-item">
+                <a href="{{ route('shop.index', ['ingredient' => $ing->slug]) }}" class="vr-ing-item">
                     <div class="vr-ing-circle">
                         @if($ing->image)
                             <img src="{{ image_url($ing->image) }}" alt="{{ $ing->name }}" loading="lazy">

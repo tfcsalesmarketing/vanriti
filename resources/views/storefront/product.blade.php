@@ -465,7 +465,7 @@
             <h5 class="fw-bold mb-3">Key Ingredients</h5>
             <div class="vr-pdp-ing-track">
                 @foreach($productIngredients as $ing)
-                    <a href="{{ route('shop', ['ingredient' => $ing->slug]) }}" class="vr-pdp-ing-item">
+                    <a href="{{ route('shop.index', ['ingredient' => $ing->slug]) }}" class="vr-pdp-ing-item">
                         <div class="vr-pdp-ing-circle">
                             @if($ing->image)
                                 <img src="{{ image_url($ing->image) }}" alt="{{ $ing->name }}" loading="lazy">
@@ -625,7 +625,7 @@
                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-shipping">Shipping &amp; Returns</button>
                 </h2>
                 <div id="collapse-shipping" class="accordion-collapse collapse" data-bs-parent="#vrProductAccordion">
-                    <div class="accordion-body">{{ setting('return_policy') }}</div>
+                    <div class="accordion-body">{!! setting('return_policy') !!}</div>
                 </div>
             </div>
         @endif
