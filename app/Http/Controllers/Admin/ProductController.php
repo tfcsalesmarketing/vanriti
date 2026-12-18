@@ -546,31 +546,55 @@ class ProductController extends Controller
     public function storeImage(Request $request, Product $product)
     {
         $validated = $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,webp|max:8192',
+            'image' => 'nullable|image|mimes:jpeg,png,webp|max:8192',
+            'images' => 'nullable|array',
+            'images.*' => 'image|mimes:jpeg,png,webp|max:8192',
             'alt_text' => 'nullable|string|max:255',
             'type' => 'nullable|in:main,gallery,thumbnail,whatsapp',
         ]);
 
+        $files = $request->file('images', []);
+        if ($request->hasFile('image')) {
+            $files[] = $request->file('image');
+        }
+        if (empty($files)) {
+            return back()->withErrors(['images' => 'Please select at least one image to upload.']);
+        }
+
         $type = $validated['type'] ?? 'gallery';
-        $file = $request->file('image');
         $folder = match ($type) {
             'main' => 'products/main',
             'whatsapp' => 'products/whatsapp',
             'thumbnail' => 'products/thumbnails',
             default => 'products/gallery',
         };
-        $path = app(\App\Services\ImageUploadService::class)->storeAsWebp($file, $folder);
-        $imagePath = $path;
+        $webp = app(\App\Services\ImageUploadService::class);
+        $maxSort = (int) ProductImage::where('product_id', $product->id)->max('sort_order');
 
-        if ($type === 'main') {
-            ProductImage::where('product_id', $product->id)
-                ->where('type', 'main')
-                ->update(['type' => 'gallery']);
-        } elseif ($type === 'whatsapp') {
-            ProductImage::where('product_id', $product->id)
-                ->where('type', 'whatsapp')
-                ->update(['type' => 'gallery']);
+        foreach ($files as $idx => $file) {
+            $path = $webp->storeAsWebp($file, $folder);
+            $imgType = ($idx === 0) ? $type : ($type === 'main' || $type === 'whatsapp' ? 'gallery' : $type);
+
+            if ($imgType === 'main') {
+                ProductImage::where('product_id', $product->id)
+                    ->where('type', 'main')
+                    ->update(['type' => 'gallery']);
+            } elseif ($imgType === 'whatsapp') {
+                ProductImage::where('product_id', $product->id)
+                    ->where('type', 'whatsapp')
+                    ->update(['type' => 'gallery']);
+            }
+
+            ProductImage::create([
+                'product_id' => $product->id,
+                'image_path' => $path,
+                'alt_text' => $validated['alt_text'] ?? $product->name,
+                'type' => $imgType,
+                'sort_order' => ++$maxSort,
+            ]);
         }
+
+        return back()->with('success', count($files) . ' image(s) uploaded successfully.');
 
         $maxSort = ProductImage::where('product_id', $product->id)->max('sort_order') ?? 0;
 

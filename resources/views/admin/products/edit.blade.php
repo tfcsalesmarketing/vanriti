@@ -14,7 +14,7 @@
         <form method="POST" action="{{ route('admin.products.images.store', $product->slug) }}" enctype="multipart/form-data" class="row g-2 mb-3">
             @csrf
             <div class="col-auto">
-                <input type="file" name="image" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" required>
+                <input type="file" name="images[]" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" multiple required>
             </div>
             <div class="col-auto">
                 <select name="type" class="form-select form-select-sm">
