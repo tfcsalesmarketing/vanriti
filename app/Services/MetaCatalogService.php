@@ -66,7 +66,7 @@ class MetaCatalogService
             return ['ok' => false, 'message' => 'Meta Catalog ID and Access Token are required in Settings.'];
         }
 
-        $products = Product::where('status', 'active')->with('images')->get();
+        $products = Product::where('status', 'active')->with(['images', 'categories'])->get();
         $totalSynced = 0;
 
         foreach ($products->chunk(50) as $chunk) {
@@ -85,7 +85,38 @@ class MetaCatalogService
             $totalSynced += count($requests);
         }
 
+        $this->syncCategorySets();
+
         return ['ok' => true, 'count' => $totalSynced];
+    }
+
+    public function syncCategorySets(): void
+    {
+        if ($this->catalogId() === '' || $this->accessToken() === '') {
+            return;
+        }
+
+        try {
+            $existingRes = Http::withToken($this->accessToken())
+                ->timeout(20)
+                ->get("https://graph.facebook.com/{$this->graphVersion}/{$this->catalogId()}/product_sets?fields=id,name&limit=100");
+            $existingNames = collect($existingRes->json('data') ?? [])->pluck('name')->map(fn ($n) => strtolower((string) $n))->all();
+
+            $categories = \App\Models\Category::where('status', 'active')->whereHas('products', fn ($q) => $q->where('status', 'active'))->get();
+            foreach ($categories as $cat) {
+                if (in_array(strtolower($cat->name), $existingNames, true)) {
+                    continue;
+                }
+                Http::withToken($this->accessToken())
+                    ->timeout(20)
+                    ->post("https://graph.facebook.com/{$this->graphVersion}/{$this->catalogId()}/product_sets", [
+                        'name' => $cat->name,
+                        'filter' => json_encode(['product_type' => ['contains' => $cat->name]]),
+                    ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Meta Catalog product sets sync failed', ['error' => $e->getMessage()]);
+        }
     }
 
     protected function retailerId(Product $product): string
@@ -125,6 +156,10 @@ class MetaCatalogService
 
         if ($additionalImages !== []) {
             $payload['additional_image_link'] = $additionalImages;
+        }
+        $catNames = $product->categories->pluck('name')->filter()->implode(' > ');
+        if ($catNames !== '') {
+            $payload['product_type'] = $catNames;
         }
 
         return $payload;
