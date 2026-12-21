@@ -102,6 +102,11 @@
     <div class="row g-4 g-lg-5">
         <div class="col-lg-5">
             <div class="d-flex gap-3 align-items-stretch position-relative" id="vrGalleryColumn" style="margin-bottom: 10px; z-index: 50;">
+                <style>
+                    #vrThumbsTrack { height: 352px !important; max-height: 352px !important; overflow: hidden !important; }
+                    #vrThumbsTrack .vr-gallery-thumb { flex: 0 0 82px !important; width: 82px !important; height: 82px !important; aspect-ratio: 1 / 1 !important; }
+                    #vrThumbsTrack .vr-gallery-thumb img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+                </style>
                 <div class="d-none d-lg-flex flex-column align-items-center justify-content-between" id="vrThumbColWrap" style="flex: 0 0 auto; width: 82px;">
                     <button type="button" class="btn btn-sm d-flex align-items-center justify-content-center mb-1 p-0" id="vrThumbUp" aria-label="Scroll thumbnails up" style="width:32px;height:32px;background:#263D25;color:#ffffff;border-radius:6px;border:0;">
                         <i class="bi bi-chevron-up"></i>
@@ -148,17 +153,15 @@
                             syncThumbHeight();
                             window.addEventListener('resize', syncThumbHeight);
                             if (up) up.addEventListener('click', () => {
-                                if (track.scrollTop <= 4) {
-                                    track.scrollTo({ top: track.scrollHeight, behavior: 'smooth' });
-                                } else {
-                                    track.scrollBy({ top: -90, behavior: 'smooth' });
+                                const items = track.querySelectorAll('.vr-gallery-thumb');
+                                if (items.length > 4) {
+                                    track.insertBefore(items[items.length - 1], items[0]);
                                 }
                             });
                             if (down) down.addEventListener('click', () => {
-                                if (track.scrollTop + track.clientHeight >= track.scrollHeight - 4) {
-                                    track.scrollTo({ top: 0, behavior: 'smooth' });
-                                } else {
-                                    track.scrollBy({ top: 90, behavior: 'smooth' });
+                                const items = track.querySelectorAll('.vr-gallery-thumb');
+                                if (items.length > 4) {
+                                    track.appendChild(items[0]);
                                 }
                             });
                         }
