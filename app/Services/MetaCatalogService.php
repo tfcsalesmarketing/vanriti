@@ -106,7 +106,7 @@ class MetaCatalogService
 
         return [
             'id' => $this->retailerId($product),
-            'name' => mb_substr((string) $product->name, 0, 150),
+            'title' => mb_substr((string) $product->name, 0, 150),
             'description' => mb_substr(strip_tags((string) ($product->short_description ?: $product->description ?: $product->name)), 0, 5000),
             'availability' => $inStock ? 'in stock' : 'out of stock',
             'condition' => 'new',
