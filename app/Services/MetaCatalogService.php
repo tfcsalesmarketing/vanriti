@@ -105,6 +105,7 @@ class MetaCatalogService
         $inStock = (int) $product->stock > 0;
 
         return [
+            'id' => $this->retailerId($product),
             'name' => mb_substr((string) $product->name, 0, 150),
             'description' => mb_substr(strip_tags((string) ($product->short_description ?: $product->description ?: $product->name)), 0, 5000),
             'availability' => $inStock ? 'in stock' : 'out of stock',
@@ -127,7 +128,11 @@ class MetaCatalogService
 
             $json = $res->json() ?? [];
             if ($res->successful()) {
-                Log::info('Meta Catalog batch accepted', ['catalog_id' => $this->catalogId(), 'response' => $json]);
+                $firstErr = $json['validation_status'][0]['errors'][0]['message'] ?? null;
+                if ($firstErr) {
+                    Log::warning('Meta Catalog batch validation error', ['catalog_id' => $this->catalogId(), 'error' => $firstErr, 'body' => $json]);
+                    return ['ok' => false, 'message' => $firstErr];
+                }
                 return ['ok' => true, 'response' => $json];
             }
 
