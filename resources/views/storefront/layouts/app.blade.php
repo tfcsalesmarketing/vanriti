@@ -308,9 +308,9 @@
 
     {{-- Guest flag is in <head> as meta[name="vr-is-guest"]; CartController/WishlistController remain authoritative. --}}
 
-    <script nonce="{{ $cspNonce }}" src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-    <script nonce="{{ $cspNonce }}" src="{{ asset_version('js/storefront.js') }}"></script>
-    <script nonce="{{ $cspNonce }}" src="{{ asset_version('js/vr-login-modal.js') }}"></script>
+    <script defer nonce="{{ $cspNonce }}" src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script defer nonce="{{ $cspNonce }}" src="{{ asset_version('js/storefront.js') }}"></script>
+    <script defer nonce="{{ $cspNonce }}" src="{{ asset_version('js/vr-login-modal.js') }}"></script>
     <script nonce="{{ $cspNonce }}">
     (function () {
         var nav = document.getElementById('vrNavbar');
@@ -372,7 +372,7 @@
     @endif
     @php $srFastCheckoutBody = app(\App\Services\ShiprocketCheckoutService::class); @endphp
     @if ($srFastCheckoutBody->isEnabled())
-        <script src="{{ $srFastCheckoutBody->uiScriptUrl() }}"></script>
+        <script defer src="{{ $srFastCheckoutBody->uiScriptUrl() }}"></script>
     @endif
     <script nonce="{{ $cspNonce }}">
     (function () {
