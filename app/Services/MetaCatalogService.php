@@ -96,15 +96,22 @@ class MetaCatalogService
     protected function formatProductData(Product $product): array
     {
         $mainImg = $product->images->firstWhere('type', 'main') ?? $product->images->first();
-        $imageUrl = $mainImg
-            ? (str_ends_with(strtolower($mainImg->image_path), '.webp')
-                ? route('meta.catalog.image', $product->id)
-                : image_url($mainImg->image_path))
-            : url('/images/logo.png');
+        $resolveMetaImg = function ($img) use ($product) {
+            return str_ends_with(strtolower($img->image_path), '.webp')
+                ? route('meta.catalog.image', [$product->id, $img->id])
+                : image_url($img->image_path);
+        };
+        $imageUrl = $mainImg ? $resolveMetaImg($mainImg) : url('/images/logo.png');
+        $additionalImages = $product->images
+            ->filter(fn ($img) => ! $mainImg || $img->id !== $mainImg->id)
+            ->take(20)
+            ->map($resolveMetaImg)
+            ->values()
+            ->all();
         $price = number_format((float) ($product->selling_price ?: $product->mrp ?: 0), 2, '.', '');
         $inStock = (int) $product->stock > 0;
 
-        return [
+        $payload = [
             'id' => $this->retailerId($product),
             'title' => mb_substr((string) $product->name, 0, 150),
             'description' => mb_substr(strip_tags((string) ($product->short_description ?: $product->description ?: $product->name)), 0, 5000),
@@ -115,6 +122,12 @@ class MetaCatalogService
             'image_link' => $imageUrl,
             'brand' => store_name(),
         ];
+
+        if ($additionalImages !== []) {
+            $payload['additional_image_link'] = $additionalImages;
+        }
+
+        return $payload;
     }
 
     protected function sendBatch(array $requests): array

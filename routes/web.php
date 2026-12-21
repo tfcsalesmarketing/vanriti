@@ -159,8 +159,10 @@ Route::post('/webhooks/delhivery', [DelhiveryWebhookController::class, 'handle']
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
     ->middleware('throttle:120,1');
 
-Route::get('/meta-catalog-image/{product}', function (\App\Models\Product $product) {
-    $img = $product->images()->where('type', 'main')->first() ?? $product->images()->first();
+Route::get('/meta-catalog-image/{product}/{imageId?}', function (\App\Models\Product $product, ?int $imageId = null) {
+    $img = $imageId
+        ? $product->images()->where('id', $imageId)->first()
+        : ($product->images()->where('type', 'main')->first() ?? $product->images()->first());
     abort_unless($img && $img->image_path, 404);
     $raw = \Illuminate\Support\Facades\Storage::disk('s3')->get($img->image_path);
     abort_unless($raw !== null && $raw !== '', 404);
