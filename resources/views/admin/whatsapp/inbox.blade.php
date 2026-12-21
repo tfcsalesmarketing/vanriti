@@ -731,7 +731,7 @@
 
                 {{-- Composer Bar --}}
                 <div class="wa-composer-container">
-                    <form id="waComposerForm" onsubmit="event.preventDefault(); sendChatMessage();">
+                    <form id="waComposerForm">
                         <div class="wa-composer-bar">
                             {{-- Quick replies dropdown --}}
                             <div class="dropdown">
@@ -904,7 +904,7 @@
                         @endforelse
                     </div>
 
-                    <form id="noteForm" onsubmit="event.preventDefault(); submitInternalNote();">
+                    <form id="noteForm">
                         <textarea id="noteInput" class="form-control form-control-sm mb-2" rows="2" placeholder="Add confidential note..."></textarea>
                         <button type="submit" class="btn btn-xs btn-outline-dark w-100 py-1" style="font-size: 0.72rem;">
                             Save Internal Note
@@ -945,7 +945,7 @@
                 <h6 class="modal-title fw-bold"><i class="bi bi-bag-plus text-success me-2"></i>Send Product Card</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="sendProductForm" onsubmit="event.preventDefault(); sendProductCard();">
+            <form id="sendProductForm">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Select Product</label>
@@ -970,6 +970,13 @@
     </div>
 </div>
 <script nonce="{{ $cspNonce ?? '' }}">
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('waComposerForm')?.addEventListener('submit', function(e) { e.preventDefault(); sendChatMessage(); });
+    document.getElementById('noteForm')?.addEventListener('submit', function(e) { e.preventDefault(); submitInternalNote(); });
+    document.getElementById('sendProductForm')?.addEventListener('submit', function(e) { e.preventDefault(); sendProductCard(); });
+    document.getElementById('templateForm')?.addEventListener('submit', function(e) { e.preventDefault(); sendTemplateMessage(); });
+    document.getElementById('mediaForm')?.addEventListener('submit', function(e) { e.preventDefault(); sendMediaMessage(); });
+});
 function sendProductCard() {
     const prodId = document.getElementById('waProductSelect').value;
     const customMsg = document.getElementById('waProductCustomMsg').value;
@@ -1008,7 +1015,7 @@ function sendProductCard() {
                 <h6 class="modal-title fw-bold"><i class="bi bi-file-earmark-text text-primary me-2"></i>Send Meta Template</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="templateForm" onsubmit="event.preventDefault(); sendTemplateMessage();">
+            <form id="templateForm">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Choose Approved Template</label>
@@ -1046,7 +1053,7 @@ function sendProductCard() {
                 <h6 class="modal-title fw-bold"><i class="bi bi-paperclip text-success me-2"></i>Send Media Attachment</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="mediaForm" onsubmit="event.preventDefault(); sendMediaMessage();">
+            <form id="mediaForm">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Media Type</label>
