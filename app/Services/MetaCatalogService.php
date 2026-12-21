@@ -127,6 +127,7 @@ class MetaCatalogService
 
             $json = $res->json() ?? [];
             if ($res->successful()) {
+                Log::info('Meta Catalog batch accepted', ['catalog_id' => $this->catalogId(), 'response' => $json]);
                 return ['ok' => true, 'response' => $json];
             }
 
