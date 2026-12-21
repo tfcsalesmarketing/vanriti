@@ -101,9 +101,13 @@
 
     <div class="row g-4 g-lg-5">
         <div class="col-lg-5">
-            <div class="d-flex gap-3 align-items-start h-lg-100 position-relative" id="vrGalleryColumn" style="margin-bottom: 10px; z-index: 50;">
-                <div class="d-flex flex-column gap-2 vr-gallery-thumbs-vertical d-none d-lg-flex"
-                     style="flex: 0 0 auto; width: 90px; max-height: 560px; overflow-y: auto; padding-right: 2px; scroll-snap-type: y mandatory;">
+            <div class="d-flex gap-3 align-items-stretch position-relative" id="vrGalleryColumn" style="margin-bottom: 10px; z-index: 50;">
+                <div class="d-none d-lg-flex flex-column align-items-center justify-content-between" id="vrThumbColWrap" style="flex: 0 0 auto; width: 82px;">
+                    <button type="button" class="btn btn-sm btn-light border w-100 py-0 mb-1" id="vrThumbUp" aria-label="Scroll thumbnails up" style="height:24px;line-height:1;">
+                        <i class="bi bi-chevron-up small"></i>
+                    </button>
+                    <div class="d-flex flex-column gap-2 vr-gallery-thumbs-vertical w-100" id="vrThumbsTrack"
+                         style="flex: 1 1 auto; max-height: 360px; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y mandatory;">
                     @foreach ($galleryItems as $index => $item)
                         @if ($item['kind'] === 'video')
                             <div class="vr-gallery-thumb vr-gallery-thumb-video {{ $index === 0 ? 'active' : '' }}" data-gallery-index="{{ $index }}" data-video data-video-url="{{ $item['url'] }}" data-video-provider="{{ $item['provider'] }}" data-video-embed-id="{{ $item['embed_id'] }}" role="button" aria-label="Play product video" style="scroll-snap-align: start; width: 100%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; background: #ffffff;">
@@ -120,7 +124,30 @@
                             </div>
                         @endif
                     @endforeach
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light border w-100 py-0 mt-1" id="vrThumbDown" aria-label="Scroll thumbnails down" style="height:24px;line-height:1;">
+                        <i class="bi bi-chevron-down small"></i>
+                    </button>
                 </div>
+                <script nonce="{{ $cspNonce ?? '' }}">
+                    (function() {
+                        const track = document.getElementById('vrThumbsTrack');
+                        const up = document.getElementById('vrThumbUp');
+                        const down = document.getElementById('vrThumbDown');
+                        const mainBox = document.getElementById('vrZoomContainer');
+                        function syncThumbHeight() {
+                            if (track && mainBox && mainBox.offsetHeight > 0) {
+                                track.style.maxHeight = Math.max(180, mainBox.offsetHeight - 56) + 'px';
+                            }
+                        }
+                        if (track) {
+                            syncThumbHeight();
+                            window.addEventListener('resize', syncThumbHeight);
+                            if (up) up.addEventListener('click', () => track.scrollBy({ top: -160, behavior: 'smooth' }));
+                            if (down) down.addEventListener('click', () => track.scrollBy({ top: 160, behavior: 'smooth' }));
+                        }
+                    })();
+                </script>
 
                 <div class="vr-zoom-container flex-grow-1 position-relative" id="vrZoomContainer" style="width: 100%; aspect-ratio: 1 / 1; max-height: 560px; overflow: visible;">
                     <div id="vrMainImageWrap" class="vr-zoom d-block position-relative {{ $videoIsOnlyItem ? 'd-none' : '' }}" style="width: 100%; height: 100%;">
@@ -182,7 +209,30 @@
                             </div>
                         @endif
                     @endforeach
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light border w-100 py-0 mt-1" id="vrThumbDown" aria-label="Scroll thumbnails down" style="height:24px;line-height:1;">
+                        <i class="bi bi-chevron-down small"></i>
+                    </button>
                 </div>
+                <script nonce="{{ $cspNonce ?? '' }}">
+                    (function() {
+                        const track = document.getElementById('vrThumbsTrack');
+                        const up = document.getElementById('vrThumbUp');
+                        const down = document.getElementById('vrThumbDown');
+                        const mainBox = document.getElementById('vrZoomContainer');
+                        function syncThumbHeight() {
+                            if (track && mainBox && mainBox.offsetHeight > 0) {
+                                track.style.maxHeight = Math.max(180, mainBox.offsetHeight - 56) + 'px';
+                            }
+                        }
+                        if (track) {
+                            syncThumbHeight();
+                            window.addEventListener('resize', syncThumbHeight);
+                            if (up) up.addEventListener('click', () => track.scrollBy({ top: -160, behavior: 'smooth' }));
+                            if (down) down.addEventListener('click', () => track.scrollBy({ top: 160, behavior: 'smooth' }));
+                        }
+                    })();
+                </script>
             @endif
         </div>
 
