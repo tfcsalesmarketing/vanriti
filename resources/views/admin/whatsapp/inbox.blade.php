@@ -639,7 +639,7 @@
                             <i class="bi bi-file-earmark-text text-primary"></i>
                             <span class="d-none d-lg-inline">Template</span>
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" onclick="document.getElementById('waDetailColumn').classList.toggle('d-none');">
+                        <button type="button" id="waToggleDetailBtn" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1">
                             <i class="bi bi-layout-sidebar-inset-reverse"></i>
                             <span class="d-none d-lg-inline">Details</span>
                         </button>
@@ -742,7 +742,7 @@
                                     <li class="dropdown-header text-uppercase small fw-bold">Quick Replies</li>
                                     @forelse ($quickReplies as $qr)
                                         <li>
-                                            <a class="dropdown-item small" href="javascript:void(0)" onclick="insertQuickReply({{ json_encode($qr->content) }})">
+                                            <a class="dropdown-item small js-quick-reply" href="#" data-content="{{ $qr->content }}">
                                                 <strong>/{{ $qr->shortcut }}</strong> - {{ $qr->title }}
                                             </a>
                                         </li>
@@ -868,7 +868,7 @@
                 {{-- Assignment & Status Control --}}
                 <div class="p-3 border-bottom">
                     <label class="form-label small fw-bold text-dark mb-1">Assigned Support Agent</label>
-                    <select class="form-select form-select-sm mb-3" onchange="assignAgent(this.value)">
+                    <select id="waAssignAgentSelect" class="form-select form-select-sm mb-3">
                         <option value="">Unassigned</option>
                         @foreach ($admins as $adm)
                             <option value="{{ $adm->id }}" {{ $activeConversation->assigned_to == $adm->id ? 'selected' : '' }}>
@@ -878,7 +878,7 @@
                     </select>
 
                     <label class="form-label small fw-bold text-dark mb-1">Conversation Status</label>
-                    <select class="form-select form-select-sm" onchange="changeStatus(this.value)">
+                    <select id="waChangeStatusSelect" class="form-select form-select-sm">
                         <option value="open" {{ $activeConversation->status === 'open' ? 'selected' : '' }}>Open</option>
                         <option value="pending" {{ $activeConversation->status === 'pending' ? 'selected' : '' }}>Pending Follow-up</option>
                         <option value="resolved" {{ $activeConversation->status === 'resolved' ? 'selected' : '' }}>Resolved</option>
@@ -976,6 +976,13 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('sendProductForm')?.addEventListener('submit', function(e) { e.preventDefault(); sendProductCard(); });
     document.getElementById('templateForm')?.addEventListener('submit', function(e) { e.preventDefault(); sendTemplateMessage(); });
     document.getElementById('mediaForm')?.addEventListener('submit', function(e) { e.preventDefault(); sendMediaMessage(); });
+    document.getElementById('waToggleDetailBtn')?.addEventListener('click', function() { document.getElementById('waDetailColumn')?.classList.toggle('d-none'); });
+    document.getElementById('waAssignAgentSelect')?.addEventListener('change', function() { assignAgent(this.value); });
+    document.getElementById('waChangeStatusSelect')?.addEventListener('change', function() { changeStatus(this.value); });
+    document.getElementById('templateSelect')?.addEventListener('change', function() { renderTemplatePreview(this); });
+    document.querySelectorAll('.js-quick-reply').forEach(function(el) {
+        el.addEventListener('click', function(e) { e.preventDefault(); insertQuickReply(this.dataset.content || ''); });
+    });
 });
 function sendProductCard() {
     const prodId = document.getElementById('waProductSelect').value;
@@ -1019,7 +1026,7 @@ function sendProductCard() {
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Choose Approved Template</label>
-                        <select id="templateSelect" class="form-select form-select-sm" required onchange="renderTemplatePreview(this)">
+                        <select id="templateSelect" class="form-select form-select-sm" required>
                             <option value="">Select a template...</option>
                             @foreach ($approvedTemplates as $tmpl)
                                 <option value="{{ $tmpl->name }}" data-lang="{{ $tmpl->language }}" data-body="{{ $tmpl->body_text }}">
