@@ -78,8 +78,6 @@
     </section>
 @endif
 
-@include('storefront.partials.shop-by-ingredient')
-
 <section class="vr-trust py-4">
     <div class="container">
         <div class="row g-3 vr-stagger">
@@ -122,6 +120,8 @@
         </div>
     </div>
 </section>
+
+@include('storefront.partials.shop-by-ingredient')
 
 @php
     $slot1Banner = $sectionBanners->get('home_slot_1') ?? $sectionBanners->get('after_featured');
