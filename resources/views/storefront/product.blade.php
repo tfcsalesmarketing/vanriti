@@ -104,7 +104,7 @@
             <div class="d-flex gap-3 align-items-stretch position-relative" id="vrGalleryColumn" style="margin-bottom: 10px; z-index: 50;">
                 <style>
                     #vrThumbsTrack { height: 352px !important; max-height: 352px !important; overflow: hidden !important; }
-                    #vrThumbsTrack .vr-gallery-thumb { flex: 0 0 82px !important; width: 82px !important; height: 82px !important; aspect-ratio: 1 / 1 !important; }
+                    #vrThumbsTrack .vr-gallery-thumb { flex: 0 0 82px !important; width: 82px !important; height: 82px !important; aspect-ratio: 1 / 1 !important; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease !important; }
                     #vrThumbsTrack .vr-gallery-thumb img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
                 </style>
                 <div class="d-none d-lg-flex flex-column align-items-center justify-content-between" id="vrThumbColWrap" style="flex: 0 0 auto; width: 82px;">
@@ -152,17 +152,40 @@
                         if (track) {
                             syncThumbHeight();
                             window.addEventListener('resize', syncThumbHeight);
+                            let animating = false;
                             if (up) up.addEventListener('click', () => {
                                 const items = track.querySelectorAll('.vr-gallery-thumb');
-                                if (items.length > 4) {
-                                    track.insertBefore(items[items.length - 1], items[0]);
-                                }
+                                if (items.length <= 4 || animating) return;
+                                animating = true;
+                                track.insertBefore(items[items.length - 1], items[0]);
+                                track.querySelectorAll('.vr-gallery-thumb').forEach(el => {
+                                    el.style.transition = 'none';
+                                    el.style.transform = 'translateY(-90px)';
+                                });
+                                requestAnimationFrame(() => requestAnimationFrame(() => {
+                                    track.querySelectorAll('.vr-gallery-thumb').forEach(el => {
+                                        el.style.transition = '';
+                                        el.style.transform = 'translateY(0)';
+                                    });
+                                    setTimeout(() => { animating = false; }, 290);
+                                }));
                             });
                             if (down) down.addEventListener('click', () => {
                                 const items = track.querySelectorAll('.vr-gallery-thumb');
-                                if (items.length > 4) {
+                                if (items.length <= 4 || animating) return;
+                                animating = true;
+                                items.forEach(el => { el.style.transform = 'translateY(-90px)'; });
+                                setTimeout(() => {
                                     track.appendChild(items[0]);
-                                }
+                                    track.querySelectorAll('.vr-gallery-thumb').forEach(el => {
+                                        el.style.transition = 'none';
+                                        el.style.transform = 'translateY(0)';
+                                    });
+                                    requestAnimationFrame(() => {
+                                        track.querySelectorAll('.vr-gallery-thumb').forEach(el => { el.style.transition = ''; });
+                                        animating = false;
+                                    });
+                                }, 280);
                             });
                         }
                     })();
