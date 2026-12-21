@@ -164,7 +164,10 @@ Route::get('/meta-catalog-image/{product}/{imageId?}', function (\App\Models\Pro
         ? $product->images()->where('id', $imageId)->first()
         : ($product->images()->where('type', 'main')->first() ?? $product->images()->first());
     abort_unless($img && $img->image_path, 404);
-    $raw = \Illuminate\Support\Facades\Storage::disk('s3')->get($img->image_path);
+    $path = $img->image_path;
+    $raw = str_starts_with($path, 'http://') || str_starts_with($path, 'https://')
+        ? \Illuminate\Support\Facades\Http::timeout(15)->get($path)->body()
+        : \Illuminate\Support\Facades\Storage::disk('s3')->get($path);
     abort_unless($raw !== null && $raw !== '', 404);
     if (str_ends_with(strtolower($img->image_path), '.webp') && function_exists('imagecreatefromwebp')) {
         $gd = @imagecreatefromwebp('data://image/webp;base64,' . base64_encode($raw));
