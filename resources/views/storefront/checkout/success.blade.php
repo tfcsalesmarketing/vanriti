@@ -170,3 +170,20 @@
     </script>
     @endpush
 @endif
+
+@push('scripts')
+<script src="https://apis.google.com/js/platform.js?onload=renderOptIn" async defer nonce="{{ $cspNonce }}"></script>
+<script nonce="{{ $cspNonce }}">
+window.renderOptIn = function() {
+    window.gapi.load('surveyoptin', function() {
+        window.gapi.surveyoptin.render({
+            "merchant_id": 5871190159,
+            "order_id": @json((string) ($order->order_number ?? $order->id)),
+            "email": @json((string) ($order->customer_email ?? $order->user?->email ?? '')),
+            "delivery_country": "IN",
+            "estimated_delivery_date": @json(now()->addDays(5)->format('Y-m-d'))
+        });
+    });
+};
+</script>
+@endpush

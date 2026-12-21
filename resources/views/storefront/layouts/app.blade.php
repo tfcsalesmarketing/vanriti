@@ -524,5 +524,17 @@
     })();
     </script>
     @stack('scripts')
+    <script id="merchantWidgetScript" src="https://www.gstatic.com/shopping/merchant/merchantwidget.js" defer nonce="{{ $cspNonce }}"></script>
+    <script nonce="{{ $cspNonce }}">
+        document.getElementById('merchantWidgetScript')?.addEventListener('load', function () {
+            if (window.merchantwidget) {
+                window.merchantwidget.start({
+                    merchant_id: 5871190159,
+                    position: 'BOTTOM_LEFT',
+                    region: 'IN'
+                });
+            }
+        });
+    </script>
 </body>
 </html>
