@@ -364,7 +364,7 @@ class WhatsAppCloudApiService
         }
 
         $to = $this->formatRecipientPhone($to);
-        $catalogId = trim((string) setting('whatsapp_catalog_id', ''));
+        $catalogId = trim((string) (setting('whatsapp_catalog_id') ?: setting('meta_catalog_id', '')));
 
         if ($catalogId !== '') {
             $interactive = [
@@ -407,7 +407,7 @@ class WhatsAppCloudApiService
      */
     public function sendCatalogueMessage(string $to, ?string $bodyText = null): array
     {
-        $catalogId = (string) setting('whatsapp_catalog_id', '');
+        $catalogId = (string) (setting('whatsapp_catalog_id') ?: setting('meta_catalog_id', ''));
         $to = $this->formatRecipientPhone($to);
 
         $defaultBody = $bodyText ?: "Welcome to VANRITI! 🌿\nExplore our pure, natural skincare and wellness collection.";
