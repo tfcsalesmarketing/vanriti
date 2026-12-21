@@ -209,30 +209,7 @@
                             </div>
                         @endif
                     @endforeach
-                    </div>
-                    <button type="button" class="btn btn-sm btn-light border w-100 py-0 mt-1" id="vrThumbDown" aria-label="Scroll thumbnails down" style="height:24px;line-height:1;">
-                        <i class="bi bi-chevron-down small"></i>
-                    </button>
                 </div>
-                <script nonce="{{ $cspNonce ?? '' }}">
-                    (function() {
-                        const track = document.getElementById('vrThumbsTrack');
-                        const up = document.getElementById('vrThumbUp');
-                        const down = document.getElementById('vrThumbDown');
-                        const mainBox = document.getElementById('vrZoomContainer');
-                        function syncThumbHeight() {
-                            if (track && mainBox && mainBox.offsetHeight > 0) {
-                                track.style.maxHeight = Math.max(180, mainBox.offsetHeight - 56) + 'px';
-                            }
-                        }
-                        if (track) {
-                            syncThumbHeight();
-                            window.addEventListener('resize', syncThumbHeight);
-                            if (up) up.addEventListener('click', () => track.scrollBy({ top: -160, behavior: 'smooth' }));
-                            if (down) down.addEventListener('click', () => track.scrollBy({ top: 160, behavior: 'smooth' }));
-                        }
-                    })();
-                </script>
             @endif
         </div>
 
