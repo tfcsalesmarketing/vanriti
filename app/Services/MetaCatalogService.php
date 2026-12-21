@@ -24,7 +24,7 @@ class MetaCatalogService
 
     public function accessToken(): string
     {
-        return trim((string) (setting('meta_catalog_access_token') ?: setting('whatsapp_access_token', '')));
+        return trim((string) (setting('meta_catalog_access_token') ?: secret_setting('whatsapp_access_token', '')));
     }
 
     public function syncProduct(Product $product): array
