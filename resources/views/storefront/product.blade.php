@@ -147,14 +147,14 @@
                                 if (track.scrollTop <= 4) {
                                     track.scrollTo({ top: track.scrollHeight, behavior: 'smooth' });
                                 } else {
-                                    track.scrollBy({ top: -160, behavior: 'smooth' });
+                                    track.scrollBy({ top: -90, behavior: 'smooth' });
                                 }
                             });
                             if (down) down.addEventListener('click', () => {
                                 if (track.scrollTop + track.clientHeight >= track.scrollHeight - 4) {
                                     track.scrollTo({ top: 0, behavior: 'smooth' });
                                 } else {
-                                    track.scrollBy({ top: 160, behavior: 'smooth' });
+                                    track.scrollBy({ top: 90, behavior: 'smooth' });
                                 }
                             });
                         }
