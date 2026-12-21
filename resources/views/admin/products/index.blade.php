@@ -15,6 +15,12 @@
         <a href="{{ route('admin.products.export') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
             <i class="bi bi-download"></i><span>Export CSV</span>
         </a>
+        <form action="{{ route('admin.products.sync-meta-catalog') }}" method="POST" class="d-inline">
+            @csrf
+            <button type="submit" class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1 shadow-sm">
+                <i class="bi bi-cloud-upload"></i> Sync Meta Catalog
+            </button>
+        </form>
         <a href="{{ route('admin.products.create') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm">
             <i class="bi bi-plus-lg"></i><span>Add Product</span>
         </a>

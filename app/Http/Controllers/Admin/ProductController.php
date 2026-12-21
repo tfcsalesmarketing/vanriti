@@ -134,6 +134,7 @@ class ProductController extends Controller
 
         $product = Product::create($validated);
         $product->ingredients()->sync($request->input('ingredient_ids', []));
+        app(\App\Services\MetaCatalogService::class)->syncProduct($product->load('images'));
 
         foreach ($categoryIds as $catId) {
             DB::table('product_category')->insert([
@@ -249,6 +250,7 @@ class ProductController extends Controller
 
         $product->update($validated);
         $product->ingredients()->sync($request->input('ingredient_ids', []));
+        app(\App\Services\MetaCatalogService::class)->syncProduct($product->load('images'));
 
         DB::table('product_category')->where('product_id', $product->id)->delete();
         foreach ($categoryIds as $catId) {
@@ -928,6 +930,7 @@ class ProductController extends Controller
         };
 
         $product->update(['status' => $newStatus]);
+        app(\App\Services\MetaCatalogService::class)->syncProduct($product->load('images'));
 
         if (request()->expectsJson()) {
             return response()->json([
@@ -952,5 +955,15 @@ class ProductController extends Controller
         }
 
         return redirect()->back()->with('success', 'Featured status updated.');
+    }
+
+    public function syncMetaCatalog(\App\Services\MetaCatalogService $metaCatalog)
+    {
+        $res = $metaCatalog->syncAllActive();
+        if (! ($res['ok'] ?? false)) {
+            return back()->with('error', 'Meta Catalog sync failed: ' . ($res['message'] ?? 'Unknown error'));
+        }
+
+        return back()->with('success', "Synced {$res['count']} active products to Meta Catalog.");
     }
 }

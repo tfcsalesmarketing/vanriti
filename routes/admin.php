@@ -80,6 +80,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('products/variants/{variant}', [ProductController::class, 'updateVariant'])->name('products.variants.update');
             Route::delete('products/variants/{variant}', [ProductController::class, 'destroyVariant'])->name('products.variants.destroy');
             Route::post('products/import', [ProductController::class, 'import'])->name('products.import');
+            Route::post('products/sync-meta-catalog', [ProductController::class, 'syncMetaCatalog'])->name('products.sync-meta-catalog');
             Route::post('products/{product}/stock', [ProductController::class, 'updateStock'])->name('products.stock');
             Route::post('products/{product}/toggle-status', [ProductController::class, 'toggleStatus'])->name('products.toggle-status');
             Route::post('products/{product}/toggle-featured', [ProductController::class, 'toggleFeatured'])->name('products.toggle-featured');
