@@ -487,8 +487,11 @@
             <div id="collapse-description" class="accordion-collapse collapse show" data-bs-parent="#vrProductAccordion">
                 <div class="accordion-body">
                     <div>{!! $product->description ? clean_html($product->description) : 'No description available.' !!}</div>
-                    @if ($product->weight || $product->country_of_origin || $product->shelf_life)
+                    @if ($product->sku || $product->weight || $product->country_of_origin || $product->shelf_life)
                         <div class="row g-3 mt-3 small">
+                            @if ($product->sku)
+                                <div class="col-6 col-md-3"><div class="text-muted">SKU</div><div class="fw-semibold">{{ $product->sku }}</div></div>
+                            @endif
                             @if ($product->weight)
                                 <div class="col-6 col-md-3"><div class="text-muted">Weight / Quantity</div><div class="fw-semibold">{{ $product->weight }} {{ $product->unit }}</div></div>
                             @endif
