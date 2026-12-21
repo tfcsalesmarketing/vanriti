@@ -102,12 +102,12 @@
     <div class="row g-4 g-lg-5">
         <div class="col-lg-5">
             <div class="d-flex gap-3 align-items-stretch position-relative" id="vrGalleryColumn" style="margin-bottom: 10px; z-index: 50;">
-                <div class="d-none d-lg-flex flex-column align-items-center" id="vrThumbColWrap" style="flex: 0 0 auto; width: 68px;">
+                <div class="d-none d-lg-flex flex-column align-items-center justify-content-between" id="vrThumbColWrap" style="flex: 0 0 auto; width: 82px;">
                     <button type="button" class="btn btn-sm d-flex align-items-center justify-content-center mb-1 p-0" id="vrThumbUp" aria-label="Scroll thumbnails up" style="width:32px;height:32px;background:#263D25;color:#ffffff;border-radius:6px;border:0;">
                         <i class="bi bi-chevron-up"></i>
                     </button>
                     <div class="d-flex flex-column gap-2 vr-gallery-thumbs-vertical w-100" id="vrThumbsTrack"
-                         style="height: 372px; max-height: 372px; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y mandatory;">
+                         style="height: 352px; max-height: 352px; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y mandatory;">
                     @foreach ($galleryItems as $index => $item)
                         @if ($item['kind'] === 'video')
                             <div class="vr-gallery-thumb vr-gallery-thumb-video {{ $index === 0 ? 'active' : '' }}" data-gallery-index="{{ $index }}" data-video data-video-url="{{ $item['url'] }}" data-video-provider="{{ $item['provider'] }}" data-video-embed-id="{{ $item['embed_id'] }}" role="button" aria-label="Play product video" style="scroll-snap-align: start; width: 100%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; background: #ffffff;">
