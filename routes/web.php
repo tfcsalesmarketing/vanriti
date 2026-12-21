@@ -179,6 +179,50 @@ Route::get('/meta-catalog-image/{product}/{imageId?}', function (\App\Models\Pro
     return response($raw, 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=86400']);
 })->name('meta.catalog.image');
 
+Route::get('/feeds/google-merchant.xml', function () {
+    $products = \App\Models\Product::where('status', 'active')
+        ->with(['images', 'categories'])
+        ->get();
+
+    $xml = new \SimpleXMLElement('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"></rss>');
+    $channel = $xml->addChild('channel');
+    $channel->addChild('title', htmlspecialchars(store_name(), ENT_XML1));
+    $channel->addChild('link', url('/'));
+    $channel->addChild('description', htmlspecialchars(store_name() . ' Product Feed', ENT_XML1));
+
+    $gNs = 'http://base.google.com/ns/1.0';
+    foreach ($products as $product) {
+        $item = $channel->addChild('item');
+        $retailerId = trim((string) ($product->sku ?: 'VAN-' . $product->id));
+        $mainImg = $product->images->firstWhere('type', 'main') ?? $product->images->first();
+        $mainUrl = $mainImg ? image_url($mainImg->image_path) : url('/images/logo.png');
+        $price = number_format((float) ($product->selling_price ?: $product->mrp ?: 0), 2, '.', '') . ' INR';
+        $desc = strip_tags((string) ($product->short_description ?: $product->description ?: $product->name));
+
+        $item->addChild('id', htmlspecialchars($retailerId, ENT_XML1), $gNs);
+        $item->addChild('title', htmlspecialchars(mb_substr((string) $product->name, 0, 150), ENT_XML1), $gNs);
+        $item->addChild('description', htmlspecialchars(mb_substr($desc, 0, 5000), ENT_XML1), $gNs);
+        $item->addChild('link', htmlspecialchars(route('product.show', $product->slug), ENT_XML1), $gNs);
+        $item->addChild('image_link', htmlspecialchars($mainUrl, ENT_XML1), $gNs);
+
+        foreach ($product->images->filter(fn ($img) => ! $mainImg || $img->id !== $mainImg->id)->take(10) as $extra) {
+            $item->addChild('additional_image_link', htmlspecialchars(image_url($extra->image_path), ENT_XML1), $gNs);
+        }
+
+        $item->addChild('availability', ((int) $product->stock > 0) ? 'in_stock' : 'out_of_stock', $gNs);
+        $item->addChild('price', $price, $gNs);
+        $item->addChild('brand', htmlspecialchars(store_name(), ENT_XML1), $gNs);
+        $item->addChild('condition', 'new', $gNs);
+
+        $catNames = $product->categories->pluck('name')->filter()->implode(' > ');
+        if ($catNames !== '') {
+            $item->addChild('product_type', htmlspecialchars($catNames, ENT_XML1), $gNs);
+        }
+    }
+
+    return response($xml->asXML(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('feeds.google-merchant');
+
 // ---------- Shiprocket Fast Checkout (session token, neutral webhook & catalog pull) ----------
 Route::post('/fast-checkout/session', [FastCheckoutController::class, 'createSession'])
     ->name('fast-checkout.session')
