@@ -59,7 +59,7 @@ html, body {
 body {
     font-family: var(--vr-font-sans);
     color: var(--vr-text);
-    background: linear-gradient(180deg, #fff 0%, var(--vr-cream) 100%);
+    background: #ffffff;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     line-height: 1.6;
