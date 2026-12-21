@@ -226,6 +226,50 @@ Route::get('/feeds/google-merchant.xml', function () {
     return response($xml->asXML(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
 })->name('feeds.google-merchant');
 
+Route::get('/feeds/google-reviews.xml', function () {
+    $reviews = \App\Models\Review::where('status', 'approved')
+        ->with('product')
+        ->whereHas('product', fn ($q) => $q->where('status', 'active'))
+        ->orderByDesc('id')
+        ->get();
+
+    $xml = new \SimpleXMLElement('<?xml version="1.0" encoding="UTF-8"?><feed xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.google.com/shopping/reviews/schema/product/2.3/product_reviews.xsd"></feed>');
+    $xml->addChild('version', '2.3');
+    $pub = $xml->addChild('publisher');
+    $pub->addChild('name', htmlspecialchars(store_name(), ENT_XML1));
+    $reviewsNode = $xml->addChild('reviews');
+
+    foreach ($reviews as $rev) {
+        $product = $rev->product;
+        if (! $product) continue;
+        $sku = trim((string) ($product->sku ?: 'VAN-' . $product->id));
+        $r = $reviewsNode->addChild('review');
+        $r->addChild('review_id', (string) $rev->id);
+        $reviewer = $r->addChild('reviewer');
+        $reviewer->addChild('name', htmlspecialchars((string) ($rev->reviewer_name ?: 'Verified Buyer'), ENT_XML1));
+        $r->addChild('review_timestamp', ($rev->created_at ?? now())->toIso8601String());
+        if ($rev->title) {
+            $r->addChild('title', htmlspecialchars((string) $rev->title, ENT_XML1));
+        }
+        $r->addChild('content', htmlspecialchars((string) ($rev->comment ?: $rev->title ?: 'Verified review'), ENT_XML1));
+        $rurl = $r->addChild('review_url', htmlspecialchars(route('product.show', $product->slug), ENT_XML1));
+        $rurl->addAttribute('type', 'group');
+        $ratings = $r->addChild('ratings');
+        $overall = $ratings->addChild('overall', (string) max(1, min(5, (int) $rev->rating)));
+        $overall->addAttribute('min', '1');
+        $overall->addAttribute('max', '5');
+        $products = $r->addChild('products');
+        $prod = $products->addChild('product');
+        $pids = $prod->addChild('product_ids');
+        $skus = $pids->addChild('skus');
+        $skus->addChild('sku', htmlspecialchars($sku, ENT_XML1));
+        $prod->addChild('product_name', htmlspecialchars((string) $product->name, ENT_XML1));
+        $prod->addChild('product_url', htmlspecialchars(route('product.show', $product->slug), ENT_XML1));
+    }
+
+    return response($xml->asXML(), 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('feeds.google-reviews');
+
 // ---------- Shiprocket Fast Checkout (session token, neutral webhook & catalog pull) ----------
 Route::post('/fast-checkout/session', [FastCheckoutController::class, 'createSession'])
     ->name('fast-checkout.session')
