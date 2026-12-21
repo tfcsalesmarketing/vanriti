@@ -143,8 +143,20 @@
                         if (track) {
                             syncThumbHeight();
                             window.addEventListener('resize', syncThumbHeight);
-                            if (up) up.addEventListener('click', () => track.scrollBy({ top: -160, behavior: 'smooth' }));
-                            if (down) down.addEventListener('click', () => track.scrollBy({ top: 160, behavior: 'smooth' }));
+                            if (up) up.addEventListener('click', () => {
+                                if (track.scrollTop <= 4) {
+                                    track.scrollTo({ top: track.scrollHeight, behavior: 'smooth' });
+                                } else {
+                                    track.scrollBy({ top: -160, behavior: 'smooth' });
+                                }
+                            });
+                            if (down) down.addEventListener('click', () => {
+                                if (track.scrollTop + track.clientHeight >= track.scrollHeight - 4) {
+                                    track.scrollTo({ top: 0, behavior: 'smooth' });
+                                } else {
+                                    track.scrollBy({ top: 160, behavior: 'smooth' });
+                                }
+                            });
                         }
                     })();
                 </script>
