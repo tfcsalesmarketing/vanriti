@@ -78,6 +78,8 @@
     </section>
 @endif
 
+@include('storefront.partials.shop-by-ingredient')
+
 <section class="vr-trust py-4">
     <div class="container">
         <div class="row g-3 vr-stagger">
@@ -185,35 +187,6 @@
 
 {{-- BANNER SLOT 1: AFTER FEATURED / BESTSELLERS ROW --}}
 @include('storefront.partials.section-banner', ['banner' => $slot1Banner])
-
-{{-- 2. 3-CATEGORY IMAGE SHOWCASE (KHETIKA-INSPIRED ALIGNED CARDS) --}}
-@if (isset($showcaseCategories) && $showcaseCategories->isNotEmpty())
-<section class="vr-home-cat-showcase py-4 py-md-5">
-    <div class="container">
-        <div class="mb-4 text-center vr-animate-in">
-            <h2 class="vr-section-title mb-1">Shop by Category</h2>
-            <p class="vr-section-sub mb-0">Browse essentials across haircare, skincare, and daily wellness</p>
-        </div>
-        <div class="vr-cat-showcase-row vr-stagger">
-            @foreach ($showcaseCategories as $showCat)
-                <div class="vr-cat-showcase-col">
-                    <a href="{{ route('shop.category', $showCat->slug) }}" class="vr-cat-card-showcase" aria-label="Shop {{ $showCat->name }}">
-                        <div class="vr-cat-img-box">
-                            @if ($showCat->image)
-                                <img src="{{ image_url($showCat->image) }}" alt="{{ $showCat->name }}" loading="lazy" class="vr-cat-pure-img">
-                            @else
-                                <div class="vr-cat-img-placeholder"><i class="bi bi-grid-3x3-gap"></i></div>
-                            @endif
-                        </div>
-                    </a>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-@endif
-
-@include('storefront.partials.shop-by-ingredient')
 
 @if (isset($reels) && $reels->isNotEmpty())
     <section class="vr-section vr-section-reels py-5" id="vrReelsSection">
@@ -473,6 +446,33 @@
 
 {{-- BANNER SLOT 3: BEFORE REVIEWS SECTION --}}
 @include('storefront.partials.section-banner', ['banner' => $slot3Banner])
+
+{{-- 2. 3-CATEGORY IMAGE SHOWCASE (KHETIKA-INSPIRED ALIGNED CARDS) --}}
+@if (isset($showcaseCategories) && $showcaseCategories->isNotEmpty())
+<section class="vr-home-cat-showcase py-4 py-md-5">
+    <div class="container">
+        <div class="mb-4 text-center vr-animate-in">
+            <h2 class="vr-section-title mb-1">Shop by Category</h2>
+            <p class="vr-section-sub mb-0">Browse essentials across haircare, skincare, and daily wellness</p>
+        </div>
+        <div class="vr-cat-showcase-row vr-stagger">
+            @foreach ($showcaseCategories as $showCat)
+                <div class="vr-cat-showcase-col">
+                    <a href="{{ route('shop.category', $showCat->slug) }}" class="vr-cat-card-showcase" aria-label="Shop {{ $showCat->name }}">
+                        <div class="vr-cat-img-box">
+                            @if ($showCat->image)
+                                <img src="{{ image_url($showCat->image) }}" alt="{{ $showCat->name }}" loading="lazy" class="vr-cat-pure-img">
+                            @else
+                                <div class="vr-cat-img-placeholder"><i class="bi bi-grid-3x3-gap"></i></div>
+                            @endif
+                        </div>
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
 
 {{-- 4. REVIEWS SECTION WITH PRODUCT "SHOP NOW" (5 ON DESKTOP, 3 ON MOBILE, DISTINCT PRODUCTS) --}}
 @if (isset($homepageReviews) && $homepageReviews->isNotEmpty())
