@@ -127,39 +127,60 @@
     $slot3Banner = $sectionBanners->get('home_slot_3') ?? $sectionBanners->get('after_new_arrivals');
 @endphp
 
-{{-- 1. SINGLE UNIFIED ROW / SLIDER FOR ALL 3 FEATURED TAGS (BESTSELLER, FEATURED, NEW ARRIVALS) --}}
+{{-- 1. SEPARATE SLIDERS FOR BESTSELLERS, FEATURED, AND NEW ARRIVALS --}}
 @if (isset($taggedProducts) && $taggedProducts->isNotEmpty())
-<section class="vr-section vr-section-featured py-4 py-md-5">
-    <div class="container">
-        <div class="d-flex align-items-end justify-content-between mb-3 mb-md-4 vr-animate-in">
-            <div>
-                <h2 class="vr-section-title mb-1">Featured &amp; Bestsellers</h2>
-                <p class="vr-section-sub mb-0">Customer favourites, bestsellers, and new arrivals</p>
-            </div>
-            <div class="d-flex align-items-center gap-2 gap-md-3">
-                <a href="{{ route('shop.index', ['is_featured' => 1]) }}" class="vr-link-more d-none d-md-inline-flex">Featured</a>
-                <a href="{{ route('shop.index', ['is_bestseller' => 1]) }}" class="vr-link-more d-none d-md-inline-flex">Our Bestsellers</a>
-                <a href="{{ route('shop.index', ['is_new_arrival' => 1]) }}" class="vr-link-more d-none d-md-inline-flex">New Arrivals</a>
-                <a href="{{ route('shop.index') }}" class="vr-link-more">View all <i class="bi bi-arrow-right"></i></a>
-            </div>
-        </div>
-        <div class="vr-slider-wrapper position-relative">
-            <button type="button" class="vr-slider-nav prev js-slider-prev" aria-label="Previous products">
-                <i class="bi bi-chevron-left"></i>
-            </button>
-            <div class="vr-product-slider">
-                @foreach ($taggedProducts as $product)
-                    <div class="vr-slider-item">
-                        @include('storefront.partials.product-card', ['product' => $product])
+    @php
+        $homeProductSections = [
+            [
+                'title' => 'Our Bestsellers',
+                'subtitle' => 'Most-loved botanicals by our community',
+                'items' => $taggedProducts->where('is_bestseller', true),
+                'url' => route('shop.index', ['is_bestseller' => 1]),
+            ],
+            [
+                'title' => 'Featured Products',
+                'subtitle' => 'Handpicked formulations for daily care',
+                'items' => $taggedProducts->where('is_featured', true),
+                'url' => route('shop.index', ['is_featured' => 1]),
+            ],
+            [
+                'title' => 'New Arrivals',
+                'subtitle' => 'Freshly crafted additions to our collection',
+                'items' => $taggedProducts->where('is_new_arrival', true),
+                'url' => route('shop.index', ['is_new_arrival' => 1]),
+            ],
+        ];
+    @endphp
+    @foreach ($homeProductSections as $sec)
+        @if ($sec['items']->isNotEmpty())
+        <section class="vr-section vr-section-featured py-4 py-md-5">
+            <div class="container">
+                <div class="d-flex align-items-end justify-content-between mb-3 mb-md-4 vr-animate-in">
+                    <div>
+                        <h2 class="vr-section-title mb-1">{{ $sec['title'] }}</h2>
+                        <p class="vr-section-sub mb-0">{{ $sec['subtitle'] }}</p>
                     </div>
-                @endforeach
+                    <a href="{{ $sec['url'] }}" class="vr-link-more">View all <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div class="vr-slider-wrapper position-relative">
+                    <button type="button" class="vr-slider-nav prev js-slider-prev" aria-label="Previous products">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                    <div class="vr-product-slider">
+                        @foreach ($sec['items'] as $product)
+                            <div class="vr-slider-item">
+                                @include('storefront.partials.product-card', ['product' => $product])
+                            </div>
+                        @endforeach
+                    </div>
+                    <button type="button" class="vr-slider-nav next js-slider-next" aria-label="Next products">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
             </div>
-            <button type="button" class="vr-slider-nav next js-slider-next" aria-label="Next products">
-                <i class="bi bi-chevron-right"></i>
-            </button>
-        </div>
-    </div>
-</section>
+        </section>
+        @endif
+    @endforeach
 @endif
 
 {{-- BANNER SLOT 1: AFTER FEATURED / BESTSELLERS ROW --}}
