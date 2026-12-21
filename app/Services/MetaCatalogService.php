@@ -96,7 +96,11 @@ class MetaCatalogService
     protected function formatProductData(Product $product): array
     {
         $mainImg = $product->images->firstWhere('type', 'main') ?? $product->images->first();
-        $imageUrl = $mainImg ? image_url($mainImg->image_path) : url('/images/logo.png');
+        $imageUrl = $mainImg
+            ? (str_ends_with(strtolower($mainImg->image_path), '.webp')
+                ? route('meta.catalog.image', $product->id)
+                : image_url($mainImg->image_path))
+            : url('/images/logo.png');
         $price = number_format((float) ($product->selling_price ?: $product->mrp ?: 0), 2, '.', '');
         $inStock = (int) $product->stock > 0;
 

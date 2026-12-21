@@ -159,6 +159,24 @@ Route::post('/webhooks/delhivery', [DelhiveryWebhookController::class, 'handle']
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
     ->middleware('throttle:120,1');
 
+Route::get('/meta-catalog-image/{product}', function (\App\Models\Product $product) {
+    $img = $product->images()->where('type', 'main')->first() ?? $product->images()->first();
+    abort_unless($img && $img->image_path, 404);
+    $raw = @file_get_contents(image_url($img->image_path));
+    abort_unless($raw !== false, 404);
+    if (str_ends_with(strtolower($img->image_path), '.webp') && function_exists('imagecreatefromwebp')) {
+        $gd = @imagecreatefromwebp('data://image/webp;base64,' . base64_encode($raw));
+        if ($gd) {
+            ob_start();
+            imagejpeg($gd, null, 88);
+            $jpg = ob_get_clean();
+            imagedestroy($gd);
+            return response($jpg, 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=86400']);
+        }
+    }
+    return response($raw, 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, max-age=86400']);
+})->name('meta.catalog.image');
+
 // ---------- Shiprocket Fast Checkout (session token, neutral webhook & catalog pull) ----------
 Route::post('/fast-checkout/session', [FastCheckoutController::class, 'createSession'])
     ->name('fast-checkout.session')
