@@ -135,9 +135,13 @@
                         const up = document.getElementById('vrThumbUp');
                         const down = document.getElementById('vrThumbDown');
                         const mainBox = document.getElementById('vrZoomContainer');
+                        const colWrap = document.getElementById('vrThumbColWrap');
                         function syncThumbHeight() {
-                            if (track && mainBox && mainBox.offsetHeight > 0) {
-                                track.style.maxHeight = Math.max(180, mainBox.offsetHeight - 56) + 'px';
+                            if (track && colWrap && mainBox && mainBox.offsetHeight > 0) {
+                                colWrap.style.height = mainBox.offsetHeight + 'px';
+                                const h = Math.max(180, mainBox.offsetHeight - 72);
+                                track.style.height = h + 'px';
+                                track.style.maxHeight = h + 'px';
                             }
                         }
                         if (track) {
