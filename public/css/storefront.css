@@ -6329,7 +6329,7 @@ img { max-width: 100%; height: auto; }
     border-radius: 12px;
     text-decoration: none !important;
     background: #ffffff;
-    border: 1.5px solid #e2e8f0;
+    border: 2px solid #94a3b8;
     transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     position: relative;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);

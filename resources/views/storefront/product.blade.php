@@ -311,7 +311,7 @@
                             </div>
                         </div>
                     </div>
-                    <button type="submit" name="buy_now" value="1" class="btn btn-vr-outline btn-lg flex-grow-1 js-pdp-buy" {{ $out ? 'disabled' : '' }}>
+                    <button type="submit" name="buy_now" value="1" class="btn btn-vr-outline btn-lg flex-grow-1 js-pdp-buy" style="border-width: 2px; border-color: #162615;" {{ $out ? 'disabled' : '' }}>
                         <i class="bi bi-lightning-charge me-2"></i> Buy Now
                     </button>
                 </div>
