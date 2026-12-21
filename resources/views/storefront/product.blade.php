@@ -107,7 +107,7 @@
                         <i class="bi bi-chevron-up"></i>
                     </button>
                     <div class="d-flex flex-column gap-2 vr-gallery-thumbs-vertical w-100" id="vrThumbsTrack"
-                         style="height: 352px; max-height: 352px; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y mandatory;">
+                         style="height: 360px; max-height: 360px; overflow-y: auto !important; scrollbar-width: none; scroll-snap-type: y mandatory;">
                     @foreach ($galleryItems as $index => $item)
                         @if ($item['kind'] === 'video')
                             <div class="vr-gallery-thumb vr-gallery-thumb-video {{ $index === 0 ? 'active' : '' }}" data-gallery-index="{{ $index }}" data-video data-video-url="{{ $item['url'] }}" data-video-provider="{{ $item['provider'] }}" data-video-embed-id="{{ $item['embed_id'] }}" role="button" aria-label="Play product video" style="scroll-snap-align: start; width: 100%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; background: #ffffff;">
