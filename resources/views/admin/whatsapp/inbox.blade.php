@@ -969,7 +969,7 @@
         </div>
     </div>
 </div>
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 function sendProductCard() {
     const prodId = document.getElementById('waProductSelect').value;
     const customMsg = document.getElementById('waProductCustomMsg').value;
