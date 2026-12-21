@@ -763,7 +763,7 @@
 
                             {{-- Input capsule with Enter to Send --}}
                             <div class="wa-input-capsule">
-                                <textarea id="waMessageInput" rows="1" placeholder="Type a message or '/' for quick replies... (Enter to send, Shift+Enter for new line)" onkeydown="handleComposerKey(event)"></textarea>
+                                <textarea id="waMessageInput" rows="1" placeholder="Type a message or '/' for quick replies... (Enter to send, Shift+Enter for new line)"></textarea>
                             </div>
 
                             {{-- Send button --}}
@@ -980,6 +980,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('waAssignAgentSelect')?.addEventListener('change', function() { assignAgent(this.value); });
     document.getElementById('waChangeStatusSelect')?.addEventListener('change', function() { changeStatus(this.value); });
     document.getElementById('templateSelect')?.addEventListener('change', function() { renderTemplatePreview(this); });
+    document.getElementById('waMessageInput')?.addEventListener('keydown', handleComposerKey);
     document.querySelectorAll('.js-quick-reply').forEach(function(el) {
         el.addEventListener('click', function(e) { e.preventDefault(); insertQuickReply(this.dataset.content || ''); });
     });
