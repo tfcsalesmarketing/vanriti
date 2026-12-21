@@ -161,6 +161,13 @@ class MetaCatalogService
         if ($catNames !== '') {
             $payload['product_type'] = $catNames;
         }
+        $videoRaw = trim((string) ($product->video_path ?: $product->video_url ?: ''));
+        if ($videoRaw !== '') {
+            $videoUrl = (str_starts_with($videoRaw, 'http://') || str_starts_with($videoRaw, 'https://'))
+                ? $videoRaw
+                : image_url($videoRaw);
+            $payload['video'] = [['url' => $videoUrl]];
+        }
 
         return $payload;
     }
