@@ -103,11 +103,10 @@
         <div class="col-lg-5">
             <div class="d-flex gap-3 align-items-stretch position-relative" id="vrGalleryColumn" style="margin-bottom: 10px; z-index: 50;">
                 <style>
-                    #vrGalleryColumn { flex-direction: column !important; }
-                    #vrThumbColWrap { width: 100% !important; height: auto !important; order: 2 !important; margin-top: 10px; }
                     #vrThumbUp, #vrThumbDown { display: none !important; }
-                    #vrThumbsTrack { flex-direction: row !important; flex-wrap: wrap !important; height: auto !important; max-height: none !important; overflow: visible !important; }
-                    #vrThumbsTrack .vr-gallery-thumb { flex: 0 0 72px !important; width: 72px !important; height: 72px !important; aspect-ratio: 1 / 1 !important; border-radius: 10px; }
+                    #vrThumbColWrap { height: auto !important; }
+                    #vrThumbsTrack { height: auto !important; max-height: none !important; overflow: visible !important; }
+                    #vrThumbsTrack .vr-gallery-thumb { flex: 0 0 82px !important; width: 82px !important; height: 82px !important; aspect-ratio: 1 / 1 !important; border-radius: 10px; }
                     #vrThumbsTrack .vr-gallery-thumb img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
                 </style>
                 <div class="d-none d-lg-flex flex-column align-items-center justify-content-between" id="vrThumbColWrap" style="flex: 0 0 auto; width: 82px;">
