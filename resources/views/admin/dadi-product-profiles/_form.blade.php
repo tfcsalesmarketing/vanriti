@@ -17,12 +17,16 @@
     <div class="card-body">
         <h6 class="fw-bold mb-2">Sections</h6>
         <div class="d-flex flex-wrap gap-3">
-            @foreach ($sections as $section)
+            @php
+                $dbCategories = \App\Models\Category::where('status', 'active')->orderBy('name')->get();
+                $dbConcerns = \App\Models\DadiConcern::where('is_active', true)->orderBy('name')->get();
+            @endphp
+            @foreach ($dbCategories as $cat)
                 <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="checkbox" name="sections[]" value="{{ $section->value }}"
-                           id="section_{{ $section->value }}"
-                           {{ in_array($section->value, $selectedSections, true) ? 'checked' : '' }}>
-                    <label class="form-check-label" for="section_{{ $section->value }}">{{ $section->label() }}</label>
+                    <input class="form-check-input" type="checkbox" name="sections[]" value="{{ $cat->slug }}"
+                           id="section_{{ $cat->slug }}"
+                           {{ in_array($cat->slug, $selectedSections, true) ? 'checked' : '' }}>
+                    <label class="form-check-label" for="section_{{ $cat->slug }}">{{ $cat->name }}</label>
                 </div>
             @endforeach
         </div>
@@ -31,23 +35,23 @@
 
 <div class="card mb-3">
     <div class="card-body">
-        <h6 class="fw-bold mb-2">Suitable Concerns</h6>
-        <p class="text-muted small mb-3">Controlled vocabulary — only approved suitability codes are stored. A concern must be tagged before this profile can ever match it.</p>
-        @foreach ($concernsBySection as $sectionCode => $sectionConcerns)
-            <div class="mb-3">
-                <div class="small fw-semibold text-uppercase text-muted mb-2">{{ ucfirst($sectionCode) }}</div>
-                <div class="d-flex flex-wrap gap-3">
-                    @foreach ($sectionConcerns as $concern)
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" name="concerns[]" value="{{ $concern->value }}"
-                                   id="concern_{{ $concern->value }}"
-                                   {{ in_array($concern->value, $selectedConcerns, true) ? 'checked' : '' }}>
-                            <label class="form-check-label" for="concern_{{ $concern->value }}">{{ $concern->label() }}</label>
-                        </div>
-                    @endforeach
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0">Suitable Concerns</h6>
+            <a href="{{ route('admin.dadi.concerns.index') }}" class="btn btn-sm btn-outline-primary">Manage Concerns</a>
+        </div>
+        <p class="text-muted small mb-3">Select all skin/hair concerns this product helps with.</p>
+        <div class="d-flex flex-wrap gap-3">
+            @forelse ($dbConcerns as $concern)
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="concerns[]" value="{{ $concern->slug }}"
+                           id="concern_{{ $concern->slug }}"
+                           {{ in_array($concern->slug, $selectedConcerns, true) ? 'checked' : '' }}>
+                    <label class="form-check-label" for="concern_{{ $concern->slug }}">{{ $concern->name }}</label>
                 </div>
-            </div>
-        @endforeach
+            @empty
+                <span class="text-muted small">No concerns added yet. Click "Manage Concerns" to add them.</span>
+            @endforelse
+        </div>
     </div>
 </div>
 
