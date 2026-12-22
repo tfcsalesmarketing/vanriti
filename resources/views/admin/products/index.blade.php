@@ -127,7 +127,6 @@
                 <tr>
                     <th style="width:36px;" class="text-center">⭐</th>
                     <th>Product</th>
-                    <th>SKU</th>
                     <th>Category</th>
                     <th class="text-end">Selling Price</th>
                     <th class="text-center">Stock Level</th>
