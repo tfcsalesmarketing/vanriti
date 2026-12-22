@@ -177,14 +177,11 @@
                                         </a>
                                     </div>
                                     <div class="text-muted small" style="font-size:0.75rem;">
-                                        <code>{{ $product->slug }}</code>
+                                        <code>{{ $product->sku ?: '—' }}</code>
                                     </div>
                                 </div>
                             </div>
                         </td>
-
-                        {{-- SKU --}}
-                        <td class="small font-monospace text-secondary">{{ $product->sku ?: '—' }}</td>
 
                         {{-- Category --}}
                         <td class="small">
