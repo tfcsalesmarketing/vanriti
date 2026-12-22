@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CartWishlistController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\DadiConcernController;
 use App\Http\Controllers\Admin\DadiProductProfileController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FaqController;
@@ -320,6 +321,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('dadi/product-profiles/{profile}/submit-review', [DadiProductProfileController::class, 'submitReview'])->name('dadi.product-profiles.submit-review');
             Route::post('dadi/product-profiles/{profile}/approve', [DadiProductProfileController::class, 'approve'])->name('dadi.product-profiles.approve');
             Route::post('dadi/product-profiles/{profile}/reject', [DadiProductProfileController::class, 'reject'])->name('dadi.product-profiles.reject');
+
+            // Dadi Suitable Concerns CRUD
+            Route::get('dadi/concerns', [DadiConcernController::class, 'index'])->name('dadi.concerns.index');
+            Route::post('dadi/concerns', [DadiConcernController::class, 'store'])->name('dadi.concerns.store');
+            Route::put('dadi/concerns/{concern}', [DadiConcernController::class, 'update'])->name('dadi.concerns.update');
+            Route::delete('dadi/concerns/{concern}', [DadiConcernController::class, 'destroy'])->name('dadi.concerns.destroy');
         });
 
         Route::middleware('permission:manage-settings')->group(function () {

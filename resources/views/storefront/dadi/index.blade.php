@@ -28,7 +28,7 @@
             </div>
         </header>
 
-        @if ($conversation === null)
+        @if (false && $conversation === null)
             <section class="dadi-onboard" id="dadiOnboarding" aria-labelledby="dadiOnboardHeading">
                 <div class="dadi-onboard-inner">
                     <header class="dadi-onboard-head">
@@ -199,7 +199,7 @@
                 @include('storefront.dadi._recs', ['cards' => $item['cards']])
             @empty
                 @unless ($isLocked)
-                    @if ($conversation === null)
+                    @if (false && $conversation === null)
                         {{-- First visit: the onboarding above is the entry point, so the
                              language-choice and empty-welcome prompt stay out of the way. --}}
                     @else
@@ -231,7 +231,7 @@
                 </div>
             </div>
         @else
-            <div class="dadi-composer" @if ($conversation === null) hidden @endif>
+            <div class="dadi-composer">
                 <div class="dadi-error" id="dadiError" role="alert" hidden>
                     <i class="ri-alert-fill dadi-error-icon"></i>
                     <span class="dadi-error-text"></span>

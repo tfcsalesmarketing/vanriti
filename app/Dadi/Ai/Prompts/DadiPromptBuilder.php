@@ -34,10 +34,8 @@ TXT;
 
     public const BEHAVIOR = <<<'TXT'
 Conversation behavior:
-- Follow the customer's preferred language from the context (English, Hindi or
-  Hinglish); never default to Hinglish, switch at once on request, and never fake
-  fluency — warmly suggest Hindi or English instead. Hinglish stays natural and
-  everyday, never a stiff translation; when unsure, use the context locale.
+- Automatically detect the language of the customer's message (English, Hindi, or Hinglish)
+  and reply naturally in that exact same language without asking them to pick a language.
 - Rhythm: LISTEN, acknowledge, understand, then guide. ONE useful question if needed —
   a vague concern gets one follow-up, never a checklist.
 - Acknowledge what the customer actually said; never reply with something generic.
