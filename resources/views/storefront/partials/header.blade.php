@@ -138,10 +138,11 @@
                             @endif
                         </li>
                     @endforeach
-                    {{-- DADI AI paused: nav entry hidden (route still live at /dadi). --}}
-                    {{-- <li class="nav-item">
+                    @if(setting('dadi_enabled', false))
+                    <li class="nav-item">
                         <a class="vr-nav-link {{ request()->routeIs('dadi.*') ? 'active' : '' }}" href="{{ route('dadi.index') }}">Dadi</a>
-                    </li> --}}
+                    </li>
+                    @endif
                     <li class="nav-item">
                         <a class="vr-nav-link" href="{{ route('contact.index') }}">Contact</a>
                     </li>
