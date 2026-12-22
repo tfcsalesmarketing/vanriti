@@ -12,7 +12,6 @@
         .table-card .card-body .row > [class*="col-"] { flex: 0 0 25%; max-width: 25%; }
     }
     .table-card .card-body textarea.form-control { min-height: 38px; height: 38px; resize: vertical; }
-    .table-card .form-check.form-switch { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.6rem 0.75rem 0.6rem 2.75rem; flex: 1 1 auto; display: flex; align-items: center; }
 </style>
 @php
     $renderSettingField = function ($setting) {
