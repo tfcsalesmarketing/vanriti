@@ -132,6 +132,7 @@
                     <th class="text-end">Selling Price</th>
                     <th class="text-center">Stock Level</th>
                     <th>Status</th>
+                    <th>Marketplaces</th>
                     <th class="text-end" style="min-width: 140px;">Actions</th>
                 </tr>
             </thead>
@@ -233,6 +234,22 @@
                                     {{ ucfirst($product->status) }}
                                 </span>
                             </button>
+                        </td>
+
+                        {{-- Marketplace Links --}}
+                        <td>
+                            @if ($product->amazon_url || $product->flipkart_url)
+                                <div class="d-flex flex-wrap gap-1">
+                                    @if ($product->amazon_url)
+                                        <a href="{{ $product->amazon_url }}" target="_blank" class="badge bg-warning text-dark text-decoration-none">Amazon</a>
+                                    @endif
+                                    @if ($product->flipkart_url)
+                                        <a href="{{ $product->flipkart_url }}" target="_blank" class="badge bg-primary text-decoration-none">Flipkart</a>
+                                    @endif
+                                </div>
+                            @else
+                                <span class="text-muted small">—</span>
+                            @endif
                         </td>
 
                         {{-- Action Buttons --}}
