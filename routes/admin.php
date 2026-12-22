@@ -34,6 +34,7 @@ use App\Http\Controllers\Admin\DelhiveryController;
 use App\Http\Controllers\Admin\ShippingLabelCropperController;
 use App\Http\Controllers\Admin\StorefrontControlController;
 use App\Http\Controllers\Admin\WhatsAppBotController;
+use App\Http\Controllers\Admin\MarketingContactController;
 use App\Http\Controllers\Admin\WhatsAppCampaignController;
 use App\Http\Controllers\Admin\WhatsAppInboxController;
 use App\Http\Controllers\Admin\WhatsAppProfileController;
@@ -364,6 +365,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 Route::post('inbox/{conversation}/note', [WhatsAppInboxController::class, 'addNote'])->name('inbox.note');
                 Route::delete('inbox/{conversation}', [WhatsAppInboxController::class, 'destroy'])->name('inbox.destroy');
             });
+
+            // Marketing Contacts (External Leads)
+            Route::get('marketing-contacts', [MarketingContactController::class, 'index'])->name('marketing-contacts.index');
+            Route::post('marketing-contacts', [MarketingContactController::class, 'store'])->name('marketing-contacts.store');
+            Route::put('marketing-contacts/{marketingContact}', [MarketingContactController::class, 'update'])->name('marketing-contacts.update');
+            Route::delete('marketing-contacts/{marketingContact}', [MarketingContactController::class, 'destroy'])->name('marketing-contacts.destroy');
+            Route::post('marketing-contacts/import', [MarketingContactController::class, 'import'])->name('marketing-contacts.import');
+            Route::get('marketing-contacts/sample', [MarketingContactController::class, 'sample'])->name('marketing-contacts.sample');
+            Route::get('marketing-contacts/export', [MarketingContactController::class, 'export'])->name('marketing-contacts.export');
 
             // Broadcast Campaigns (Phase 4)
             Route::get('campaigns', [WhatsAppCampaignController::class, 'index'])

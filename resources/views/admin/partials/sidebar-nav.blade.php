@@ -212,6 +212,13 @@
                         <span>Broadcasts</span>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.whatsapp.marketing-contacts.*') ? 'active' : '' }}"
+                       href="{{ route('admin.whatsapp.marketing-contacts.index') }}">
+                        <i class="bi bi-person-lines-fill"></i>
+                        <span>Marketing Contacts</span>
+                    </a>
+                </li>
                 @endif
                 @if ($admin->hasPermission('manage-whatsapp-bot'))
                 <li class="nav-item">
