@@ -4,14 +4,13 @@
 
 @section('content')
 <style>
-    .table-card { margin-bottom: 1.25rem; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
-    .table-card .card-header { background: #f8fafc; font-weight: 600; border-bottom: 1px solid #e5e7eb; padding: 0.75rem 1rem; }
-    .table-card .card-body .row { align-items: stretch; }
-    .table-card .card-body .row > [class*="col-"] { display: flex; flex-direction: column; }
-    @media (min-width: 992px) {
-        .table-card .card-body .row > [class*="col-"] { flex: 0 0 25%; max-width: 25%; }
-    }
-    .table-card .card-body textarea.form-control { min-height: 38px; height: 38px; resize: vertical; }
+    .table-card { margin-bottom: 1.5rem; border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); overflow: hidden; }
+    .table-card .card-header { background: #f8fafc; font-weight: 600; border-bottom: 1px solid #e5e7eb; padding: 0.85rem 1.25rem; }
+    .table-card .card-body { padding: 1.25rem !important; }
+    .table-card .form-label { font-weight: 600; font-size: 0.84rem; color: #374151; margin-bottom: 0.35rem; }
+    .table-card .form-control, .table-card .form-select { border-radius: 8px; border-color: #d1d5db; font-size: 0.88rem; }
+    .table-card .form-control:focus, .table-card .form-select:focus { border-color: #263D25; box-shadow: 0 0 0 3px rgba(38,61,37,0.1); }
+    .table-card .setting-key, .table-card small.font-monospace { display: none !important; }
 </style>
 @php
     $renderSettingField = function ($setting) {
