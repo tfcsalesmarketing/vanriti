@@ -6213,26 +6213,26 @@ img { max-width: 100%; height: auto; }
     line-height: 1.2;
 }
 .vr-search-cat-pill {
-    display: flex;
+    display: flex !important;
     align-items: center;
-    width: 100%;
-    padding: 10px 14px;
-    border-radius: 8px;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid #f1f5f9;
-    color: #1f2937;
-    font-size: 0.92rem;
+    width: 100% !important;
+    padding: 10px 14px !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    color: #1f2937 !important;
+    font-size: 0.92rem !important;
     font-weight: 500;
     text-decoration: none;
-    transition: background 0.15s ease;
+    transition: background 0.15s ease, color 0.15s ease;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .vr-search-cat-pill:hover {
-    background: #f3f6f1;
-    color: #263D25;
+    background: #eaf3e8 !important;
+    color: #263D25 !important;
 }
 
 @media (max-width: 575.98px) {
