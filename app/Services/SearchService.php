@@ -15,12 +15,26 @@ class SearchService
             ->with(['categories', 'images', 'variants', 'activeVariants', 'approvedReviews']);
 
         if ($q !== '') {
-            $queryBuilder->where(function ($builder) use ($q) {
+            $words = array_values(array_filter(preg_split('/\s+/', $q) ?: [], fn ($w) => mb_strlen($w) >= 2));
+            $queryBuilder->where(function ($builder) use ($q, $words) {
                 $builder->where('name', 'LIKE', "%{$q}%")
                     ->orWhere('sku', 'LIKE', "%{$q}%")
                     ->orWhere('short_description', 'LIKE', "%{$q}%")
                     ->orWhere('search_keywords', 'LIKE', "%{$q}%")
                     ->orWhereHas('categories', fn ($c) => $c->where('name', 'LIKE', "%{$q}%"));
+
+                if (count($words) > 1) {
+                    $builder->orWhere(function ($wordGroup) use ($words) {
+                        foreach ($words as $word) {
+                            $wordGroup->where(function ($wQuery) use ($word) {
+                                $wQuery->where('name', 'LIKE', "%{$word}%")
+                                    ->orWhere('sku', 'LIKE', "%{$word}%")
+                                    ->orWhere('short_description', 'LIKE', "%{$word}%")
+                                    ->orWhere('search_keywords', 'LIKE', "%{$word}%");
+                            });
+                        }
+                    });
+                }
             });
         }
 
