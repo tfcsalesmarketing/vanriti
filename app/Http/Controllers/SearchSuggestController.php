@@ -54,49 +54,35 @@ class SearchSuggestController extends Controller
                     });
                 }
             })
-            ->with(['images', 'categories', 'variants'])
+            ->take(12)
+            ->get(['id', 'name', 'search_keywords']);
+
+        $keywords = collect();
+        foreach ($products as $prod) {
+            foreach (explode(',', (string) $prod->search_keywords) as $kw) {
+                $kw = trim($kw);
+                if ($kw !== '' && stripos($kw, $term) !== false) {
+                    $keywords->push($kw);
+                }
+            }
+            if (stripos((string) $prod->name, $term) !== false) {
+                $keywords->push(trim((string) $prod->name));
+            }
+        }
+
+        $keywordItems = $keywords
+            ->unique(fn ($k) => mb_strtolower($k))
             ->take(8)
-            ->get()
-            ->map(function (Product $product) {
-                $primaryImage = $product->getPrimaryImage()?->image_path;
-                $imageUrl = $primaryImage ? image_url($primaryImage) : null;
-                $category = $product->categories->first();
-
-                $inStock = $product->hasStock();
-
-                return [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'slug' => $product->slug,
-                    'url' => route('product.show', $product->slug),
-                    'price' => format_price($product->selling_price),
-                    'mrp' => $product->mrp > $product->selling_price ? format_price($product->mrp) : null,
-                    'image' => $imageUrl,
-                    'category' => $category?->name,
-                    'in_stock' => $inStock,
-                ];
-            });
-
-        // Matching categories (Using scopeActive() which checks status='active')
-        $categories = Category::query()
-            ->active()
-            ->where(function ($catQuery) use ($term, $q) {
-                $catQuery->where('name', 'like', "%{$term}%")
-                    ->orWhere('name', 'like', "%{$q}%");
-            })
-            ->take(4)
-            ->get(['id', 'name', 'slug'])
-            ->map(function (Category $cat) {
-                return [
-                    'name' => $cat->name,
-                    'url' => route('shop.category', $cat->slug),
-                ];
-            });
+            ->values()
+            ->map(fn ($kw) => [
+                'name' => $kw,
+                'url' => route('shop.index', ['q' => $kw]),
+            ]);
 
         return response()->json([
             'query' => $q,
-            'products' => $products,
-            'categories' => $categories,
+            'products' => [],
+            'categories' => $keywordItems,
         ]);
     }
 }
