@@ -157,16 +157,23 @@
         <script nonce="{{ $cspNonce }}">
             (function () {
                 var root = document.getElementById('vrProductShare');
+                var modal = document.getElementById('vrShareModal');
 
-                if (!root) {
+                if (!root || !modal) {
                     return;
+                }
+
+                // Escape parent stacking contexts (e.g. z-index: 2 wrapper on PDP)
+                // so the modal sits above Bootstrap's body-level backdrop and stays clickable.
+                if (modal.parentNode !== document.body) {
+                    document.body.appendChild(modal);
                 }
 
                 var shareUrl = root.getAttribute('data-share-url') || window.location.href;
                 var shareTitle = root.getAttribute('data-share-title') || document.title;
                 var shareText = root.getAttribute('data-share-text') || shareTitle;
-                var statusEl = root.querySelector('[data-share-status]');
-                var nativeBtn = root.querySelector('[data-share-native]');
+                var statusEl = modal.querySelector('[data-share-status]');
+                var nativeBtn = modal.querySelector('[data-share-native]');
                 var resetTimer = null;
 
                 function announce(message) {
@@ -256,7 +263,7 @@
                     }
                 }
 
-                root.addEventListener('click', function (event) {
+                modal.addEventListener('click', function (event) {
                     var btn = event.target.closest ? event.target.closest('.vr-share-tile') : null;
 
                     if (!btn) {
