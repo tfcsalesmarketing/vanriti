@@ -6,8 +6,8 @@
 @php
     $bulkActions = [
         'pending' => [
-            {{-- Delhivery One (paused) --}}
-            {{-- ['route' => route('admin.orders.delhivery.bulk.push'), 'label' => 'Manifest in Delhivery', 'btn' => 'dark', 'icon' => 'bi-upload', 'type' => 'primary', 'ok' => 'Manifest', 'confirm' => 'Manifest selected orders in Delhivery One?'], --}}
+            // Delhivery One (paused)
+            // ['route' => route('admin.orders.delhivery.bulk.push'), 'label' => 'Manifest in Delhivery', 'btn' => 'dark', 'icon' => 'bi-upload', 'type' => 'primary', 'ok' => 'Manifest', 'confirm' => 'Manifest selected orders in Delhivery One?'],
             ['route' => route('admin.orders.shipmojo.bulk.push'), 'label' => 'Push to ShipMojo', 'btn' => 'dark', 'icon' => 'bi-upload', 'type' => 'primary', 'ok' => 'Push', 'confirm' => 'Push selected orders to ShipMojo?'],
             ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders? Stock will be restored and paid orders will receive a refund.'],
         ],
@@ -15,9 +15,9 @@
             ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders?'],
         ],
         'ready_to_ship' => [
-            {{-- Delhivery One (paused) --}}
-            {{-- ['route' => route('admin.orders.delhivery.bulk.schedule-pickup'), 'label' => 'Schedule Pickup', 'btn' => 'dark', 'icon' => 'bi-truck', 'type' => 'primary', 'ok' => 'Schedule', 'confirm' => 'Schedule Delhivery pickup for selected orders?'], --}}
-            {{-- ['route' => route('admin.orders.delhivery.bulk.labels'), 'label' => 'Download Labels (ZIP)', 'btn' => 'dark', 'icon' => 'bi-printer', 'type' => 'primary', 'ok' => 'Download', 'confirm' => 'Download Delhivery shipping labels for selected orders?'], --}}
+            // Delhivery One (paused)
+            // ['route' => route('admin.orders.delhivery.bulk.schedule-pickup'), 'label' => 'Schedule Pickup', 'btn' => 'dark', 'icon' => 'bi-truck', 'type' => 'primary', 'ok' => 'Schedule', 'confirm' => 'Schedule Delhivery pickup for selected orders?'],
+            // ['route' => route('admin.orders.delhivery.bulk.labels'), 'label' => 'Download Labels (ZIP)', 'btn' => 'dark', 'icon' => 'bi-printer', 'type' => 'primary', 'ok' => 'Download', 'confirm' => 'Download Delhivery shipping labels for selected orders?'],
             ['route' => route('admin.orders.shipmojo.bulk.auto-assign'), 'label' => 'Auto-Assign Courier', 'btn' => 'dark', 'icon' => 'bi-lightning-charge', 'type' => 'primary', 'ok' => 'Assign', 'confirm' => 'Auto-assign courier in ShipMojo for selected orders?'],
             ['route' => route('admin.orders.shipmojo.bulk.schedule-pickup'), 'label' => 'Schedule Pickup', 'btn' => 'dark', 'icon' => 'bi-truck', 'type' => 'primary', 'ok' => 'Schedule', 'confirm' => 'Schedule ShipMojo pickup for selected orders?'],
             ['route' => route('admin.orders.shipmojo.bulk.labels'), 'label' => 'Download Labels (ZIP)', 'btn' => 'dark', 'icon' => 'bi-printer', 'type' => 'primary', 'ok' => 'Download', 'confirm' => 'Download ShipMojo shipping labels for selected orders?'],
