@@ -437,7 +437,14 @@
         <div class="tab-pane fade" id="pane-shipmojo" role="tabpanel">
             @if (isset($settingsGrouped['shipmojo']))
                 @php
-                    $smHiddenKeys = ['shipmojo_default_length', 'shipmojo_default_width', 'shipmojo_default_height'];
+                    $smSettings = $settingsGrouped['shipmojo']->keyBy('key');
+                    $smUpto500Keys = ['shipmojo_pkg_upto_500_length', 'shipmojo_pkg_upto_500_width', 'shipmojo_pkg_upto_500_height'];
+                    $smAbove500Keys = ['shipmojo_pkg_above_500_length', 'shipmojo_pkg_above_500_width', 'shipmojo_pkg_above_500_height'];
+                    $smHiddenKeys = array_merge(
+                        ['shipmojo_default_length', 'shipmojo_default_width', 'shipmojo_default_height'],
+                        $smUpto500Keys,
+                        $smAbove500Keys
+                    );
                     $smVisibleSettings = $settingsGrouped['shipmojo']->reject(fn ($s) => in_array($s->key, $smHiddenKeys, true));
                 @endphp
                 <div class="card table-card mb-3">
@@ -463,25 +470,74 @@
                                 </div>
                             @endforeach
 
-                            <div class="col-12">
-                                <div class="alert alert-light border small mb-0 py-2 px-3 rounded-3 text-muted">
-                                    <i class="bi bi-box-seam me-1 text-success"></i>
-                                    <strong>Dynamic Box Dimensions:</strong> Box L&times;W&times;H is calculated automatically from total order weight (&le;300g: 10&times;10&times;4 cm, &le;600g: 12&times;10&times;5 cm, &le;1000g: 15&times;12&times;6 cm, &gt;1000g: 18&times;14&times;8 cm).
-                                </div>
-                            </div>
-
                             <div class="col-12" id="shipmojo-warehouses-box" style="display:none;"></div>
 
                             <div class="col-12 mt-3">
                                 @php
-                                    $smWhUrl = url('/shipmojo/webhook');
+                                    $smWhToken = (string) (secret_setting('shipmojo_webhook_secret', '') ?: secret_setting('shipmojo_public_key', ''));
+                                    $smWhUrl = url('/shipmojo/webhook') . ($smWhToken !== '' ? '?token=' . urlencode($smWhToken) : '');
                                 @endphp
                                 <div class="alert alert-light border small mb-0 p-3 rounded-3">
                                     <div class="fw-semibold mb-1 text-dark"><i class="bi bi-broadcast me-1 text-primary"></i>ShipMojo Webhook Callback URL</div>
-                                    <span class="text-muted" style="font-size:0.75rem;">Configure this URL in your ShipMojo dashboard under Settings &rarr; Webhook (pass <code>?token=YOUR_PRIVATE_KEY</code>):</span>
+                                    <span class="text-muted" style="font-size:0.75rem;">Configure this URL in your ShipMojo dashboard under Settings &rarr; Webhook:</span>
                                     <div class="d-flex align-items-center gap-2 mt-1.5">
                                         <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="shipmojo-webhook-url">{{ $smWhUrl }}</code>
                                         <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCopyShipMojoWebhook" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
+                                    </div>
+                                    <small class="text-muted d-block mt-1.5" style="font-size:0.72rem; line-height:1.3;">
+                                        If <strong>Webhook Secret</strong> is left blank, your <strong>ShipMojo Public Key</strong> is used to verify incoming webhooks.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- ShipMojo Package Dimensions by Weight Slab --}}
+                <div class="card table-card">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2.5">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-box-seam text-primary"></i>
+                            <span>Package Dimensions (By Order Weight)</span>
+                        </div>
+                        <span class="badge bg-light text-muted border">Applied Dynamically on Order Push</span>
+                    </div>
+                    <div class="card-body p-3">
+                        <p class="text-muted small mb-3">
+                            Order weight is summed from each product&rsquo;s weight (in grams). ShipMojo box dimensions are applied directly from the matching weight slab below.
+                        </p>
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-6">
+                                <div class="border rounded-3 p-3 bg-light-subtle h-100">
+                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
+                                        <span class="fw-semibold small text-dark"><i class="bi bi-box me-1 text-success"></i>Package Up to 500gm</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.70rem;">Weight &le; 500 gm</span>
+                                    </div>
+                                    <div class="row g-2">
+                                        @foreach ($smUpto500Keys as $pkgKey)
+                                            @if (isset($smSettings[$pkgKey]))
+                                                <div class="col-12 col-sm-4">
+                                                    @php $renderSettingField($smSettings[$pkgKey]); @endphp
+                                                </div>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <div class="border rounded-3 p-3 bg-light-subtle h-100">
+                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
+                                        <span class="fw-semibold small text-dark"><i class="bi bi-boxes me-1 text-primary"></i>Package Above 500gm</span>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.70rem;">Weight &gt; 500 gm</span>
+                                    </div>
+                                    <div class="row g-2">
+                                        @foreach ($smAbove500Keys as $pkgKey)
+                                            @if (isset($smSettings[$pkgKey]))
+                                                <div class="col-12 col-sm-4">
+                                                    @php $renderSettingField($smSettings[$pkgKey]); @endphp
+                                                </div>
+                                            @endif
+                                        @endforeach
                                     </div>
                                 </div>
                             </div>

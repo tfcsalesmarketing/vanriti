@@ -65,7 +65,15 @@ class SettingsSeeder extends Seeder
             ['shipmojo', 'shipmojo_warehouse_pincode', '', 'Warehouse Pincode (for rates)', 'text'],
             ['shipmojo', 'shipmojo_auto_push', '0', 'Auto-Push Orders to ShipMojo', 'boolean'],
             ['shipmojo', 'shipmojo_auto_assign', '1', 'Auto-Assign Courier After Push', 'boolean'],
+            ['shipmojo', 'shipmojo_webhook_enabled', '0', 'Enable ShipMojo Webhook Sync', 'boolean'],
+            ['shipmojo', 'shipmojo_webhook_secret', '', 'ShipMojo Webhook Secret (Optional)', 'password'],
             ['shipmojo', 'shipmojo_default_weight_grams', '500', 'Default Weight (grams)', 'number'],
+            ['shipmojo', 'shipmojo_pkg_upto_500_length', '12', 'Package Up to 500gm - Length (cm)', 'number'],
+            ['shipmojo', 'shipmojo_pkg_upto_500_width', '10', 'Package Up to 500gm - Width (cm)', 'number'],
+            ['shipmojo', 'shipmojo_pkg_upto_500_height', '5', 'Package Up to 500gm - Height (cm)', 'number'],
+            ['shipmojo', 'shipmojo_pkg_above_500_length', '20', 'Package Above 500gm - Length (cm)', 'number'],
+            ['shipmojo', 'shipmojo_pkg_above_500_width', '15', 'Package Above 500gm - Width (cm)', 'number'],
+            ['shipmojo', 'shipmojo_pkg_above_500_height', '10', 'Package Above 500gm - Height (cm)', 'number'],
 
             // Delhivery One (paused)
             // ['delhivery', 'delhivery_enabled', '0', 'Enable Delhivery One', 'boolean'],

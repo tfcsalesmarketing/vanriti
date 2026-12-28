@@ -283,29 +283,38 @@ class ShipMojoService
     }
 
     /**
-     * Calculate compact package dimensions (L, W, H in cm) so volumetric weight
-     * never exceeds actual weight, preventing couriers from overcharging based on package size.
-     *
-     * Volumetric weight formula: (L * W * H) / 5000 kg => (L * W * H) / 5 grams.
+     * Calculate package dimensions (L, W, H in cm) from admin-configured
+     * weight slabs (<= 500gm vs > 500gm). Falls back to existing Delhivery
+     * slab settings if ShipMojo slabs are empty, then safe defaults.
      *
      * @return array{length: int, width: int, height: int}
      */
     public function calculatePackageDimensions(int $weightGrams): array
     {
-        if ($weightGrams <= 300) {
-            return ['length' => 10, 'width' => 10, 'height' => 4];
-        }
-        if ($weightGrams <= 600) {
-            return ['length' => 12, 'width' => 10, 'height' => 5];
-        }
-        if ($weightGrams <= 1000) {
-            return ['length' => 15, 'width' => 12, 'height' => 6];
-        }
+        $isSmall = $weightGrams <= 500;
+        $smPrefix = $isSmall ? 'shipmojo_pkg_upto_500' : 'shipmojo_pkg_above_500';
+        $dlvPrefix = $isSmall ? 'delhivery_pkg_upto_500' : 'delhivery_pkg_above_500';
+
+        $defaults = $isSmall
+            ? ['length' => 12, 'width' => 10, 'height' => 5]
+            : ['length' => 20, 'width' => 15, 'height' => 10];
+
+        $resolve = function (string $axis) use ($smPrefix, $dlvPrefix, $defaults): int {
+            $val = (float) setting("{$smPrefix}_{$axis}", 0);
+            if ($val <= 0) {
+                $val = (float) setting("{$dlvPrefix}_{$axis}", 0);
+            }
+            if ($val <= 0) {
+                return $defaults[$axis];
+            }
+
+            return max(1, (int) round($val));
+        };
 
         return [
-            'length' => (int) setting('shipmojo_default_length', 18),
-            'width' => (int) setting('shipmojo_default_width', 14),
-            'height' => (int) setting('shipmojo_default_height', 8),
+            'length' => $resolve('length'),
+            'width' => $resolve('width'),
+            'height' => $resolve('height'),
         ];
     }
 
