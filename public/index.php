@@ -1,4 +1,5 @@
 <?php
+error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
 
 // When Apache rewrites /<mount>/<route> into /<mount>/public/index.php it keeps
 // REQUEST_URI = "/<mount>/<route>" but sets SCRIPT_NAME = "/<mount>/public/index.php".

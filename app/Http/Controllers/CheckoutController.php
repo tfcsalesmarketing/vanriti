@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\PushOrderToDelhivery;
+// use App\Jobs\PushOrderToDelhivery;
+use App\Jobs\PushOrderToShipMojo;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Analytics\ConversionService;
@@ -86,9 +87,13 @@ class CheckoutController extends Controller
                 $this->cartService->clear();
                 $this->forgetInFlightRazorpayOrder($order);
 
-                if ((bool) setting('delhivery_auto_push', false)) {
-                    PushOrderToDelhivery::dispatch($order);
+                if ((bool) setting('shipmojo_auto_push', false)) {
+                    PushOrderToShipMojo::dispatch($order);
                 }
+                // Delhivery One (paused)
+                // if ((bool) setting('delhivery_auto_push', false)) {
+                //     PushOrderToDelhivery::dispatch($order);
+                // }
 
                 $this->conversionService->recordPurchase($order->refresh());
                 $this->conversionService->recordOpenAiOrderCreated($order->refresh());

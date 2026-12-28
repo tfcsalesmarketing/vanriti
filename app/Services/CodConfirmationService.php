@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Jobs\PushOrderToDelhivery;
+// use App\Jobs\PushOrderToDelhivery;
+use App\Jobs\PushOrderToShipMojo;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Services\WhatsAppChatService;
@@ -186,13 +187,20 @@ class CodConfirmationService
             'internal_notes' => trim(($order->internal_notes ? $order->internal_notes . "\n" : '') . '[' . now()->format('d M Y H:i') . '] COD confirmed by customer via WhatsApp 1-Tap button.'),
         ]);
 
-        // Auto-manifest to Delhivery One when Delhivery is enabled and auto-push/sync is active
-        $shouldAutoPush = (bool) setting('delhivery_auto_push', false)
-            || ($order->checkout_source === 'shiprocket_fast_checkout' && (bool) setting('fast_checkout_sync_to_delhivery', true));
+        // Auto-push to ShipMojo when enabled and auto-push/sync is active
+        $shouldAutoPush = (bool) setting('shipmojo_auto_push', false)
+            || ($order->checkout_source === 'shiprocket_fast_checkout' && (bool) setting('fast_checkout_sync_to_shipmojo', true));
 
-        if ($shouldAutoPush && (bool) setting('delhivery_enabled', false)) {
-            PushOrderToDelhivery::dispatch($order);
+        if ($shouldAutoPush && (bool) setting('shipmojo_enabled', false)) {
+            PushOrderToShipMojo::dispatch($order);
         }
+
+        // Delhivery One (paused)
+        // $shouldAutoPush = (bool) setting('delhivery_auto_push', false)
+        //     || ($order->checkout_source === 'shiprocket_fast_checkout' && (bool) setting('fast_checkout_sync_to_delhivery', true));
+        // if ($shouldAutoPush && (bool) setting('delhivery_enabled', false)) {
+        //     PushOrderToDelhivery::dispatch($order);
+        // }
 
         $reply = "🎉 Thank you, {$name}!\n\nYour Cash on Delivery order #{$orderNumber} is now *CONFIRMED*. Our warehouse team is packing your luxury items. We will send you live tracking details as soon as it is dispatched! 🌿";
         $sendRes = $this->apiService->sendTextMessage($phone, $reply);

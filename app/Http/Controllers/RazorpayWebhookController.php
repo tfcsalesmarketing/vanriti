@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\PushOrderToDelhivery;
+// use App\Jobs\PushOrderToDelhivery;
+use App\Jobs\PushOrderToShipMojo;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Analytics\ConversionService;
@@ -108,9 +109,13 @@ class RazorpayWebhookController extends Controller
 
         $order = $order->refresh();
 
-        if ((bool) setting('delhivery_auto_push', false)) {
-            PushOrderToDelhivery::dispatch($order);
+        if ((bool) setting('shipmojo_auto_push', false)) {
+            PushOrderToShipMojo::dispatch($order);
         }
+        // Delhivery One (paused)
+        // if ((bool) setting('delhivery_auto_push', false)) {
+        //     PushOrderToDelhivery::dispatch($order);
+        // }
 
         // Idempotent by UNIQUE(event_type, order_number); a replay is a no-op.
         $this->conversionService->recordPurchase($order);

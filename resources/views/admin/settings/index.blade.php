@@ -78,7 +78,7 @@
 
     $checkoutGroups = ['orders', 'shipping', 'tax', 'returns'];
     $storeGroups = ['general', 'seo'];
-    $knownGroups = ['general', 'seo', 'orders', 'shipping', 'tax', 'returns', 'payment', 'fast_checkout', 'delhivery', 'whatsapp'];
+    $knownGroups = ['general', 'seo', 'orders', 'shipping', 'tax', 'returns', 'payment', 'fast_checkout', 'shipmojo', 'delhivery', 'whatsapp'];
     $otherGroups = $settingsGrouped->keys()->diff($knownGroups);
 @endphp
 
@@ -89,7 +89,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h5 class="mb-0 fw-bold">Store Configuration &amp; Integrations</h5>
-            <div class="text-muted small mt-0.5">Manage store preferences, Razorpay, WhatsApp Meta API, and Delhivery One logistics</div>
+            <div class="text-muted small mt-0.5">Manage store preferences, Razorpay, WhatsApp Meta API, and ShipMojo logistics</div>
         </div>
         <div>
             <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-sm px-3">
@@ -121,10 +121,17 @@
             </button>
         </li>
         <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-shipmojo-btn" data-bs-toggle="pill" data-bs-target="#pane-shipmojo" type="button" role="tab">
+                <i class="bi bi-truck"></i><span>ShipMojo</span>
+            </button>
+        </li>
+        {{-- Delhivery One (paused)
+        <li class="nav-item" role="presentation">
             <button class="nav-link" id="tab-delhivery-btn" data-bs-toggle="pill" data-bs-target="#pane-delhivery" type="button" role="tab">
                 <i class="bi bi-truck"></i><span>Delhivery One</span>
             </button>
         </li>
+        --}}
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="tab-whatsapp-btn" data-bs-toggle="pill" data-bs-target="#pane-whatsapp" type="button" role="tab">
                 <i class="bi bi-whatsapp"></i><span>WhatsApp Meta API</span>
@@ -416,7 +423,7 @@
                                     </div>
 
                                     <small class="text-muted d-block mt-2" style="font-size:0.72rem; line-height:1.35;">
-                                        When enabled, every product card displays a <strong>Buy Now</strong> fast checkout button alongside <strong>Add to Cart</strong>, and completed orders automatically sync inventory, invoices, customer notifications, and <strong>Delhivery One</strong> dispatch.
+                                        When enabled, every product card displays a <strong>Buy Now</strong> fast checkout button alongside <strong>Add to Cart</strong>, and completed orders automatically sync inventory, invoices, customer notifications, and <strong>ShipMojo</strong> dispatch.
                                     </small>
                                 </div>
                             </div>
@@ -426,108 +433,73 @@
             @endif
         </div>
 
-        {{-- Pane 4: Delhivery One Logistics --}}
-        <div class="tab-pane fade" id="pane-delhivery" role="tabpanel">
-            @if (isset($settingsGrouped['delhivery']))
+        {{-- Pane 4: ShipMojo Logistics --}}
+        <div class="tab-pane fade" id="pane-shipmojo" role="tabpanel">
+            @if (isset($settingsGrouped['shipmojo']))
                 @php
-                    $dlvSettings = $settingsGrouped['delhivery']->keyBy('key');
-                    $dlvUpto500Keys = ['delhivery_pkg_upto_500_length', 'delhivery_pkg_upto_500_width', 'delhivery_pkg_upto_500_height'];
-                    $dlvAbove500Keys = ['delhivery_pkg_above_500_length', 'delhivery_pkg_above_500_width', 'delhivery_pkg_above_500_height'];
-                    $dlvPkgKeys = array_merge($dlvUpto500Keys, $dlvAbove500Keys);
-                    $dlvGeneralSettings = $settingsGrouped['delhivery']->reject(fn ($s) => in_array($s->key, $dlvPkgKeys, true));
+                    $smHiddenKeys = ['shipmojo_default_length', 'shipmojo_default_width', 'shipmojo_default_height'];
+                    $smVisibleSettings = $settingsGrouped['shipmojo']->reject(fn ($s) => in_array($s->key, $smHiddenKeys, true));
                 @endphp
                 <div class="card table-card mb-3">
-                    <div class="card-header d-flex justify-content-between align-items-center py-2.5">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2.5">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-truck text-muted"></i>
-                            <span>Delhivery One Direct Dispatch &amp; Tracking Integration</span>
+                            <span>ShipMojo Dispatch &amp; Tracking Integration</span>
                         </div>
-                        <button type="button" class="btn btn-xs btn-outline-success btn-sm py-0.5 px-2" onclick="testDelhivery(this)">
-                            <i class="bi bi-wifi me-1"></i>Test Connection
-                        </button>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0.5 px-2" id="btnFetchShipMojoWarehouses">
+                                <i class="bi bi-building me-1"></i>Load Warehouses
+                            </button>
+                            <button type="button" class="btn btn-outline-success btn-sm py-0.5 px-2" id="btnTestShipMojo">
+                                <i class="bi bi-wifi me-1"></i>Test Connection
+                            </button>
+                        </div>
                     </div>
                     <div class="card-body p-3">
                         <div class="row g-3">
-                            @foreach ($dlvGeneralSettings as $setting)
+                            @foreach ($smVisibleSettings as $setting)
                                 <div class="{{ $setting->type === 'boolean' ? 'col-12 col-md-6' : 'col-12 col-md-4' }}">
                                     @php $renderSettingField($setting); @endphp
                                 </div>
                             @endforeach
 
+                            <div class="col-12">
+                                <div class="alert alert-light border small mb-0 py-2 px-3 rounded-3 text-muted">
+                                    <i class="bi bi-box-seam me-1 text-success"></i>
+                                    <strong>Dynamic Box Dimensions:</strong> Box L&times;W&times;H is calculated automatically from total order weight (&le;300g: 10&times;10&times;4 cm, &le;600g: 12&times;10&times;5 cm, &le;1000g: 15&times;12&times;6 cm, &gt;1000g: 18&times;14&times;8 cm).
+                                </div>
+                            </div>
+
+                            <div class="col-12" id="shipmojo-warehouses-box" style="display:none;"></div>
+
                             <div class="col-12 mt-3">
                                 @php
-                                    $whToken = (string) (secret_setting('delhivery_webhook_secret', '') ?: secret_setting('delhivery_api_token', ''));
-                                    $whDisplayUrl = url('/delhivery/webhook') . ($whToken !== '' ? '?token=' . urlencode($whToken) : '');
+                                    $smWhUrl = url('/shipmojo/webhook');
                                 @endphp
                                 <div class="alert alert-light border small mb-0 p-3 rounded-3">
-                                    <div class="fw-semibold mb-1 text-dark"><i class="bi bi-broadcast me-1 text-primary"></i>Delhivery One Push Webhook Callback</div>
-                                    <span class="text-muted" style="font-size:0.75rem;">Configure this URL in your Delhivery One dashboard under Settings &rarr; Webhook / Push API:</span>
+                                    <div class="fw-semibold mb-1 text-dark"><i class="bi bi-broadcast me-1 text-primary"></i>ShipMojo Webhook Callback URL</div>
+                                    <span class="text-muted" style="font-size:0.75rem;">Configure this URL in your ShipMojo dashboard under Settings &rarr; Webhook (pass <code>?token=YOUR_PRIVATE_KEY</code>):</span>
                                     <div class="d-flex align-items-center gap-2 mt-1.5">
-                                        <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="delhivery-webhook-url">{{ $whDisplayUrl }}</code>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('delhivery-webhook-url').textContent)" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
+                                        <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="shipmojo-webhook-url">{{ $smWhUrl }}</code>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCopyShipMojoWebhook" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
                                     </div>
-                                    <small class="text-muted d-block mt-1.5" style="font-size:0.72rem; line-height:1.3;">
-                                        Make sure your <strong>Pickup Warehouse Name</strong> matches your Delhivery One registered pickup location character-for-character (case-sensitive). Supports authentication via <code>?token=</code> query parameter, <code>Authorization: Bearer/Token</code>, or <code>x-delhivery-token</code> header.
-                                    </small>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-
-                {{-- Delhivery Package Dimensions by Weight Slab --}}
-                <div class="card table-card">
-                    <div class="card-header d-flex justify-content-between align-items-center py-2.5">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-box-seam text-primary"></i>
-                            <span>Package Dimensions (By Order Weight)</span>
-                        </div>
-                        <span class="badge bg-light text-muted border">No Automatic Weight or Dimensions</span>
-                    </div>
-                    <div class="card-body p-3">
-                        <p class="text-muted small mb-3">
-                            Order weight is summed strictly from each product&rsquo;s weight (in grams). Delhivery package dimensions are applied strictly from the slab below based on total order weight.
-                        </p>
-                        <div class="row g-3">
-                            <div class="col-12 col-lg-6">
-                                <div class="border rounded-3 p-3 bg-light-subtle h-100">
-                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
-                                        <span class="fw-semibold small text-dark"><i class="bi bi-box me-1 text-success"></i>Package Up to 500gm</span>
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.70rem;">Weight &le; 500 gm</span>
-                                    </div>
-                                    <div class="row g-2">
-                                        @foreach ($dlvUpto500Keys as $pkgKey)
-                                            @if (isset($dlvSettings[$pkgKey]))
-                                                <div class="col-12 col-sm-4">
-                                                    @php $renderSettingField($dlvSettings[$pkgKey]); @endphp
-                                                </div>
-                                            @endif
-                                        @endforeach
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-12 col-lg-6">
-                                <div class="border rounded-3 p-3 bg-light-subtle h-100">
-                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
-                                        <span class="fw-semibold small text-dark"><i class="bi bi-boxes me-1 text-primary"></i>Package Above 500gm</span>
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.70rem;">Weight &gt; 500 gm</span>
-                                    </div>
-                                    <div class="row g-2">
-                                        @foreach ($dlvAbove500Keys as $pkgKey)
-                                            @if (isset($dlvSettings[$pkgKey]))
-                                                <div class="col-12 col-sm-4">
-                                                    @php $renderSettingField($dlvSettings[$pkgKey]); @endphp
-                                                </div>
-                                            @endif
-                                        @endforeach
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            @else
+                <div class="alert alert-warning small">
+                    ShipMojo settings have not been seeded yet. Run <code>php artisan migrate</code> to restore ShipMojo columns and settings.
                 </div>
             @endif
         </div>
+
+        {{-- Pane 4 (paused): Delhivery One Logistics
+        <div class="tab-pane fade" id="pane-delhivery" role="tabpanel">
+            ...
+        </div>
+        --}}
 
         {{-- Pane 5: WhatsApp Meta API --}}
         <div class="tab-pane fade" id="pane-whatsapp" role="tabpanel">
@@ -699,67 +671,95 @@
 
 @push('scripts')
 <script nonce="{{ $cspNonce }}">
-function testDelhivery(btn) {
+document.getElementById('btnCopyShipMojoWebhook')?.addEventListener('click', function () {
+    const txt = document.getElementById('shipmojo-webhook-url')?.textContent?.trim() || '';
+    if (!txt) return;
+    navigator.clipboard?.writeText(txt);
+    if (typeof showToast === 'function') showToast('ShipMojo webhook URL copied!', 'success');
+});
+
+document.getElementById('btnTestShipMojo')?.addEventListener('click', function () {
+    const btn = this;
     const orig = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Testing…';
 
-    const tokenInput = document.querySelector('input[name="delhivery_api_token"]');
-    const envSelect = document.querySelector('select[name="delhivery_environment"]');
-
-    let url = '{{ route('admin.delhivery.ping') }}';
+    const pubInput = document.querySelector('input[name="shipmojo_public_key"]');
+    const privInput = document.querySelector('input[name="shipmojo_private_key"]');
+    let url = '{{ route('admin.shipmojo.ping') }}';
     const params = new URLSearchParams();
-    if (tokenInput && tokenInput.value.trim()) {
-        params.append('api_token', tokenInput.value.trim());
-    }
-    if (envSelect && envSelect.value) {
-        params.append('environment', envSelect.value);
-    }
-    if (params.toString()) {
-        url += '?' + params.toString();
-    }
+    if (pubInput && pubInput.value.trim()) params.append('public_key', pubInput.value.trim());
+    if (privInput && privInput.value.trim()) params.append('private_key', privInput.value.trim());
+    if (params.toString()) url += '?' + params.toString();
 
     fetch(url, {
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-            'Accept': 'application/json'
-        }
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
     })
     .then(r => r.json())
     .then(data => {
         if (data.result === '1' || data.success) {
-            btn.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Connected!';
-            btn.classList.replace('btn-outline-success', 'btn-success');
-            if (typeof showToast === 'function') {
-                showToast(data.message || 'Connected to Delhivery One successfully!', 'success');
-            }
+            btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Connected!';
+            if (typeof showToast === 'function') showToast(data.message || 'Connected to ShipMojo successfully!', 'success');
         } else {
             const msg = data.message || 'Connection failed';
             btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Failed';
-            btn.classList.replace('btn-outline-success', 'btn-outline-danger');
-            if (typeof vrAlert === 'function') {
-                vrAlert(msg, { title: 'Delhivery One Connection Failed', type: 'danger' });
-            } else {
-                alert('Delhivery One Connection Failed:\n\n' + msg);
-            }
+            if (typeof vrAlert === 'function') vrAlert(msg, { title: 'ShipMojo Connection Failed', type: 'danger' });
+            else alert('ShipMojo Connection Failed:\n\n' + msg);
         }
-        setTimeout(() => {
-            btn.innerHTML = orig;
-            btn.disabled = false;
-            btn.className = btn.className.replace('btn-outline-danger','btn-outline-success').replace('btn-success','btn-outline-success');
-        }, 3500);
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
     })
     .catch(err => {
         btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Network Error';
-        if (typeof showToast === 'function') {
-            showToast('Network error while testing Delhivery One connection: ' + err.message, 'error');
-        }
-        setTimeout(() => {
-            btn.innerHTML = orig;
-            btn.disabled = false;
-        }, 3500);
+        if (typeof showToast === 'function') showToast('Network error testing ShipMojo: ' + err.message, 'error');
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
     });
+});
+
+document.getElementById('btnFetchShipMojoWarehouses')?.addEventListener('click', function () {
+    const btn = this;
+    const orig = btn.innerHTML;
+    const box = document.getElementById('shipmojo-warehouses-box');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Loading…';
+
+    fetch('{{ route('admin.shipmojo.warehouses') }}', {
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.innerHTML = orig;
+        btn.disabled = false;
+        if (!box) return;
+        const list = (data && Array.isArray(data.data)) ? data.data : [];
+        if (!list.length) {
+            box.style.display = 'block';
+            box.innerHTML = '<div class="alert alert-warning small mb-0">' + (data.message || 'No warehouses found.') + '</div>';
+            return;
+        }
+        box.style.display = 'block';
+        box.innerHTML = '<div class="alert alert-light border small mb-0"><div class="fw-semibold mb-1">ShipMojo Warehouses (click ID to fill):</div><div class="d-flex flex-wrap gap-2">' +
+            list.map(w => '<button type="button" class="btn btn-sm btn-outline-dark js-sm-wh-pick" data-id="' + String(w.id || w.warehouse_id || '') + '" data-pin="' + String(w.pincode || w.zip || '') + '">' + String(w.id || w.warehouse_id || '') + ' — ' + String(w.title || w.name || w.address_title || 'Warehouse') + '</button>').join('') +
+            '</div></div>';
+        box.querySelectorAll('.js-sm-wh-pick').forEach(b => {
+            b.addEventListener('click', () => {
+                const idIn = document.querySelector('input[name="shipmojo_warehouse_id"]');
+                const pinIn = document.querySelector('input[name="shipmojo_warehouse_pincode"]');
+                if (idIn && b.dataset.id) idIn.value = b.dataset.id;
+                if (pinIn && b.dataset.pin) pinIn.value = b.dataset.pin;
+            });
+        });
+    })
+    .catch(() => {
+        btn.innerHTML = orig;
+        btn.disabled = false;
+    });
+});
+
+/* Delhivery One test helper (paused)
+function testDelhivery(btn) {
+    ...
 }
+*/
 
 function testFastCheckout(btn) {
     const orig = btn.innerHTML;

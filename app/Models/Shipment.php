@@ -23,7 +23,11 @@ class Shipment extends Model
         'delivered_at',
         'shipping_charge',
         'notes',
-        // Delhivery One fields
+        // ShipMojo fields
+        'shipmojo_order_id',
+        'shipmojo_reference_id',
+        'shipmojo_pushed_at',
+        // Delhivery One fields (kept for legacy data / future re-enable)
         'delhivery_ref_id',
         'delhivery_pickup_id',
         'lr_number',
@@ -38,6 +42,7 @@ class Shipment extends Model
             'shipped_at' => 'datetime',
             'estimated_delivery' => 'datetime',
             'delivered_at' => 'datetime',
+            'shipmojo_pushed_at' => 'datetime',
             'delhivery_pushed_at' => 'datetime',
             'delhivery_pickup_scheduled_at' => 'datetime',
         ];
@@ -51,6 +56,11 @@ class Shipment extends Model
     public function trackingEvents(): HasMany
     {
         return $this->hasMany(ShipmentTrackingEvent::class)->orderByDesc('event_date');
+    }
+
+    public function isPushedToShipMojo(): bool
+    {
+        return ! empty($this->shipmojo_pushed_at);
     }
 
     public function isPushedToDelhivery(): bool

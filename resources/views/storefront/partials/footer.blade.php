@@ -63,6 +63,11 @@
                 <h3 class="vr-footer-title h6">Shop</h3>
                 <ul class="list-unstyled vr-footer-links">
                     <li><a href="{{ route('shop.index') }}">All Products</a></li>
+                    @auth('web')
+                        <li><a href="{{ route('games.index') }}">Play &amp; Win</a></li>
+                    @else
+                        <li><a href="#" data-bs-toggle="modal" data-bs-target="#vrLoginModal" data-vr-redirect="{{ route('games.index') }}">Play &amp; Win</a></li>
+                    @endauth
                     @foreach ($footerCats as $cat)
                         <li><a href="{{ route('shop.category', $cat->slug) }}">{{ $cat->name }}</a></li>
                     @endforeach

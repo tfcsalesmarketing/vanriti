@@ -405,6 +405,36 @@
                         <div class="form-text text-muted font-2xs">Recommended: 30–60 minutes.</div>
                     </div>
 
+                    <hr class="my-3">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="push_popup_enabled" value="1" id="pushPopupSwitch" @checked($pushPopupEnabled)>
+                        <label class="form-check-label fw-bold small" for="pushPopupSwitch">
+                            Enable Website Push Notification Popup
+                        </label>
+                        <div class="form-text text-muted font-2xs">
+                            Show the soft-prompt modal asking visitors to allow push notifications on the storefront.
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold" for="pushPopupTitleInput">Popup Title</label>
+                        <input type="text" name="push_popup_title" id="pushPopupTitleInput" class="form-control form-control-sm" value="{{ $pushPopupTitle }}" maxlength="150" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold" for="pushPopupBodyInput">Popup Description</label>
+                        <textarea name="push_popup_body" id="pushPopupBodyInput" class="form-control form-control-sm" rows="2" maxlength="500" required>{{ $pushPopupBody }}</textarea>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold" for="pushPopupAllowInput">Allow Button Text</label>
+                            <input type="text" name="push_popup_allow_text" id="pushPopupAllowInput" class="form-control form-control-sm" value="{{ $pushPopupAllowText }}" maxlength="60" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold" for="pushPopupDismissInput">Later Button Text</label>
+                            <input type="text" name="push_popup_dismiss_text" id="pushPopupDismissInput" class="form-control form-control-sm" value="{{ $pushPopupDismissText }}" maxlength="60" required>
+                        </div>
+                    </div>
+
                     <div class="p-3 bg-light rounded-3 border">
                         <div class="small fw-bold text-dark mb-1">Server VAPID Public Key:</div>
                         <input type="text" class="form-control form-control-sm bg-white font-monospace" readonly value="{{ $keys['publicKey'] ?? 'Configured' }}" style="font-size: 0.7rem;">

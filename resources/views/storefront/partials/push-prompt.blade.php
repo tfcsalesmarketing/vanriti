@@ -1,3 +1,11 @@
+@php
+    $pushPopupEnabled = \App\Models\Setting::where('key', 'push_popup_enabled')->value('value') !== '0';
+    $pushPopupTitle = \App\Models\Setting::where('key', 'push_popup_title')->value('value') ?: "Don't Miss Secret Offers & Updates";
+    $pushPopupBody = \App\Models\Setting::where('key', 'push_popup_body')->value('value') ?: 'Enable instant alerts for fresh Ayurvedic batches, VIP flash sales, restock updates & live order tracking directly on your device.';
+    $pushPopupAllowText = \App\Models\Setting::where('key', 'push_popup_allow_text')->value('value') ?: 'Allow Notifications';
+    $pushPopupDismissText = \App\Models\Setting::where('key', 'push_popup_dismiss_text')->value('value') ?: 'Maybe Later';
+@endphp
+@if($pushPopupEnabled)
 {{-- Modern Ayurvedic Web Push Notification Soft-Prompt (Centered Modal for Mobile & Desktop) --}}
 <div id="vrPushPromptBackdrop" class="vr-push-backdrop d-none" aria-modal="true" role="dialog" aria-labelledby="vrPushTitle">
     <div id="vrPushPromptCard" class="vr-push-modal-card shadow-lg">
@@ -7,16 +15,16 @@
                 <i class="bi bi-bell-fill fs-3"></i>
                 <span class="vr-push-pulse"></span>
             </div>
-            <h5 class="fw-bold text-dark mb-2" id="vrPushTitle" style="letter-spacing: -0.2px;">Don't Miss Secret Offers &amp; Updates</h5>
+            <h5 class="fw-bold text-dark mb-2" id="vrPushTitle" style="letter-spacing: -0.2px;">{{ $pushPopupTitle }}</h5>
             <p class="text-muted small mb-4 px-2" style="line-height: 1.5; font-size: 0.85rem;">
-                Enable instant alerts for fresh Ayurvedic batches, VIP flash sales, restock updates &amp; live order tracking directly on your device.
+                {{ $pushPopupBody }}
             </p>
             <div class="d-flex flex-column gap-2">
                 <button type="button" id="vrPushAllowBtn" class="btn btn-success fw-bold py-2.5 px-4 text-white rounded-pill shadow-sm w-100" style="font-size: 0.9rem; background: #15803d; border-color: #15803d;">
-                    <i class="bi bi-bell me-1.5"></i>Allow Notifications
+                    <i class="bi bi-bell me-1.5"></i>{{ $pushPopupAllowText }}
                 </button>
                 <button type="button" id="vrPushDismissBtn" class="btn btn-link text-muted text-decoration-none py-1.5 font-2xs" style="font-size: 0.8rem;">
-                    Maybe Later
+                    {{ $pushPopupDismissText }}
                 </button>
             </div>
         </div>
@@ -260,3 +268,4 @@
     }
 })();
 </script>
+@endif

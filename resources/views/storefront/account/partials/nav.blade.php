@@ -15,6 +15,11 @@
         </a>
     </li>
     <li class="list-group-item p-0">
+        <a href="{{ route('account.coupons') }}" class="d-block px-3 py-3 small fw-semibold {{ request()->routeIs('account.coupons') ? 'bg-light' : '' }}">
+            <i class="bi bi-ticket-perforated me-2"></i>My Coupons
+        </a>
+    </li>
+    <li class="list-group-item p-0">
         <a href="{{ route('wishlist.index') }}" class="d-block px-3 py-3 small fw-semibold">
             <i class="bi bi-heart me-2"></i>Wishlist
         </a>

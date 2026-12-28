@@ -60,6 +60,12 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.games.*') ? 'active' : '' }}"
+                       href="{{ route('admin.games.index') }}">
+                        <i class="bi bi-controller"></i><span>Games &amp; Rewards</span>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.marketplace-clicks.*') ? 'active' : '' }}"
                        href="{{ route('admin.marketplace-clicks.index') }}">
                         <i class="bi bi-cursor"></i><span>Marketplace Clicks</span>
@@ -149,7 +155,7 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.shipments.*') ? 'active' : '' }}"
                        href="{{ route('admin.shipments.index') }}">
-                        <i class="bi bi-truck"></i><span>Shipments (Delhivery)</span>
+                        <i class="bi bi-truck"></i><span>Shipments (ShipMojo)</span>
                     </a>
                 </li>
                 @endif

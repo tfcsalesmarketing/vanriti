@@ -73,7 +73,8 @@ class SendWhatsAppOrderStatusNotification implements ShouldQueue
         $this->order->loadMissing(['shipments', 'user', 'items.product']);
         $shipment = $this->order->shipments()->latest()->first();
 
-        $courier = $shipment?->courier ?: 'Delhivery';
+        // $courier = $shipment?->courier ?: 'Delhivery';
+        $courier = $shipment?->courier ?: 'ShipMojo Express';
         $trackingNumber = $shipment?->awb_number ?: ($shipment?->tracking_number ?: $this->order->order_number);
         $trackingUrl = $this->order->trackingUrl();
         $customerName = $this->resolveName();

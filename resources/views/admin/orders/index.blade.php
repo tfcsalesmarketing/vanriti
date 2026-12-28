@@ -6,16 +6,22 @@
 @php
     $bulkActions = [
         'pending' => [
-            ['route' => route('admin.orders.delhivery.bulk.push'), 'label' => 'Manifest in Delhivery', 'btn' => 'dark', 'icon' => 'bi-upload', 'type' => 'primary', 'ok' => 'Manifest', 'confirm' => 'Manifest selected orders in Delhivery One?'],
+            {{-- Delhivery One (paused) --}}
+            {{-- ['route' => route('admin.orders.delhivery.bulk.push'), 'label' => 'Manifest in Delhivery', 'btn' => 'dark', 'icon' => 'bi-upload', 'type' => 'primary', 'ok' => 'Manifest', 'confirm' => 'Manifest selected orders in Delhivery One?'], --}}
+            ['route' => route('admin.orders.shipmojo.bulk.push'), 'label' => 'Push to ShipMojo', 'btn' => 'dark', 'icon' => 'bi-upload', 'type' => 'primary', 'ok' => 'Push', 'confirm' => 'Push selected orders to ShipMojo?'],
             ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders? Stock will be restored and paid orders will receive a refund.'],
         ],
         'hold' => [
             ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders?'],
         ],
         'ready_to_ship' => [
-            ['route' => route('admin.orders.delhivery.bulk.schedule-pickup'), 'label' => 'Schedule Pickup', 'btn' => 'dark', 'icon' => 'bi-truck', 'type' => 'primary', 'ok' => 'Schedule', 'confirm' => 'Schedule Delhivery pickup for selected orders?'],
-            ['route' => route('admin.orders.delhivery.bulk.labels'), 'label' => 'Download Labels (ZIP)', 'btn' => 'dark', 'icon' => 'bi-printer', 'type' => 'primary', 'ok' => 'Download', 'confirm' => 'Download Delhivery shipping labels for selected orders?'],
-            ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders in system & Delhivery One?'],
+            {{-- Delhivery One (paused) --}}
+            {{-- ['route' => route('admin.orders.delhivery.bulk.schedule-pickup'), 'label' => 'Schedule Pickup', 'btn' => 'dark', 'icon' => 'bi-truck', 'type' => 'primary', 'ok' => 'Schedule', 'confirm' => 'Schedule Delhivery pickup for selected orders?'], --}}
+            {{-- ['route' => route('admin.orders.delhivery.bulk.labels'), 'label' => 'Download Labels (ZIP)', 'btn' => 'dark', 'icon' => 'bi-printer', 'type' => 'primary', 'ok' => 'Download', 'confirm' => 'Download Delhivery shipping labels for selected orders?'], --}}
+            ['route' => route('admin.orders.shipmojo.bulk.auto-assign'), 'label' => 'Auto-Assign Courier', 'btn' => 'dark', 'icon' => 'bi-lightning-charge', 'type' => 'primary', 'ok' => 'Assign', 'confirm' => 'Auto-assign courier in ShipMojo for selected orders?'],
+            ['route' => route('admin.orders.shipmojo.bulk.schedule-pickup'), 'label' => 'Schedule Pickup', 'btn' => 'dark', 'icon' => 'bi-truck', 'type' => 'primary', 'ok' => 'Schedule', 'confirm' => 'Schedule ShipMojo pickup for selected orders?'],
+            ['route' => route('admin.orders.shipmojo.bulk.labels'), 'label' => 'Download Labels (ZIP)', 'btn' => 'dark', 'icon' => 'bi-printer', 'type' => 'primary', 'ok' => 'Download', 'confirm' => 'Download ShipMojo shipping labels for selected orders?'],
+            ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders in system & ShipMojo?'],
         ],
     ];
     $tabBulkActions = $bulkActions[$activeTab] ?? [];
@@ -79,7 +85,7 @@
                     </div>
                 </div>
                 <div class="fs-5 fw-bold text-dark">{{ $tabCounts['pending'] ?? 0 }}</div>
-                <div class="text-muted" style="font-size:0.72rem;">Awaiting Delhivery manifest</div>
+                <div class="text-muted" style="font-size:0.72rem;">Awaiting ShipMojo push</div>
             </div>
         </div>
     </div>
@@ -93,7 +99,7 @@
                     </div>
                 </div>
                 <div class="fs-5 fw-bold text-dark">{{ $tabCounts['ready_to_ship'] ?? 0 }}</div>
-                <div class="text-muted" style="font-size:0.72rem;">Manifested in Delhivery / Ready for pickup</div>
+                <div class="text-muted" style="font-size:0.72rem;">Pushed to ShipMojo / Ready for pickup</div>
             </div>
         </div>
     </div>
@@ -244,7 +250,7 @@
     </div>
 </div>
 
-<form method="POST" id="bulk-form" action="{{ $tabBulkActions[0]['route'] ?? route('admin.orders.delhivery.bulk.push') }}" style="display:none;">
+<form method="POST" id="bulk-form" action="{{ $tabBulkActions[0]['route'] ?? route('admin.orders.shipmojo.bulk.push') }}" style="display:none;">
     @csrf
 </form>
 @endif
@@ -381,9 +387,17 @@
                                         </form>
                                     @endif
                                     @if ($activeTab === 'pending')
+                                        {{-- Delhivery One (paused)
                                         <form method="POST" action="{{ route('admin.orders.delhivery.push', $order) }}" class="d-inline" data-confirm="Manifest order {{ $order->order_number }} in Delhivery One?">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-outline-dark p-1 px-2" title="Manifest in Delhivery One">
+                                                <i class="bi bi-cloud-upload"></i>
+                                            </button>
+                                        </form>
+                                        --}}
+                                        <form method="POST" action="{{ route('admin.orders.shipmojo.push', $order) }}" class="d-inline" data-confirm="Push order {{ $order->order_number }} to ShipMojo?">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-dark p-1 px-2" title="Push to ShipMojo">
                                                 <i class="bi bi-cloud-upload"></i>
                                             </button>
                                         </form>
@@ -398,7 +412,8 @@
                                         </form>
                                     @endif
                                     @if ($activeTab === 'ready_to_ship')
-                                        <a href="{{ route('admin.orders.delhivery.label', $order) }}" class="btn btn-sm btn-outline-dark p-1 px-2" title="Download Delhivery Label (PDF)">
+                                        {{-- <a href="{{ route('admin.orders.delhivery.label', $order) }}" class="btn btn-sm btn-outline-dark p-1 px-2" title="Download Delhivery Label (PDF)"><i class="bi bi-printer"></i></a> --}}
+                                        <a href="{{ route('admin.orders.shipmojo.label', $order) }}" class="btn btn-sm btn-outline-dark p-1 px-2" title="Download ShipMojo Label (PDF)">
                                             <i class="bi bi-printer"></i>
                                         </a>
                                     @endif
@@ -539,7 +554,8 @@ window.bulkSubmit = function (btn) {
 
         form.action = btn.dataset.action;
 
-        if (btn.dataset.action === '{{ route('admin.orders.delhivery.bulk.labels') }}') {
+        {{-- if (btn.dataset.action === '{{ route('admin.orders.delhivery.bulk.labels') }}') { --}}
+        if (btn.dataset.action === '{{ route('admin.orders.shipmojo.bulk.labels') }}') {
             submitLabels(form);
             return;
         }
@@ -557,14 +573,15 @@ function submitLabels(form) {
 
     var token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
-    fetch('{{ route('admin.orders.delhivery.bulk.labels') }}', {
+    {{-- fetch('{{ route('admin.orders.delhivery.bulk.labels') }}', { --}}
+    fetch('{{ route('admin.orders.shipmojo.bulk.labels') }}', {
         method: 'POST',
         headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
         body: new FormData(form)
     }).then(function (r) {
         var type = r.headers.get('Content-Type') || '';
         var cd = r.headers.get('Content-Disposition') || '';
-        var filename = 'delhivery-labels.zip';
+        var filename = 'shipmojo-labels.zip';
         var m = /filename="?([^";]+)"?/.exec(cd);
         if (m) filename = m[1];
 
@@ -588,7 +605,7 @@ function submitLabels(form) {
         var url = URL.createObjectURL(res.blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = res.filename || 'delhivery-labels.zip';
+        a.download = res.filename || 'shipmojo-labels.zip';
         document.body.appendChild(a);
         a.click();
         a.remove();

@@ -19,8 +19,10 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PincodeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RazorpayWebhookController;
+use App\Http\Controllers\GameController;
 use App\Http\Controllers\ShopController;
-use App\Http\Controllers\DelhiveryWebhookController;
+// use App\Http\Controllers\DelhiveryWebhookController;
+use App\Http\Controllers\ShipMojoWebhookController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TrackController;
 use App\Http\Controllers\WhatsAppPaymentController;
@@ -37,6 +39,10 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // ---------- Catalogue ----------
 Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
+Route::get('/games', [GameController::class, 'index'])->name('games.index')->middleware('auth');
+Route::post('/games/play', [GameController::class, 'play'])->name('games.play')->middleware(['auth', 'throttle:20,1']);
+Route::post('/games/preview-reward', [GameController::class, 'previewReward'])->name('games.preview')->middleware('throttle:20,1');
+Route::post('/games/claim', [GameController::class, 'claim'])->name('games.claim')->middleware(['auth', 'throttle:20,1']);
 Route::get('/category/{category:slug}', [ShopController::class, 'category'])->name('shop.category');
 Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('product.show');
 Route::post('/marketplace-clicks', [MarketplaceClickController::class, 'record'])->name('marketplace.click')->middleware('throttle:120,1');
@@ -114,6 +120,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/account', [AccountController::class, 'dashboard'])->name('account.dashboard');
     Route::get('/account/orders', [AccountController::class, 'orders'])->name('account.orders');
+    Route::get('/account/coupons', fn () => view('storefront.account.coupons'))->name('account.coupons');
     Route::get('/account/orders/{order}', [AccountController::class, 'orderShow'])->name('account.order');
     Route::get('/account/orders/{order}/invoice', [AccountController::class, 'invoice'])->name('account.order.invoice');
     Route::post('/account/orders/{order}/cancel', [AccountController::class, 'cancelOrder'])->name('account.order.cancel');
@@ -150,14 +157,19 @@ Route::post('/checkout/whatsapp-pay/{token}/verify', [WhatsAppPaymentController:
     ->name('checkout.whatsapp.pay.verify')
     ->middleware('throttle:30,1');
 
-// ---------- Delhivery One status webhook (server-to-server, secret verified) ----------
-Route::post('/delhivery/webhook', [DelhiveryWebhookController::class, 'handle'])
-    ->name('delhivery.webhook')
+// ---------- ShipMojo status webhook (server-to-server, secret verified) ----------
+Route::post('/shipmojo/webhook', [ShipMojoWebhookController::class, 'handle'])
+    ->name('shipmojo.webhook')
     ->middleware('throttle:120,1');
-Route::post('/webhooks/delhivery', [DelhiveryWebhookController::class, 'handle'])
-    ->name('delhivery.webhook.alias')
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
-    ->middleware('throttle:120,1');
+
+// ---------- Delhivery One status webhook (paused) ----------
+// Route::post('/delhivery/webhook', [DelhiveryWebhookController::class, 'handle'])
+//     ->name('delhivery.webhook')
+//     ->middleware('throttle:120,1');
+// Route::post('/webhooks/delhivery', [DelhiveryWebhookController::class, 'handle'])
+//     ->name('delhivery.webhook.alias')
+//     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+//     ->middleware('throttle:120,1');
 
 Route::get('/meta-catalog-image/{product:id}/{imageId?}', function (\App\Models\Product $product, ?int $imageId = null) {
     $img = $imageId

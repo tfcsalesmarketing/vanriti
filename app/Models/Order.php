@@ -346,7 +346,8 @@ class Order extends Model
             return $url;
         }
 
-        return \App\Services\DelhiveryService::resolveCarrierTrackingUrl($shipment->courier, $shipment->awb_number);
+        // return \App\Services\DelhiveryService::resolveCarrierTrackingUrl($shipment->courier, $shipment->awb_number);
+        return \App\Services\ShipMojoService::resolveCarrierTrackingUrl($shipment->courier, $shipment->awb_number);
     }
 
     /**

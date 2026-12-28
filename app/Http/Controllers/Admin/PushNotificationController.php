@@ -49,6 +49,11 @@ class PushNotificationController extends Controller
 
         $autoPushEnabled = Setting::where('key', 'push_abandoned_cart_enabled')->value('value') !== '0';
         $autoPushDelay = (int) (Setting::where('key', 'push_abandoned_cart_delay_minutes')->value('value') ?: 45);
+        $pushPopupEnabled = Setting::where('key', 'push_popup_enabled')->value('value') !== '0';
+        $pushPopupTitle = Setting::where('key', 'push_popup_title')->value('value') ?: "Don't Miss Secret Offers & Updates";
+        $pushPopupBody = Setting::where('key', 'push_popup_body')->value('value') ?: 'Enable instant alerts for fresh Ayurvedic batches, VIP flash sales, restock updates & live order tracking directly on your device.';
+        $pushPopupAllowText = Setting::where('key', 'push_popup_allow_text')->value('value') ?: 'Allow Notifications';
+        $pushPopupDismissText = Setting::where('key', 'push_popup_dismiss_text')->value('value') ?: 'Maybe Later';
 
         $products = Product::active()->latest()->take(10)->get(['id', 'name', 'slug', 'selling_price']);
 
@@ -59,6 +64,11 @@ class PushNotificationController extends Controller
             'keys',
             'autoPushEnabled',
             'autoPushDelay',
+            'pushPopupEnabled',
+            'pushPopupTitle',
+            'pushPopupBody',
+            'pushPopupAllowText',
+            'pushPopupDismissText',
             'products'
         ));
     }
@@ -208,6 +218,11 @@ class PushNotificationController extends Controller
         $validated = $request->validate([
             'push_abandoned_cart_enabled' => ['nullable', 'boolean'],
             'push_abandoned_cart_delay_minutes' => ['required', 'integer', 'min:5', 'max:1440'],
+            'push_popup_enabled' => ['nullable', 'boolean'],
+            'push_popup_title' => ['required', 'string', 'max:150'],
+            'push_popup_body' => ['required', 'string', 'max:500'],
+            'push_popup_allow_text' => ['required', 'string', 'max:60'],
+            'push_popup_dismiss_text' => ['required', 'string', 'max:60'],
         ]);
 
         Setting::updateOrCreate(
@@ -218,6 +233,31 @@ class PushNotificationController extends Controller
         Setting::updateOrCreate(
             ['key' => 'push_abandoned_cart_delay_minutes'],
             ['value' => (string) $validated['push_abandoned_cart_delay_minutes'], 'group' => 'push']
+        );
+
+        Setting::updateOrCreate(
+            ['key' => 'push_popup_enabled'],
+            ['value' => $request->boolean('push_popup_enabled') ? '1' : '0', 'group' => 'push']
+        );
+
+        Setting::updateOrCreate(
+            ['key' => 'push_popup_title'],
+            ['value' => $validated['push_popup_title'], 'group' => 'push']
+        );
+
+        Setting::updateOrCreate(
+            ['key' => 'push_popup_body'],
+            ['value' => $validated['push_popup_body'], 'group' => 'push']
+        );
+
+        Setting::updateOrCreate(
+            ['key' => 'push_popup_allow_text'],
+            ['value' => $validated['push_popup_allow_text'], 'group' => 'push']
+        );
+
+        Setting::updateOrCreate(
+            ['key' => 'push_popup_dismiss_text'],
+            ['value' => $validated['push_popup_dismiss_text'], 'group' => 'push']
         );
 
         return back()->with('success', 'Push notification automation settings updated successfully.');

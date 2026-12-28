@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Services\DelhiveryService;
+// use App\Services\DelhiveryService;
+use App\Services\ShipMojoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -13,7 +14,8 @@ use Illuminate\View\View;
 class TrackController extends Controller
 {
     public function __construct(
-        protected DelhiveryService $delhiveryService,
+        // protected DelhiveryService $delhiveryService,
+        protected ShipMojoService $shipMojoService,
     ) {}
 
     public function index(Request $request): View
@@ -129,16 +131,21 @@ class TrackController extends Controller
             return;
         }
 
-        $cacheKey = 'delhivery_tracking_sync_' . $order->id;
+        $cacheKey = 'shipmojo_tracking_sync_' . $order->id;
 
         if ($force || ! Cache::has($cacheKey)) {
             try {
-                if ($this->delhiveryService->isEnabled()) {
-                    $this->delhiveryService->syncTracking($order);
+                if ($this->shipMojoService->isEnabled()) {
+                    $this->shipMojoService->syncTracking($order);
                     Cache::put($cacheKey, true, now()->addMinutes(5));
                 }
+                // Delhivery One (paused)
+                // if ($this->delhiveryService->isEnabled()) {
+                //     $this->delhiveryService->syncTracking($order);
+                //     Cache::put($cacheKey, true, now()->addMinutes(5));
+                // }
             } catch (\Throwable $e) {
-                Log::warning('Delhivery tracking sync skipped during track page view', [
+                Log::warning('ShipMojo tracking sync skipped during track page view', [
                     'order' => $order->order_number,
                     'error' => $e->getMessage(),
                 ]);

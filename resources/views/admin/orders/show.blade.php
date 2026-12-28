@@ -80,7 +80,7 @@
                 <strong class="d-block text-dark">Partial COD Order</strong>
                 <span class="small text-muted">
                     Advance Paid Online: <strong>{{ format_price($order->amount_paid) }}</strong> &bull;
-                    COD Balance Due on Delivery (Delhivery Collect Amount): <strong>{{ format_price($order->amount_due) }}</strong>
+                    COD Balance Due on Delivery (Collect Amount): <strong>{{ format_price($order->amount_due) }}</strong>
                 </span>
             </div>
         </div>
@@ -481,23 +481,22 @@
     </div>
 @endif
 
-{{-- ── Delhivery One Shipping Panel ────────────────────────────────── --}}
-@if (setting('delhivery_enabled'))
+{{-- ── ShipMojo Shipping Panel ─────────────────────────────────────── --}}
+@if (setting('shipmojo_enabled'))
 @php
     $shipment = $order->shipments->first();
-    $pushed   = $shipment?->isPushedToDelhivery();
+    $pushed   = $shipment?->isPushedToShipMojo();
     $hasAwb   = $shipment?->hasAwb();
-    $pickupScheduled = $shipment?->isPickupScheduled();
 @endphp
 <div class="card mt-3">
     <div class="card-header d-flex align-items-center justify-content-between">
         <span class="fw-semibold">
-            <i class="bi bi-truck me-1 text-success"></i> Delhivery One Shipping
+            <i class="bi bi-truck me-1 text-success"></i> ShipMojo Shipping
         </span>
         <div class="d-flex align-items-center gap-2">
             @if ($pushed)
                 <span class="badge bg-success-subtle text-success border border-success-subtle">
-                    <i class="bi bi-check-circle me-1"></i>Manifested
+                    <i class="bi bi-check-circle me-1"></i>Pushed
                 </span>
             @endif
             @if ($hasAwb)
@@ -513,28 +512,24 @@
         @if ($shipment && $pushed)
         <div class="row g-2 mb-3 text-center small">
             <div class="col">
-                <div class="text-muted">Delhivery Ref</div>
-                <div class="fw-semibold">{{ $shipment->delhivery_ref_id ?? '—' }}</div>
+                <div class="text-muted">ShipMojo Ref</div>
+                <div class="fw-semibold">{{ $shipment->shipmojo_reference_id ?? '—' }}</div>
             </div>
             <div class="col">
-                <div class="text-muted">Service Mode</div>
-                <div class="fw-semibold">{{ $shipment->courier_service ?? ($shipment->courier ?? 'Delhivery') }}</div>
+                <div class="text-muted">Courier</div>
+                <div class="fw-semibold">{{ $shipment->courier_service ?? ($shipment->courier ?? '—') }}</div>
             </div>
             <div class="col">
                 <div class="text-muted">AWB / Waybill</div>
                 <div class="fw-semibold">{{ $shipment->awb_number ?? '—' }}</div>
             </div>
             <div class="col">
-                <div class="text-muted">Pickup ID</div>
-                <div class="fw-semibold">{{ $shipment->delhivery_pickup_id ?? '—' }}</div>
-            </div>
-            <div class="col">
                 <div class="text-muted">Status</div>
                 <div class="fw-semibold text-capitalize">{{ str_replace('_', ' ', $shipment->status ?? '—') }}</div>
             </div>
             <div class="col">
-                <div class="text-muted">Manifested At</div>
-                <div class="fw-semibold">{{ $shipment->delhivery_pushed_at?->format('d M, h:i A') ?? '—' }}</div>
+                <div class="text-muted">Pushed At</div>
+                <div class="fw-semibold">{{ $shipment->shipmojo_pushed_at?->format('d M, h:i A') ?? '—' }}</div>
             </div>
         </div>
         @endif
@@ -542,19 +537,36 @@
         {{-- Action Buttons --}}
         <div class="d-flex flex-wrap gap-2">
 
-            {{-- 1. Manifest / Push Order --}}
+            {{-- 1. Push Order --}}
             @if (! $pushed)
-            <form method="POST" action="{{ route('admin.orders.delhivery.push', $order) }}" class="d-inline" data-confirm="Manifest order {{ $order->order_number }} in Delhivery One?">
+            <form method="POST" action="{{ route('admin.orders.shipmojo.push', $order) }}" class="d-inline" data-confirm="Push order {{ $order->order_number }} to ShipMojo?">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-success">
-                    <i class="bi bi-cloud-upload me-1"></i> Manifest in Delhivery
+                    <i class="bi bi-cloud-upload me-1"></i> Push to ShipMojo
+                </button>
+            </form>
+            @else
+            <form method="POST" action="{{ route('admin.orders.shipmojo.push', $order) }}" class="d-inline" data-confirm="Re-push order to ShipMojo?">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Re-push
                 </button>
             </form>
             @endif
 
-            {{-- 2. Schedule Pickup --}}
-            @if ($hasAwb && ! $pickupScheduled && ! in_array($shipment->status, ['shipped', 'out_for_delivery', 'delivered', 'returned', 'failed'], true))
-            <form method="POST" action="{{ route('admin.orders.delhivery.schedule-pickup', $order) }}" class="d-inline" data-confirm="Schedule Delhivery pickup for this order?">
+            {{-- 2. Auto-Assign Courier --}}
+            @if ($pushed && ! $hasAwb)
+            <form method="POST" action="{{ route('admin.orders.shipmojo.auto-assign', $order) }}" class="d-inline" data-confirm="Auto-assign courier in ShipMojo?">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-primary">
+                    <i class="bi bi-lightning-charge me-1"></i> Auto-Assign Courier
+                </button>
+            </form>
+            @endif
+
+            {{-- 3. Schedule Pickup --}}
+            @if ($pushed && ! $hasAwb)
+            <form method="POST" action="{{ route('admin.orders.shipmojo.schedule-pickup', $order) }}" class="d-inline" data-confirm="Schedule pickup for this order?">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-info text-white">
                     <i class="bi bi-calendar-check me-1"></i> Schedule Pickup
@@ -562,17 +574,17 @@
             </form>
             @endif
 
-            {{-- 3. Download Label (PDF) --}}
+            {{-- 4. Download Label --}}
             @if ($hasAwb)
-            <a href="{{ route('admin.orders.delhivery.label', $order) }}"
+            <a href="{{ route('admin.orders.shipmojo.label', $order) }}"
                class="btn btn-sm btn-dark" target="_blank">
-                <i class="bi bi-printer me-1"></i> Download Label (PDF)
+                <i class="bi bi-printer me-1"></i> Download Label
             </a>
             @endif
 
-            {{-- 4. Sync Tracking --}}
+            {{-- 5. Sync Tracking --}}
             @if ($hasAwb)
-            <form method="POST" action="{{ route('admin.orders.delhivery.track', $order) }}" class="d-inline">
+            <form method="POST" action="{{ route('admin.orders.shipmojo.track', $order) }}" class="d-inline">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-outline-primary">
                     <i class="bi bi-arrow-repeat me-1"></i> Sync Tracking
@@ -580,14 +592,14 @@
             </form>
             @endif
 
-            {{-- 5. Branded Custom Tracking Page --}}
+            {{-- 6. Branded Custom Tracking Page --}}
             <a href="{{ $order->trackingUrl() }}" class="btn btn-sm btn-outline-success" target="_blank" title="View customer-facing branded live tracking page">
                 <i class="bi bi-box-arrow-up-right me-1"></i> View Live Tracking Page
             </a>
 
-            {{-- 6. Cancel --}}
+            {{-- 7. Cancel --}}
             @if ($hasAwb && ! in_array($shipment->status, ['delivered', 'returned', 'failed'], true))
-            <form method="POST" action="{{ route('admin.orders.delhivery.cancel', $order) }}" class="d-inline" data-confirm="Cancel this shipment in Delhivery One? This cannot be undone.">
+            <form method="POST" action="{{ route('admin.orders.shipmojo.cancel', $order) }}" class="d-inline" data-confirm="Cancel this shipment in ShipMojo? This cannot be undone.">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-outline-danger">
                     <i class="bi bi-x-circle me-1"></i> Cancel Shipment
@@ -701,7 +713,7 @@
                             <div class="small text-secondary" style="font-size:0.78rem;">
                                 <div>• <strong>Customer:</strong> {{ explode(' ', $order->user?->name ?: ($order->shipping_name ?: $order->billing_name))[0] }}</div>
                                 <div>• <strong>Order #:</strong> {{ $order->order_number }}</div>
-                                <div>• <strong>Courier:</strong> {{ $order->shipments()->latest()->first()?->courier ?: 'Delhivery' }}</div>
+                                <div>• <strong>Courier:</strong> {{ $order->shipments()->latest()->first()?->courier ?: 'ShipMojo Express' }}</div>
                                 <div>• <strong>AWB / Tracking:</strong> {{ $order->shipments()->latest()->first()?->awb_number ?: ($order->shipments()->latest()->first()?->tracking_number ?: $order->order_number) }}</div>
                                 <div>• <strong>Link:</strong> {{ route('account.order', $order) }}</div>
                             </div>

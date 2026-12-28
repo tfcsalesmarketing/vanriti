@@ -42,7 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             'razorpay/webhook',
-            'delhivery/webhook',
+            'shipmojo/webhook',
+            // 'delhivery/webhook',
             'whatsapp/webhook',
             'webhooks/fast-checkout',
             'webhooks/fast-checkout/abandoned',

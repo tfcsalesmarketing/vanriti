@@ -31,10 +31,12 @@ use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ShipmentController;
-use App\Http\Controllers\Admin\DelhiveryController;
+// use App\Http\Controllers\Admin\DelhiveryController;
+use App\Http\Controllers\Admin\ShipMojoController;
 use App\Http\Controllers\Admin\ShippingLabelCropperController;
 use App\Http\Controllers\Admin\StorefrontControlController;
 use App\Http\Controllers\Admin\WhatsAppBotController;
+use App\Http\Controllers\Admin\GameRewardController;
 use App\Http\Controllers\Admin\MarketingContactController;
 use App\Http\Controllers\Admin\WhatsAppCampaignController;
 use App\Http\Controllers\Admin\WhatsAppInboxController;
@@ -140,17 +142,29 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('orders/{order}/notes', [OrderController::class, 'addNote'])->name('orders.notes');
             Route::post('orders/{order}/confirm-cod', [OrderController::class, 'confirmCod'])->name('orders.confirm-cod');
             Route::post('orders/{order}/resend-cod', [OrderController::class, 'resendCodPrompt'])->name('orders.resend-cod');
-            // Delhivery One bulk actions
-            Route::post('orders/bulk/push', [DelhiveryController::class, 'bulkPush'])->name('orders.delhivery.bulk.push');
-            Route::post('orders/bulk/schedule-pickup', [DelhiveryController::class, 'bulkSchedulePickup'])->name('orders.delhivery.bulk.schedule-pickup');
-            Route::post('orders/bulk/labels', [DelhiveryController::class, 'bulkLabels'])->name('orders.delhivery.bulk.labels');
+            // ShipMojo bulk actions
+            Route::post('orders/bulk/push', [ShipMojoController::class, 'bulkPush'])->name('orders.shipmojo.bulk.push');
+            Route::post('orders/bulk/auto-assign', [ShipMojoController::class, 'bulkAutoAssign'])->name('orders.shipmojo.bulk.auto-assign');
+            Route::post('orders/bulk/schedule-pickup', [ShipMojoController::class, 'bulkSchedulePickup'])->name('orders.shipmojo.bulk.schedule-pickup');
+            Route::post('orders/bulk/labels', [ShipMojoController::class, 'bulkLabels'])->name('orders.shipmojo.bulk.labels');
+            // Delhivery One bulk actions (paused)
+            // Route::post('orders/bulk/push', [DelhiveryController::class, 'bulkPush'])->name('orders.delhivery.bulk.push');
+            // Route::post('orders/bulk/schedule-pickup', [DelhiveryController::class, 'bulkSchedulePickup'])->name('orders.delhivery.bulk.schedule-pickup');
+            // Route::post('orders/bulk/labels', [DelhiveryController::class, 'bulkLabels'])->name('orders.delhivery.bulk.labels');
             Route::post('orders/bulk/cancel', [OrderController::class, 'bulkCancel'])->name('orders.bulk.cancel');
-            // Delhivery One single-order actions
-            Route::post('orders/{order}/delhivery/push', [DelhiveryController::class, 'pushOrder'])->name('orders.delhivery.push');
-            Route::post('orders/{order}/delhivery/schedule-pickup', [DelhiveryController::class, 'schedulePickup'])->name('orders.delhivery.schedule-pickup');
-            Route::post('orders/{order}/delhivery/cancel', [DelhiveryController::class, 'cancelShipment'])->name('orders.delhivery.cancel');
-            Route::get('orders/{order}/delhivery/label', [DelhiveryController::class, 'getLabel'])->name('orders.delhivery.label');
-            Route::post('orders/{order}/delhivery/track', [DelhiveryController::class, 'syncTracking'])->name('orders.delhivery.track');
+            // ShipMojo single-order actions
+            Route::post('orders/{order}/shipmojo/push', [ShipMojoController::class, 'pushOrder'])->name('orders.shipmojo.push');
+            Route::post('orders/{order}/shipmojo/auto-assign', [ShipMojoController::class, 'autoAssign'])->name('orders.shipmojo.auto-assign');
+            Route::post('orders/{order}/shipmojo/schedule-pickup', [ShipMojoController::class, 'schedulePickup'])->name('orders.shipmojo.schedule-pickup');
+            Route::post('orders/{order}/shipmojo/cancel', [ShipMojoController::class, 'cancelShipment'])->name('orders.shipmojo.cancel');
+            Route::get('orders/{order}/shipmojo/label', [ShipMojoController::class, 'getLabel'])->name('orders.shipmojo.label');
+            Route::post('orders/{order}/shipmojo/track', [ShipMojoController::class, 'syncTracking'])->name('orders.shipmojo.track');
+            // Delhivery One single-order actions (paused)
+            // Route::post('orders/{order}/delhivery/push', [DelhiveryController::class, 'pushOrder'])->name('orders.delhivery.push');
+            // Route::post('orders/{order}/delhivery/schedule-pickup', [DelhiveryController::class, 'schedulePickup'])->name('orders.delhivery.schedule-pickup');
+            // Route::post('orders/{order}/delhivery/cancel', [DelhiveryController::class, 'cancelShipment'])->name('orders.delhivery.cancel');
+            // Route::get('orders/{order}/delhivery/label', [DelhiveryController::class, 'getLabel'])->name('orders.delhivery.label');
+            // Route::post('orders/{order}/delhivery/track', [DelhiveryController::class, 'syncTracking'])->name('orders.delhivery.track');
             Route::post('orders/{order}/send-recovery-whatsapp', [OrderController::class, 'sendRecoveryWhatsApp'])->name('orders.send-recovery-whatsapp');
             Route::post('orders/{order}/send-whatsapp', [OrderController::class, 'sendWhatsAppAlert'])->name('orders.send-whatsapp');
         });
@@ -179,7 +193,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('returns/{returnRequest}/request-info', [ReturnController::class, 'requestInfo'])->name('returns.request-info');
             Route::post('returns/{returnRequest}/pickup', [ReturnController::class, 'markPickup'])->name('returns.pickup');
             Route::post('returns/{returnRequest}/complete', [ReturnController::class, 'markReturned'])->name('returns.complete');
-            Route::post('returns/{returnRequest}/delhivery/push', [DelhiveryController::class, 'pushReturnOrder'])->name('returns.delhivery.push');
+            Route::post('returns/{returnRequest}/shipmojo/push', [ShipMojoController::class, 'pushReturnOrder'])->name('returns.shipmojo.push');
+            // Route::post('returns/{returnRequest}/delhivery/push', [DelhiveryController::class, 'pushReturnOrder'])->name('returns.delhivery.push');
         });
 
         // Shipments
@@ -329,16 +344,30 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('dadi/concerns/{concern}', [DadiConcernController::class, 'destroy'])->name('dadi.concerns.destroy');
         });
 
+        // Games & Rewards CRUD
+        Route::get('games', [GameRewardController::class, 'index'])->name('games.index');
+        Route::post('games', [GameRewardController::class, 'store'])->name('games.store');
+        Route::post('games/settings', [GameRewardController::class, 'updateSettings'])->name('games.settings');
+        Route::post('games/config/{gameType}', [GameRewardController::class, 'updateGameConfig'])->name('games.config');
+        Route::post('games/toggle/{gameType}', [GameRewardController::class, 'toggleGame'])->name('games.toggle');
+        Route::put('games/{reward}', [GameRewardController::class, 'update'])->name('games.update');
+        Route::delete('games/{reward}', [GameRewardController::class, 'destroy'])->name('games.destroy');
+
         Route::middleware('permission:manage-settings')->group(function () {
             Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
             Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
         });
 
-        // Delhivery One utilities (requires manage-shipments or manage-settings)
+        // ShipMojo utilities (requires manage-shipments or manage-settings)
         Route::middleware('permission:manage-shipments,manage-settings')->group(function () {
-            Route::get('delhivery/ping', [DelhiveryController::class, 'ping'])->name('delhivery.ping');
-            Route::get('delhivery/serviceability', [DelhiveryController::class, 'serviceability'])->name('delhivery.serviceability');
-            Route::post('delhivery/rates', [DelhiveryController::class, 'rates'])->name('delhivery.rates');
+            Route::get('shipmojo/ping', [ShipMojoController::class, 'ping'])->name('shipmojo.ping');
+            Route::get('shipmojo/warehouses', [ShipMojoController::class, 'warehouses'])->name('shipmojo.warehouses');
+            Route::post('shipmojo/rates', [ShipMojoController::class, 'rates'])->name('shipmojo.rates');
+
+            // Delhivery One utilities (paused)
+            // Route::get('delhivery/ping', [DelhiveryController::class, 'ping'])->name('delhivery.ping');
+            // Route::get('delhivery/serviceability', [DelhiveryController::class, 'serviceability'])->name('delhivery.serviceability');
+            // Route::post('delhivery/rates', [DelhiveryController::class, 'rates'])->name('delhivery.rates');
 
             Route::get('fast-checkout/ping', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'ping'])->name('fast-checkout.ping');
             Route::post('fast-checkout/sync-catalog', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'syncCatalog'])->name('fast-checkout.sync-catalog');
