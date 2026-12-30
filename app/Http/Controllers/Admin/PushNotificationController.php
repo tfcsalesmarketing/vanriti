@@ -18,7 +18,7 @@ class PushNotificationController extends Controller
         protected WebPushService $webPushService
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $keys = $this->webPushService->getVapidKeys();
 
@@ -38,9 +38,24 @@ class PushNotificationController extends Controller
             ? round(($stats['total_clicks'] / $stats['total_sent']) * 100, 1)
             : 0.0;
 
-        $campaigns = PushCampaign::with('sender')
-            ->latest('created_at')
-            ->paginate(15);
+        $campaignsQuery = PushCampaign::with('sender');
+        if ($search = trim((string) $request->input('search'))) {
+            $campaignsQuery->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('body', 'like', "%{$search}%")
+                    ->orWhere('url', 'like', "%{$search}%");
+            });
+        }
+        if ($request->filled('audience')) {
+            $campaignsQuery->where('target_audience', $request->input('audience'));
+        }
+        if ($request->filled('status')) {
+            $campaignsQuery->where('status', $request->input('status'));
+        }
+
+        $campaigns = $campaignsQuery->latest('created_at')
+            ->paginate(15)
+            ->withQueryString();
 
         $subscribers = PushSubscription::with('user')
             ->latest('last_active_at')

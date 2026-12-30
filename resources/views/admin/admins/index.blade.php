@@ -11,6 +11,38 @@
     <a href="{{ route('admin.admins.create') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Admin</a>
 </div>
 
+<div class="card filter-card mb-3">
+    <div class="card-body py-2.5">
+        <form method="GET" action="{{ route('admin.admins.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Search name, email, phone...">
+            </div>
+            <div class="col-md-3">
+                <select name="role_id" class="form-select form-select-sm">
+                    <option value="">All Roles</option>
+                    @foreach($roles as $r)
+                        <option value="{{ $r->id }}" @selected((string) request('role_id') === (string) $r->id)>{{ $r->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="active" @selected(request('status') === 'active')>Active</option>
+                    <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
+                    <option value="suspended" @selected(request('status') === 'suspended')>Suspended</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                @if(request()->hasAny(['search', 'role_id', 'status']))
+                    <a href="{{ route('admin.admins.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card table-card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

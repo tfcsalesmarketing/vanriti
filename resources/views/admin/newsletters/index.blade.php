@@ -10,6 +10,29 @@
     </div>
 </div>
 
+<div class="card filter-card mb-3">
+    <div class="card-body py-2.5">
+        <form method="GET" action="{{ route('admin.newsletters.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Search email or name...">
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="subscribed" @selected(request('status') === 'subscribed')>Subscribed</option>
+                    <option value="unsubscribed" @selected(request('status') === 'unsubscribed')>Unsubscribed</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                @if(request()->hasAny(['search', 'status']))
+                    <a href="{{ route('admin.newsletters.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card table-card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

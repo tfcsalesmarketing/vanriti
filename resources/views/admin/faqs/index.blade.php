@@ -11,6 +11,38 @@
     <a href="{{ route('admin.faqs.create') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add FAQ</a>
 </div>
 
+<div class="card filter-card mb-3">
+    <div class="card-body py-2.5">
+        <form method="GET" action="{{ route('admin.faqs.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Search question, answer, category...">
+            </div>
+            <div class="col-md-3">
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    @foreach($faqCategories as $fc)
+                        <option value="{{ $fc }}" @selected(request('category') === $fc)>{{ $fc }}</option>
+                    @endforeach
+                    <option value="__uncategorized__" @selected(request('category') === '__uncategorized__')>Uncategorized</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="active" @selected(request('status') === 'active')>Active</option>
+                    <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-funnel me-1"></i>Filter</button>
+                @if(request()->hasAny(['search', 'category', 'status']))
+                    <a href="{{ route('admin.faqs.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card table-card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

@@ -81,7 +81,26 @@
 </div>
 
 <div class="card">
-    <div class="card-header fw-semibold bg-light">Existing Items ({{ $items->count() }})</div>
+    <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold">Existing Items ({{ $items->total() }})</span>
+        <form method="GET" action="{{ route('admin.before-after.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+            <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" style="width: 190px;" placeholder="Search title or link...">
+            <select name="category" class="form-select form-select-sm" style="width: auto;">
+                <option value="">All Categories</option>
+                <option value="skin_care" @selected(request('category') === 'skin_care')>Skin Care</option>
+                <option value="hair_care" @selected(request('category') === 'hair_care')>Hair Care</option>
+            </select>
+            <select name="status" class="form-select form-select-sm" style="width: auto;">
+                <option value="">All Status</option>
+                <option value="active" @selected(request('status') === 'active')>Active</option>
+                <option value="hidden" @selected(request('status') === 'hidden')>Hidden</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+            @if(request()->hasAny(['search', 'category', 'status']))
+                <a href="{{ route('admin.before-after.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            @endif
+        </form>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 small">
             <thead class="table-light">
@@ -192,5 +211,11 @@
             </tbody>
         </table>
     </div>
+    @if($items->hasPages())
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <small class="text-muted">Showing {{ $items->firstItem() }}–{{ $items->lastItem() }} of {{ $items->total() }}</small>
+            {{ $items->links() }}
+        </div>
+    @endif
 </div>
 @endsection

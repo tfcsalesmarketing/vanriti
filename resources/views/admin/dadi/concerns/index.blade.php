@@ -38,6 +38,21 @@
 </div>
 
 <div class="card">
+    <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold">All Concerns ({{ $concerns->total() }})</span>
+        <form method="GET" action="{{ route('admin.dadi.concerns.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+            <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" style="width: 190px;" placeholder="Search name or slug...">
+            <select name="status" class="form-select form-select-sm" style="width: auto;">
+                <option value="">All Status</option>
+                <option value="active" @selected(request('status') === 'active')>Active</option>
+                <option value="hidden" @selected(request('status') === 'hidden')>Hidden</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+            @if(request()->hasAny(['search', 'status']))
+                <a href="{{ route('admin.dadi.concerns.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            @endif
+        </form>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 small">
             <thead class="table-light">
@@ -68,5 +83,11 @@
             </tbody>
         </table>
     </div>
+    @if($concerns->hasPages())
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <small class="text-muted">Showing {{ $concerns->firstItem() }}–{{ $concerns->lastItem() }} of {{ $concerns->total() }}</small>
+            {{ $concerns->links() }}
+        </div>
+    @endif
 </div>
 @endsection

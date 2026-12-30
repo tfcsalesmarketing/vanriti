@@ -63,6 +63,36 @@
     </div>
 </div>
 
+<div class="card border-0 shadow-xs mb-3">
+    <div class="card-body py-2.5">
+        <form method="GET" action="{{ route('admin.reels.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Search title, Instagram URL, tagged product...">
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="active" @selected(request('status') === 'active')>Active</option>
+                    <option value="hidden" @selected(request('status') === 'hidden')>Hidden</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="tagged" class="form-select form-select-sm">
+                    <option value="">Product Tag: All</option>
+                    <option value="yes" @selected(request('tagged') === 'yes')>Tagged Only</option>
+                    <option value="no" @selected(request('tagged') === 'no')>Untagged</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                @if(request()->hasAny(['search', 'status', 'tagged']))
+                    <a href="{{ route('admin.reels.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card border-0 shadow-xs">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

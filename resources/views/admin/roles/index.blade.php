@@ -22,7 +22,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
         <h5 class="mb-0 fw-bold">Roles &amp; Permissions</h5>
-        <small class="text-muted">{{ $roles->count() }} roles configured, {{ $permissions->count() }} granular permissions available</small>
+        <small class="text-muted">{{ $roles->total() }} roles configured, {{ $permissions->count() }} granular permissions available</small>
     </div>
     <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-sm" data-bs-toggle="collapse" data-bs-target="#createRoleForm">
         <i class="bi bi-plus-lg"></i><span>Create Custom Role</span>
@@ -123,6 +123,29 @@
 </div>
 
 {{-- Roles Table --}}
+<div class="card filter-card mb-3">
+    <div class="card-body py-2.5">
+        <form method="GET" action="{{ route('admin.roles.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Search role name, slug, description...">
+            </div>
+            <div class="col-md-3">
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All Role Types</option>
+                    <option value="system" @selected(request('type') === 'system')>System Roles</option>
+                    <option value="custom" @selected(request('type') === 'custom')>Custom Roles</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                @if(request()->hasAny(['search', 'type']))
+                    <a href="{{ route('admin.roles.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card table-card border-0 shadow-sm rounded-4">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -267,6 +290,12 @@
             </tbody>
         </table>
     </div>
+    @if($roles->hasPages())
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <small class="text-muted">Showing {{ $roles->firstItem() }}–{{ $roles->lastItem() }} of {{ $roles->total() }}</small>
+            {{ $roles->links() }}
+        </div>
+    @endif
 </div>
 @endsection
 

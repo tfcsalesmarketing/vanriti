@@ -6,9 +6,32 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h5 class="mb-0 fw-bold">Main Categories</h5>
-        <small class="text-muted">{{ $categories->count() }} main categories</small>
+        <small class="text-muted">{{ $categories->total() }} main categories</small>
     </div>
     <a href="{{ route('admin.main-categories.create') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Main Category</a>
+</div>
+
+<div class="card filter-card mb-3">
+    <div class="card-body py-2.5">
+        <form method="GET" action="{{ route('admin.main-categories.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Search main category name or slug...">
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="active" @selected(request('status') === 'active')>Active</option>
+                    <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                @if(request()->hasAny(['search', 'status']))
+                    <a href="{{ route('admin.main-categories.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
 </div>
 
 <div class="card table-card">
@@ -55,5 +78,11 @@
             </tbody>
         </table>
     </div>
+    @if($categories->hasPages())
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <small class="text-muted">Showing {{ $categories->firstItem() }}–{{ $categories->lastItem() }} of {{ $categories->total() }}</small>
+            {{ $categories->links() }}
+        </div>
+    @endif
 </div>
 @endsection

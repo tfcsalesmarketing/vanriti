@@ -11,9 +11,23 @@ use Illuminate\View\View;
 
 class DadiConcernController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $concerns = DadiConcern::orderBy('name')->get();
+        $query = DadiConcern::query();
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('is_active', $request->input('status') === 'active');
+        }
+
+        $concerns = $query->orderBy('name')->paginate(20)->withQueryString();
+
         return view('admin.dadi.concerns.index', compact('concerns'));
     }
 

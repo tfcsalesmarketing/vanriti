@@ -13,12 +13,32 @@ use Illuminate\View\View;
 
 class IngredientController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $ingredients = Ingredient::withCount('products')
-            ->orderBy('sort_order')
+        $query = Ingredient::withCount('products');
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('scientific_name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('is_active', $request->input('status') === 'active');
+        }
+
+        if ($request->input('allocated') === 'yes') {
+            $query->has('products');
+        } elseif ($request->input('allocated') === 'no') {
+            $query->doesntHave('products');
+        }
+
+        $ingredients = $query->orderBy('sort_order')
             ->orderBy('name')
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         return view('admin.ingredients.index', compact('ingredients'));
     }

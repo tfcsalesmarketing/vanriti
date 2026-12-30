@@ -13,9 +13,31 @@ use Illuminate\View\View;
 
 class BannerController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $banners = Banner::query()->orderBy('sort_order')->paginate(20);
+        $query = Banner::query();
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('link', 'like', "%{$search}%")
+                    ->orWhere('position', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->input('type'));
+        }
+
+        if ($request->filled('position')) {
+            $query->where('position', $request->input('position'));
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        $banners = $query->orderBy('sort_order')->orderByDesc('id')->paginate(20)->withQueryString();
 
         return view('admin.banners.index', compact('banners'));
     }

@@ -13,12 +13,32 @@ use Illuminate\View\View;
 
 class ProblemController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $problems = Problem::withCount('products')
-            ->orderBy('sort_order')
+        $query = Problem::withCount('products');
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('subtitle', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('is_active', $request->input('status') === 'active');
+        }
+
+        if ($request->input('allocated') === 'yes') {
+            $query->has('products');
+        } elseif ($request->input('allocated') === 'no') {
+            $query->doesntHave('products');
+        }
+
+        $problems = $query->orderBy('sort_order')
             ->orderBy('name')
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         return view('admin.problems.index', compact('problems'));
     }

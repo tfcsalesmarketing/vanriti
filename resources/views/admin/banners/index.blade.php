@@ -11,6 +11,45 @@
     <a href="{{ route('admin.banners.create') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Banner</a>
 </div>
 
+<div class="card filter-card mb-3">
+    <div class="card-body py-2.5">
+        <form method="GET" action="{{ route('admin.banners.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Search title, link, position...">
+            </div>
+            <div class="col-md-2">
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All Types</option>
+                    <option value="hero" @selected(request('type') === 'hero')>Hero</option>
+                    <option value="promotional" @selected(request('type') === 'promotional')>Promotional</option>
+                    <option value="section" @selected(request('type') === 'section')>Section</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="position" class="form-select form-select-sm">
+                    <option value="">All Positions</option>
+                    @foreach(\App\Models\Banner::HERO_POSITIONS + \App\Models\Banner::SECTION_POSITIONS as $pk => $pl)
+                        <option value="{{ $pk }}" @selected(request('position') === $pk)>{{ $pl }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="active" @selected(request('status') === 'active')>Active</option>
+                    <option value="inactive" @selected(request('status') === 'inactive')>Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-funnel me-1"></i>Filter</button>
+                @if(request()->hasAny(['search', 'type', 'position', 'status']))
+                    <a href="{{ route('admin.banners.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card table-card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

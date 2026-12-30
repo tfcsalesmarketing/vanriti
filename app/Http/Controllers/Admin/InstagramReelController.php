@@ -13,13 +13,32 @@ use Illuminate\View\View;
 
 class InstagramReelController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $reels = InstagramReel::query()
-            ->with(['product'])
-            ->orderBy('sort_order')
+        $query = InstagramReel::query()->with(['product']);
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('instagram_url', 'like', "%{$search}%")
+                    ->orWhereHas('product', fn ($pq) => $pq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('is_active', $request->input('status') === 'active');
+        }
+
+        if ($request->input('tagged') === 'yes') {
+            $query->whereNotNull('product_id');
+        } elseif ($request->input('tagged') === 'no') {
+            $query->whereNull('product_id');
+        }
+
+        $reels = $query->orderBy('sort_order')
             ->orderByDesc('id')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         $totalCount = InstagramReel::count();
         $activeCount = InstagramReel::where('is_active', true)->count();

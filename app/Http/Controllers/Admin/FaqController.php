@@ -13,12 +13,34 @@ use Illuminate\View\View;
 
 class FaqController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $faqs = Faq::query()
-            ->orderBy('category')
+        $query = Faq::query();
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('question', 'like', "%{$search}%")
+                    ->orWhere('answer', 'like', "%{$search}%")
+                    ->orWhere('category', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('category')) {
+            if ($request->input('category') === '__uncategorized__') {
+                $query->where(fn ($q) => $q->whereNull('category')->orWhere('category', ''));
+            } else {
+                $query->where('category', $request->input('category'));
+            }
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        $faqs = $query->orderBy('category')
             ->orderBy('sort_order')
-            ->paginate(50);
+            ->paginate(25)
+            ->withQueryString();
 
         $faqs->getCollection()->transform(function ($faq) {
             $faq->category_group = $faq->category ?: 'Uncategorized';
@@ -26,7 +48,9 @@ class FaqController extends Controller
             return $faq;
         });
 
-        return view('admin.faqs.index', compact('faqs'));
+        $faqCategories = Faq::whereNotNull('category')->where('category', '!=', '')->distinct()->orderBy('category')->pluck('category');
+
+        return view('admin.faqs.index', compact('faqs', 'faqCategories'));
     }
 
     public function create(): View

@@ -11,14 +11,56 @@ use Illuminate\View\View;
 
 class CategoryController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $categories = Category::withCount('products')
-            ->orderBy('parent_id')
-            ->orderBy('sort_order')
-            ->get();
+        $isFiltered = $request->filled('search') || $request->filled('status') || $request->filled('homepage') || $request->filled('parent_id');
+        $parentOptions = Category::whereNull('parent_id')->orderBy('name')->get(['id', 'name']);
 
-        return view('admin.categories.index', compact('categories'));
+        if ($isFiltered) {
+            $query = Category::with('parent')->withCount('products');
+
+            if ($search = trim((string) $request->input('search'))) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('slug', 'like', "%{$search}%");
+                });
+            }
+
+            if ($request->filled('status')) {
+                $query->where('status', $request->input('status'));
+            }
+
+            if ($request->filled('homepage')) {
+                $query->where('show_on_homepage', $request->input('homepage') === '1');
+            }
+
+            if ($request->filled('parent_id')) {
+                if ($request->input('parent_id') === 'root') {
+                    $query->whereNull('parent_id');
+                } else {
+                    $query->where('parent_id', (int) $request->input('parent_id'));
+                }
+            }
+
+            $categories = $query->orderBy('sort_order')->orderBy('name')->paginate(20)->withQueryString();
+
+            return view('admin.categories.index', compact('categories', 'parentOptions', 'isFiltered'));
+        }
+
+        $categories = Category::whereNull('parent_id')
+            ->withCount('products')
+            ->with(['children' => function ($q) {
+                $q->withCount('products')->orderBy('sort_order')->orderBy('name')
+                    ->with(['children' => function ($gq) {
+                        $gq->withCount('products')->orderBy('sort_order')->orderBy('name');
+                    }]);
+            }])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.categories.index', compact('categories', 'parentOptions', 'isFiltered'));
     }
 
     public function create(): View

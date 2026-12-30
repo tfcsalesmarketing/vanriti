@@ -54,7 +54,7 @@
                     <span class="text-muted small fw-semibold">Active Bot Rules</span>
                     <span class="p-2 rounded-3 bg-success-subtle text-success"><i class="bi bi-check2-circle fs-6"></i></span>
                 </div>
-                <h3 class="fw-bold mb-0 text-dark">{{ $activeRulesCount }} <span class="fs-6 text-muted fw-normal">/ {{ count($rules) }}</span></h3>
+                <h3 class="fw-bold mb-0 text-dark">{{ $activeRulesCount }} <span class="fs-6 text-muted fw-normal">/ {{ $totalRulesCount }}</span></h3>
             </div>
         </div>
         <div class="col-6 col-md-3">
@@ -125,7 +125,7 @@
             <li class="nav-item">
                 <a class="nav-link px-4 py-2 {{ $tab === 'rules' ? 'active' : '' }}" 
                    href="{{ route('admin.whatsapp.bot.index', ['tab' => 'rules']) }}">
-                    <i class="bi bi-cpu me-1.5 text-success"></i> Keyword Auto-Responders ({{ count($rules) }})
+                    <i class="bi bi-cpu me-1.5 text-success"></i> Keyword Auto-Responders ({{ $totalRulesCount }})
                 </a>
             </li>
             <li class="nav-item">
@@ -140,14 +140,38 @@
     @if ($tab === 'rules')
         <!-- TAB 1: Chatbot Auto-Responder Rules -->
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-            <div class="card-header bg-white border-0 pt-4 px-4 pb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <div>
                     <h5 class="fw-bold mb-1">Active Keyword Trigger Rules</h5>
                     <p class="text-muted small mb-0">When an inbound customer message matches any keyword, the bot automatically sends an instant reply.</p>
                 </div>
-                <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#newRuleModal">
-                    <i class="bi bi-plus-lg me-1"></i> Add Rule
-                </button>
+                <form method="GET" action="{{ route('admin.whatsapp.bot.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="hidden" name="tab" value="rules">
+                    <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" style="width: 180px;" placeholder="Search name, keyword...">
+                    <select name="match_type" class="form-select form-select-sm" style="width: auto;">
+                        <option value="">All Matches</option>
+                        <option value="contains" @selected(request('match_type') === 'contains')>Contains</option>
+                        <option value="exact" @selected(request('match_type') === 'exact')>Exact</option>
+                        <option value="starts_with" @selected(request('match_type') === 'starts_with')>Starts With</option>
+                    </select>
+                    <select name="action_type" class="form-select form-select-sm" style="width: auto;">
+                        <option value="">All Actions</option>
+                        <option value="text" @selected(request('action_type') === 'text')>Custom Text</option>
+                        <option value="dynamic_order_tracking" @selected(request('action_type') === 'dynamic_order_tracking')>Order Lookup</option>
+                        <option value="interactive_menu" @selected(request('action_type') === 'interactive_menu')>Interactive Menu</option>
+                        <option value="coupon" @selected(request('action_type') === 'coupon')>Coupon</option>
+                        <option value="catalog" @selected(request('action_type') === 'catalog')>Catalog</option>
+                    </select>
+                    <select name="status" class="form-select form-select-sm" style="width: auto;">
+                        <option value="">All Status</option>
+                        <option value="active" @selected(request('status') === 'active')>Active</option>
+                        <option value="paused" @selected(request('status') === 'paused')>Paused</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                    @if(request()->hasAny(['search', 'match_type', 'action_type', 'status']))
+                        <a href="{{ route('admin.whatsapp.bot.index', ['tab' => 'rules']) }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                    @endif
+                </form>
             </div>
 
             <div class="card-body p-0">
@@ -316,7 +340,7 @@
                                 <tr>
                                     <td colspan="8" class="text-center py-5 text-muted">
                                         <i class="bi bi-robot fs-1 d-block mb-2 text-secondary"></i>
-                                        No chatbot rules created yet. Click "+ New Bot Rule" above!
+                                        No chatbot rules found.
                                     </td>
                                 </tr>
                             @endforelse
@@ -324,18 +348,35 @@
                     </table>
                 </div>
             </div>
+            @if($rules->hasPages())
+                <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <small class="text-muted">Showing {{ $rules->firstItem() }}–{{ $rules->lastItem() }} of {{ $rules->total() }}</small>
+                    {{ $rules->links() }}
+                </div>
+            @endif
         </div>
     @else
         <!-- TAB 2: Quick Replies & Canned Snippets -->
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-            <div class="card-header bg-white border-0 pt-4 px-4 pb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <div>
                     <h5 class="fw-bold mb-1">Agent Canned Snippets</h5>
                     <p class="text-muted small mb-0">Type <code class="text-success fw-bold">/</code> in the Live Inbox message composer or tap the ⚡ button to insert any snippet instantly.</p>
                 </div>
-                <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#newQuickReplyModal">
-                    <i class="bi bi-plus-lg me-1"></i> Add Quick Reply
-                </button>
+                <form method="GET" action="{{ route('admin.whatsapp.bot.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="hidden" name="tab" value="quick_replies">
+                    <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" style="width: 190px;" placeholder="Search shortcut, title...">
+                    <select name="category" class="form-select form-select-sm" style="width: auto;">
+                        <option value="">All Categories</option>
+                        @foreach($qrCategories as $cat)
+                            <option value="{{ $cat }}" @selected(request('category') === $cat)>{{ $cat }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                    @if(request()->hasAny(['search', 'category']))
+                        <a href="{{ route('admin.whatsapp.bot.index', ['tab' => 'quick_replies']) }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                    @endif
+                </form>
             </div>
 
             <div class="card-body p-0">
@@ -442,7 +483,7 @@
                                 <tr>
                                     <td colspan="6" class="text-center py-5 text-muted">
                                         <i class="bi bi-lightning-charge fs-1 d-block mb-2 text-secondary"></i>
-                                        No quick replies added yet. Click "+ New Quick Reply" to add your first canned response!
+                                        No quick replies found.
                                     </td>
                                 </tr>
                             @endforelse
@@ -450,6 +491,12 @@
                     </table>
                 </div>
             </div>
+            @if($quickReplies->hasPages())
+                <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <small class="text-muted">Showing {{ $quickReplies->firstItem() }}–{{ $quickReplies->lastItem() }} of {{ $quickReplies->total() }}</small>
+                    {{ $quickReplies->links() }}
+                </div>
+            @endif
         </div>
     @endif
 </div>

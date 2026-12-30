@@ -9,11 +9,30 @@ use Illuminate\Http\Request;
 
 class AdminUserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $admins = Admin::with('roles')->latest()->paginate(20);
+        $query = Admin::with('roles');
 
-        return view('admin.admins.index', compact('admins'));
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        if ($roleId = $request->integer('role_id')) {
+            $query->whereHas('roles', fn ($q) => $q->where('roles.id', $roleId));
+        }
+
+        $admins = $query->latest()->paginate(20)->withQueryString();
+        $roles = Role::orderBy('name')->get(['id', 'name']);
+
+        return view('admin.admins.index', compact('admins', 'roles'));
     }
 
     public function create()

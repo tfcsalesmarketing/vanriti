@@ -64,7 +64,26 @@
 </div>
 
 <div class="card">
-    <div class="card-header fw-semibold bg-light">All Problems ({{ $problems->count() }})</div>
+    <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold">All Problems ({{ $problems->total() }})</span>
+        <form method="GET" action="{{ route('admin.problems.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+            <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" style="width: 190px;" placeholder="Search name, subtitle, slug...">
+            <select name="status" class="form-select form-select-sm" style="width: auto;">
+                <option value="">All Status</option>
+                <option value="active" @selected(request('status') === 'active')>Active</option>
+                <option value="hidden" @selected(request('status') === 'hidden')>Hidden</option>
+            </select>
+            <select name="allocated" class="form-select form-select-sm" style="width: auto;">
+                <option value="">All Allocation</option>
+                <option value="yes" @selected(request('allocated') === 'yes')>Has Products</option>
+                <option value="no" @selected(request('allocated') === 'no')>Unused</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+            @if(request()->hasAny(['search', 'status', 'allocated']))
+                <a href="{{ route('admin.problems.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            @endif
+        </form>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 small">
             <thead class="table-light">
@@ -166,5 +185,11 @@
             </tbody>
         </table>
     </div>
+    @if($problems->hasPages())
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <small class="text-muted">Showing {{ $problems->firstItem() }}–{{ $problems->lastItem() }} of {{ $problems->total() }}</small>
+            {{ $problems->links() }}
+        </div>
+    @endif
 </div>
 @endsection

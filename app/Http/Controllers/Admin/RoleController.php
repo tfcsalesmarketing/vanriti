@@ -10,9 +10,23 @@ use Illuminate\Support\Str;
 
 class RoleController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $roles = Role::withCount(['permissions', 'admins'])->orderBy('name')->get();
+        $query = Role::with('permissions')->withCount(['permissions', 'admins']);
+
+        if ($search = trim((string) $request->input('search'))) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('type')) {
+            $query->where('is_system', $request->input('type') === 'system');
+        }
+
+        $roles = $query->orderBy('name')->paginate(15)->withQueryString();
         $permissions = Permission::query()->whereIn('id', $this->grantablePermissionIds())->orderBy('name')->get();
 
         return view('admin.roles.index', compact('roles', 'permissions'));

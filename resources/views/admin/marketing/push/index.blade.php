@@ -294,13 +294,32 @@
             <h5 class="mb-0 fw-bold">Broadcast Campaigns &amp; Delivery Stats</h5>
             <div class="text-muted small">Real-time delivery confirmation and recipient click-through performance.</div>
         </div>
-        @if ($campaigns->count() > 0)
-        <div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="GET" action="{{ route('admin.push.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" style="width: 170px;" placeholder="Search campaign...">
+                <select name="audience" class="form-select form-select-sm" style="width: auto;">
+                    <option value="">All Audiences</option>
+                    <option value="all" @selected(request('audience') === 'all')>All Subscribers</option>
+                    <option value="abandoned_cart" @selected(request('audience') === 'abandoned_cart')>Abandoned Cart</option>
+                    <option value="customers" @selected(request('audience') === 'customers')>Customers</option>
+                </select>
+                <select name="status" class="form-select form-select-sm" style="width: auto;">
+                    <option value="">All Status</option>
+                    <option value="completed" @selected(request('status') === 'completed')>Completed</option>
+                    <option value="sending" @selected(request('status') === 'sending')>Sending</option>
+                    <option value="failed" @selected(request('status') === 'failed')>Failed</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                @if(request()->hasAny(['search', 'audience', 'status']))
+                    <a href="{{ route('admin.push.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                @endif
+            </form>
+            @if ($campaigns->total() > 0)
             <button type="button" class="btn btn-sm btn-outline-danger fw-semibold d-inline-flex align-items-center gap-1.5" data-bs-toggle="modal" data-bs-target="#cleanupCampaignsModal">
-                <i class="bi bi-trash"></i><span>Delete Older Notifications</span>
+                <i class="bi bi-trash"></i><span>Delete Older</span>
             </button>
+            @endif
         </div>
-        @endif
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

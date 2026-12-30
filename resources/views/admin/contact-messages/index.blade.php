@@ -10,6 +10,36 @@
     </div>
 </div>
 
+<div class="card filter-card mb-3">
+    <div class="card-body py-2.5">
+        <form method="GET" action="{{ route('admin.contact-messages.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Search name, email, mobile, subject...">
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="new" @selected(request('status') === 'new')>New</option>
+                    <option value="read" @selected(request('status') === 'read')>Read</option>
+                    <option value="resolved" @selected(request('status') === 'resolved')>Resolved</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="date_from" value="{{ request('date_from') }}" class="form-control form-control-sm" title="From Date">
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="date_to" value="{{ request('date_to') }}" class="form-control form-control-sm" title="To Date">
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-funnel me-1"></i>Filter</button>
+                @if(request()->hasAny(['search', 'status', 'date_from', 'date_to']))
+                    <a href="{{ route('admin.contact-messages.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card table-card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

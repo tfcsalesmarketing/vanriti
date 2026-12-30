@@ -18,22 +18,54 @@ class WhatsAppBotController extends Controller
     public function index(Request $request): View
     {
         $tab = $request->query('tab', 'rules');
+        $search = trim((string) $request->input('search'));
 
-        $rules = WhatsAppBotRule::orderByDesc('priority')
-            ->orderBy('id')
-            ->get();
+        $rulesQuery = WhatsAppBotRule::query();
+        $qrQuery = WhatsAppQuickReply::query();
 
-        $quickReplies = WhatsAppQuickReply::orderBy('category')
-            ->orderBy('shortcut')
-            ->get();
+        if ($tab === 'rules') {
+            if ($search !== '') {
+                $rulesQuery->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('keywords', 'like', "%{$search}%")
+                        ->orWhere('response_text', 'like', "%{$search}%");
+                });
+            }
+            if ($request->filled('match_type')) {
+                $rulesQuery->where('match_type', $request->input('match_type'));
+            }
+            if ($request->filled('action_type')) {
+                $rulesQuery->where('action_type', $request->input('action_type'));
+            }
+            if ($request->filled('status')) {
+                $rulesQuery->where('is_active', $request->input('status') === 'active');
+            }
+        } else {
+            if ($search !== '') {
+                $qrQuery->where(function ($q) use ($search) {
+                    $q->where('shortcut', 'like', "%{$search}%")
+                        ->orWhere('title', 'like', "%{$search}%")
+                        ->orWhere('content', 'like', "%{$search}%");
+                });
+            }
+            if ($request->filled('category')) {
+                $qrQuery->where('category', $request->input('category'));
+            }
+        }
+
+        $rules = $rulesQuery->orderByDesc('priority')->orderBy('id')->paginate(15, ['*'], 'rules_page')->withQueryString();
+        $quickReplies = $qrQuery->orderBy('category')->orderBy('shortcut')->paginate(15, ['*'], 'replies_page')->withQueryString();
+        $qrCategories = WhatsAppQuickReply::whereNotNull('category')->distinct()->orderBy('category')->pluck('category');
 
         return view('admin.whatsapp.bot.index', [
             'tab' => $tab,
             'rules' => $rules,
             'quickReplies' => $quickReplies,
-            'totalHits' => $rules->sum('hit_count'),
-            'activeRulesCount' => $rules->where('is_active', true)->count(),
-            'totalReplies' => $quickReplies->count(),
+            'qrCategories' => $qrCategories,
+            'totalHits' => (int) WhatsAppBotRule::sum('hit_count'),
+            'activeRulesCount' => WhatsAppBotRule::where('is_active', true)->count(),
+            'totalRulesCount' => WhatsAppBotRule::count(),
+            'totalReplies' => WhatsAppQuickReply::count(),
         ]);
     }
 
