@@ -228,33 +228,79 @@
 
                     <div class="vr-zoom-lens" id="vrZoomLens"></div>
                     <div class="vr-zoom-result" id="vrZoomResult"></div>
+
+                    @if ($galleryItems->count() > 1)
+                        <style>
+                            .vr-mob-slider-btn {
+                                position: absolute;
+                                top: 50%;
+                                transform: translateY(-50%);
+                                z-index: 8;
+                                width: 36px;
+                                height: 36px;
+                                border-radius: 50%;
+                                border: 1px solid rgba(28, 60, 36, 0.14);
+                                background: rgba(255, 255, 255, 0.9);
+                                color: #1c3c24;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+                                backdrop-filter: blur(4px);
+                                padding: 0;
+                                transition: background 0.15s ease, transform 0.15s ease;
+                            }
+                            .vr-mob-slider-btn:active {
+                                transform: translateY(-50%) scale(0.92);
+                                background: #ffffff;
+                            }
+                            .vr-mob-slider-prev { left: 10px; }
+                            .vr-mob-slider-next { right: 10px; }
+                            .vr-mob-slider-dots {
+                                position: absolute;
+                                left: 50%;
+                                bottom: 12px;
+                                transform: translateX(-50%);
+                                z-index: 8;
+                                display: flex;
+                                align-items: center;
+                                gap: 6px;
+                                padding: 5px 10px;
+                                border-radius: 999px;
+                                background: rgba(28, 60, 36, 0.48);
+                                backdrop-filter: blur(4px);
+                            }
+                            .vr-mob-slider-dot {
+                                width: 7px;
+                                height: 7px;
+                                border-radius: 999px;
+                                border: 0;
+                                padding: 0;
+                                background: rgba(255, 255, 255, 0.55);
+                                transition: width 0.2s ease, background 0.2s ease;
+                            }
+                            .vr-mob-slider-dot.active {
+                                width: 20px;
+                                background: #ffffff;
+                            }
+                        </style>
+                        <button type="button" class="vr-mob-slider-btn vr-mob-slider-prev d-lg-none" aria-label="Previous image">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <button type="button" class="vr-mob-slider-btn vr-mob-slider-next d-lg-none" aria-label="Next image">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                        <div class="vr-mob-slider-dots d-lg-none" role="tablist" aria-label="Product images">
+                            @foreach ($galleryItems as $index => $item)
+                                <button type="button"
+                                        class="vr-mob-slider-dot {{ $index === 0 ? 'active' : '' }}"
+                                        data-gallery-index="{{ $index }}"
+                                        aria-label="Go to {{ $item['kind'] === 'video' ? 'video' : 'image ' . ($index + 1) }}"></button>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             </div>
-
-            @if ($galleryItems->count() > 1)
-                <div class="row g-2 d-lg-none" id="vrGalleryMobileThumbs" style="margin-top: 10px;">
-                    @foreach ($galleryItems as $index => $item)
-                        @if ($item['kind'] === 'video')
-                            <div class="col-3">
-                                <div class="vr-gallery-thumb vr-gallery-thumb-video {{ $index === 0 ? 'active' : '' }}" data-gallery-index="{{ $index }}" data-video data-video-url="{{ $item['url'] }}" data-video-provider="{{ $item['provider'] }}" data-video-embed-id="{{ $item['embed_id'] }}" role="button" aria-label="Play product video" style="width: 100%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; background: #ffffff;">
-                                    @if ($item['poster'])
-                                        <img src="{{ $item['poster'] }}" alt="{{ $product->name }} video" class="img-fluid" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; padding: 0;">
-                                    @else
-                                        <span class="d-flex align-items-center justify-content-center h-100 w-100" style="aspect-ratio:1/1;background:#f7f4ea;"><i class="bi bi-play-circle fs-4"></i></span>
-                                    @endif
-                                    <span class="vr-gallery-thumb-play"><i class="bi bi-play-fill"></i></span>
-                                </div>
-                            </div>
-                        @else
-                            <div class="col-3">
-                                <div class="vr-gallery-thumb {{ $index === 0 ? 'active' : '' }}" data-gallery-index="{{ $index }}" data-image="{{ $item['url'] }}" style="width: 100%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; background: #ffffff;">
-                                    <img src="{{ $item['url'] }}" alt="{{ $item['alt'] ?: $product->name }}" class="img-fluid" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; padding: 0;">
-                                </div>
-                            </div>
-                        @endif
-                    @endforeach
-                </div>
-            @endif
         </div>
 
         <div class="col-lg-7 position-relative">

@@ -782,7 +782,7 @@ document.addEventListener('DOMContentLoaded', function () {
         currentGalleryIndex = index;
         var item = galleryItems[index];
 
-        // Sync active state on all thumbnail rows (both vertical desktop and horizontal mobile)
+        // Sync active state on all thumbnail rows and mobile slider dots
         document.querySelectorAll('.vr-gallery-thumb').forEach(function (t) {
             var idxAttr = t.getAttribute('data-gallery-index');
             if (idxAttr !== null) {
@@ -790,6 +790,12 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 var url = t.getAttribute('data-video-url') || t.getAttribute('data-image');
                 t.classList.toggle('active', url === item.url);
+            }
+        });
+        document.querySelectorAll('.vr-mob-slider-dot').forEach(function (dot) {
+            var idxAttr = dot.getAttribute('data-gallery-index');
+            if (idxAttr !== null) {
+                dot.classList.toggle('active', parseInt(idxAttr, 10) === index);
             }
         });
 
@@ -1037,6 +1043,51 @@ document.addEventListener('DOMContentLoaded', function () {
             selectGalleryItem(idx);
         });
     });
+
+    // Mobile main-image slider arrows, dots & touch swipe
+    if (zoomContainer && galleryItems.length > 1) {
+        var mobPrev = zoomContainer.querySelector('.vr-mob-slider-prev');
+        var mobNext = zoomContainer.querySelector('.vr-mob-slider-next');
+        if (mobPrev) {
+            mobPrev.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                selectGalleryItem(currentGalleryIndex - 1);
+            });
+        }
+        if (mobNext) {
+            mobNext.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                selectGalleryItem(currentGalleryIndex + 1);
+            });
+        }
+        zoomContainer.querySelectorAll('.vr-mob-slider-dot').forEach(function (dot) {
+            dot.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var idx = parseInt(dot.getAttribute('data-gallery-index'), 10);
+                if (!isNaN(idx)) selectGalleryItem(idx);
+            });
+        });
+
+        var touchStartX = 0;
+        var touchStartY = 0;
+        zoomContainer.addEventListener('touchstart', function (e) {
+            if (!e.touches || e.touches.length !== 1) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+        zoomContainer.addEventListener('touchend', function (e) {
+            if (window.innerWidth >= 992) return;
+            if (!e.changedTouches || !e.changedTouches.length) return;
+            var dx = e.changedTouches[0].clientX - touchStartX;
+            var dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                selectGalleryItem(dx < 0 ? currentGalleryIndex + 1 : currentGalleryIndex - 1);
+            }
+        }, { passive: true });
+    }
 
     // ---- Mobile App Drawer Stagger Animations ----
     document.querySelectorAll('.vr-app-drawer').forEach(function (drawer) {
