@@ -123,8 +123,6 @@
 
 @include('storefront.partials.shop-by-ingredient')
 
-@include('storefront.partials.shop-by-problem')
-
 @php
     $slot1Banner = $sectionBanners->get('home_slot_1') ?? $sectionBanners->get('after_featured');
     $slot2Banner = $sectionBanners->get('home_slot_2') ?? $sectionBanners->get('after_bestsellers');
@@ -189,6 +187,8 @@
 
 {{-- BANNER SLOT 1: AFTER FEATURED / BESTSELLERS ROW --}}
 @include('storefront.partials.section-banner', ['banner' => $slot1Banner])
+
+@include('storefront.partials.shop-by-problem')
 
 @if (isset($reels) && $reels->isNotEmpty())
     <section class="vr-section vr-section-reels py-5" id="vrReelsSection">
