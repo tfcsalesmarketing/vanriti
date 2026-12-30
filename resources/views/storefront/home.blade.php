@@ -80,9 +80,9 @@
 
 <section class="vr-trust py-4">
     <div class="container">
-        <div class="row g-3 vr-stagger">
+        <div class="row g-2 g-md-3 vr-stagger">
             <div class="col-6 col-lg-3">
-                <div class="t-item">
+                <div class="t-item t-item--green">
                     <i class="bi bi-truck"></i>
                     <div>
                         <div class="t-title">Free Shipping</div>
@@ -91,7 +91,7 @@
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="t-item">
+                <div class="t-item t-item--wine">
                     <i class="bi bi-cash-coin"></i>
                     <div>
                         <div class="t-title">COD Available</div>
@@ -100,7 +100,7 @@
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="t-item">
+                <div class="t-item t-item--plum">
                     <i class="bi bi-arrow-counterclockwise"></i>
                     <div>
                         <div class="t-title">Easy Returns</div>
@@ -109,7 +109,7 @@
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="t-item">
+                <div class="t-item t-item--amber">
                     <i class="bi bi-shield-check"></i>
                     <div>
                         <div class="t-title">Cruelty-Free</div>
