@@ -302,67 +302,42 @@
                     ->orderBy('sort_order')
                     ->orderBy('name')
                     ->get();
-            @endphp
-            @if($productProblems->isNotEmpty())
-                <style>
-                    .vr-pdp-prob-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-                    .vr-pdp-prob-pill {
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 6px;
-                        padding: 4px 12px 4px 5px;
-                        border-radius: 999px;
-                        background: #f4f7f2;
-                        border: 1px solid #d5e1d1;
-                        color: #1e351e;
-                        font-size: 0.78rem;
-                        font-weight: 600;
-                        line-height: 1.2;
-                        cursor: default;
-                        user-select: none;
-                    }
-                    .vr-pdp-prob-pill.no-img { padding-left: 12px; }
-                    .vr-pdp-prob-pill img {
-                        width: 22px;
-                        height: 22px;
-                        border-radius: 50%;
-                        object-fit: cover;
-                        border: 1px solid #c9d8c4;
-                        flex-shrink: 0;
-                    }
-                </style>
-                <div class="mb-3" id="vrPdpProblems">
-                    <div class="small fw-semibold text-muted mb-2">Helps With:</div>
-                    <div class="vr-pdp-prob-wrap">
-                        @foreach($productProblems as $prob)
-                            <span class="vr-pdp-prob-pill {{ $prob->image ? '' : 'no-img' }}" @if($prob->subtitle) title="{{ $prob->subtitle }}" @endif>
-                                @if($prob->image)
-                                    <img src="{{ image_url($prob->image) }}" alt="{{ $prob->name }}" loading="lazy">
-                                @endif
-                                <span>{{ $prob->name }}</span>
-                            </span>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
-
-            @php
                 $productIngredients = $product->ingredients()
                     ->where('is_active', true)
                     ->orderBy('sort_order')
                     ->orderBy('name')
                     ->get();
             @endphp
-            @if($productIngredients->isNotEmpty())
+            @if($productProblems->isNotEmpty() || $productIngredients->isNotEmpty())
                 <style>
                     .vr-pdp-ing-track { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
                     .vr-pdp-ing-track::-webkit-scrollbar { display: none; }
-                    .vr-pdp-ing-item { flex: 0 0 auto; width: 82px; text-align: center; text-decoration: none; color: #1f2937; transition: transform 0.2s ease; }
-                    .vr-pdp-ing-item:hover { transform: translateY(-3px); color: #263D25; }
-                    .vr-pdp-ing-circle { width: 66px; height: 66px; margin: 0 auto 6px; border-radius: 50%; overflow: hidden; border: 2px solid #e5e2dc; background: #faf8f4; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+                    .vr-pdp-ing-item { flex: 0 0 auto; width: 82px; text-align: center; text-decoration: none; color: #1f2937; cursor: default; user-select: none; }
+                    .vr-pdp-ing-circle { width: 66px; height: 66px; margin: 0 auto 6px; border-radius: 50%; overflow: hidden; border: 2px solid #e5e2dc; background: #faf8f4; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: center; }
                     .vr-pdp-ing-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
                     .vr-pdp-ing-name { font-size: 0.78rem; font-weight: 600; line-height: 1.2; }
                 </style>
+            @endif
+            @if($productProblems->isNotEmpty())
+                <div class="mb-3" id="vrPdpProblems">
+                    <div class="small fw-semibold text-muted mb-2">Helps With:</div>
+                    <div class="vr-pdp-ing-track">
+                        @foreach($productProblems as $prob)
+                            <div class="vr-pdp-ing-item" @if($prob->subtitle) title="{{ $prob->subtitle }}" @endif>
+                                <div class="vr-pdp-ing-circle">
+                                    @if($prob->image)
+                                        <img src="{{ image_url($prob->image) }}" alt="{{ $prob->name }}" loading="lazy">
+                                    @else
+                                        <i class="bi bi-heart-pulse text-success fs-5"></i>
+                                    @endif
+                                </div>
+                                <div class="vr-pdp-ing-name">{{ $prob->name }}</div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+            @if($productIngredients->isNotEmpty())
                 <div class="mb-3" id="vrPdpIngredients">
                     <div class="small fw-semibold text-muted mb-2">Made with these pure ingredients:</div>
                     <div class="vr-pdp-ing-track">
