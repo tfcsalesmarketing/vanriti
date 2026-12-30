@@ -529,14 +529,14 @@
 
                         @if ($revProduct)
                             <div class="vr-review-product-box">
-                                <img src="{{ $revThumb ? image_url($revThumb) : asset('images/placeholder.png') }}"
-                                     alt="{{ $revProduct->name }}"
-                                     class="vr-review-prod-thumb"
-                                     loading="lazy"
-                                     width="44"
-                                     height="44">
+                                <a href="{{ route('product.show', $revProduct) }}" class="vr-review-prod-thumb-link">
+                                    <img src="{{ $revThumb ? image_url($revThumb) : asset('images/placeholder.png') }}"
+                                         alt="{{ $revProduct->name }}"
+                                         class="vr-review-prod-thumb"
+                                         loading="lazy">
+                                </a>
                                 <div class="vr-review-prod-info">
-                                    <a href="{{ route('product.show', $revProduct) }}" class="vr-review-prod-title">
+                                    <a href="{{ route('product.show', $revProduct) }}" class="vr-review-prod-title" title="{{ $revProduct->name }}">
                                         {{ $revProduct->name }}
                                     </a>
                                     <div class="vr-review-prod-price">
