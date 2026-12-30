@@ -93,7 +93,7 @@
         st.textContent =
             '.vr-sw-root{position:relative;width:100%;max-width:min(480px,86vw);aspect-ratio:1/1;margin:0 auto;user-select:none;}' +
             '.vr-sw-svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 14px 26px rgba(13,43,23,.26));}' +
-            '.vr-sw-rotor{transform-origin:180px 180px;will-change:transform;}' +
+            '.vr-sw-rotor{transform-box:view-box;transform-origin:50% 50%;}' +
             '.vr-sw-pointer{position:absolute;top:-4.2%;left:50%;transform:translateX(-50%) rotate(0deg);transform-origin:50% 24%;width:15%;height:auto;z-index:8;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.32));will-change:transform;}' +
             '.vr-sw-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26.5%;height:26.5%;border-radius:50%;border:0;padding:0;cursor:pointer;z-index:9;' +
             'background:radial-gradient(circle at 32% 24%,#2d6338 0%,#123a21 62%,#0a2314 100%);' +
@@ -264,8 +264,9 @@
             '<circle cx="' + cx + '" cy="' + cy + '" r="175" fill="url(#' + uid + '_goldOuter)"/>' +
             '<circle cx="' + cx + '" cy="' + cy + '" r="169.5" fill="#133a22"/>' +
             '<circle cx="' + cx + '" cy="' + cy + '" r="150.5" fill="url(#' + uid + '_goldInner)"/>' +
-            // Rotating rotor (wedges + dividers + radial text/badges + outer golden dots!)
+            // Rotating rotor (symmetric invisible anchor circle guarantees dead-center spin around 180,180)
             '<g class="vr-sw-rotor" id="' + uid + '_rotor">' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="175" fill="none" pointer-events="none"/>' +
             '<g clip-path="url(#' + uid + '_innerClip)">' +
             wedges.join('') +
             dividers.join('') +
