@@ -7322,14 +7322,16 @@ img { max-width: 100%; height: auto; }
 .vr-review-card {
     flex: 0 0 calc((100% - 12px) / 2);
     min-width: calc((100% - 12px) / 2);
+    aspect-ratio: 2 / 3;
     scroll-snap-align: start;
     background: #ffffff;
     border: 1px solid rgba(38, 61, 37, 0.08);
-    border-radius: 12px;
-    padding: 0.75rem;
+    border-radius: 14px;
+    padding: 0.85rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    overflow: hidden;
     box-shadow: 0 2px 10px rgba(38, 61, 37, 0.04);
     transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
@@ -7338,8 +7340,9 @@ img { max-width: 100%; height: auto; }
     .vr-review-card {
         flex: 0 0 calc((100% - 48px) / 5);
         min-width: calc((100% - 48px) / 5);
-        padding: 0.95rem;
-        border-radius: 14px;
+        aspect-ratio: 2 / 3;
+        padding: 1.05rem;
+        border-radius: 16px;
     }
 }
 .vr-review-card:hover {
@@ -7381,21 +7384,22 @@ img { max-width: 100%; height: auto; }
     gap: 2px;
 }
 .vr-review-comment {
-    font-size: 0.74rem;
-    line-height: 1.45;
+    font-size: 0.76rem;
+    line-height: 1.5;
     color: #4A5568;
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.65rem;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 6;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    min-height: 3.2em;
+    min-height: 4.5em;
 }
 @media (min-width: 768px) {
     .vr-review-comment {
-        font-size: 0.8rem;
-        -webkit-line-clamp: 4;
-        min-height: 4.6em;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        -webkit-line-clamp: 8;
+        min-height: 6em;
     }
 }
 

@@ -519,7 +519,7 @@
                                 @endfor
                             </div>
                             <div class="vr-review-comment">
-                                &ldquo;{{ Str::limit($rev->comment, 130) }}&rdquo;
+                                &ldquo;{{ Str::limit($rev->comment, 200) }}&rdquo;
                             </div>
                             <a href="#vrFullReview{{ $rev->id }}"
                                class="glightbox-review d-inline-block mt-1 mb-2 small fw-bold text-decoration-none"
