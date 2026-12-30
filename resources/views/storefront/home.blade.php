@@ -78,7 +78,7 @@
     </section>
 @endif
 
-<section class="vr-trust py-4">
+<section class="vr-trust py-2 py-md-3">
     <div class="container">
         <div class="row g-2 g-md-3 vr-stagger">
             <div class="col-6 col-lg-3">

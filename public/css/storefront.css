@@ -1967,9 +1967,8 @@ img { max-width: 100%; height: auto; }
 
 /* ---------- Trust Bar ---------- */
 .vr-trust {
-    background: linear-gradient(90deg, #FDF8EE 0%, #FAF5EA 50%, #FDF8EE 100%);
-    border-top: 1px solid rgba(226, 206, 165, 0.45);
-    border-bottom: 1px solid rgba(226, 206, 165, 0.45);
+    background: transparent;
+    border: none;
 }
 
 .vr-trust .t-item {
