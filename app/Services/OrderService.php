@@ -289,6 +289,10 @@ class OrderService
 
         $this->dispatchPurchaseIfEligible($order);
 
+        if ($newStatus === 'delivered') {
+            app(OrderStreakService::class)->recordDelivered($order->fresh() ?? $order);
+        }
+
         return $order;
     }
 

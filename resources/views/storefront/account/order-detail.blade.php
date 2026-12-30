@@ -38,6 +38,46 @@
         @endif
     </div>
 
+    @php
+        $odStreakUser = auth('web')->user();
+        $odStreak = $odStreakUser ? app(\App\Services\OrderStreakService::class)->userSummary($odStreakUser->id) : null;
+        $odOrderStamped = $odStreakUser
+            ? \App\Models\OrderStreakEvent::where('order_id', $order->id)->where('event_type', 'stamp')->exists()
+            : false;
+    @endphp
+    @if ($odStreak && ! empty($odStreak['config']['enabled']))
+        @php
+            $odDone = (int) $odStreak['completed_count'];
+            $odTarget = max(1, (int) $odStreak['target_count']);
+            $odLeft = max(0, $odTarget - $odDone);
+            $odMin = (float) $odStreak['config']['min_order_value'];
+            $odReward = (float) $odStreak['reward_amount'];
+        @endphp
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 rounded-3 px-3 py-2 mb-3 small"
+             style="background: linear-gradient(90deg, #16331e 0%, #245330 100%); color: #fff;">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi {{ $odOrderStamped ? 'bi-patch-check-fill text-warning' : 'bi-stars text-warning' }} fs-5"></i>
+                <div>
+                    @if ($odOrderStamped)
+                        <strong>Stamp earned!</strong> This delivered order counted toward your {{ $odTarget }}-Order Streak.
+                    @elseif ($order->order_status === 'delivered' && (float) $order->grand_total < $odMin)
+                        <span>Orders of <strong>{{ format_price($odMin) }}+</strong> earn a streak stamp toward <strong>{{ format_price($odReward) }} FREE</strong>.</span>
+                    @elseif ($order->order_status !== 'delivered' && (float) $order->grand_total >= $odMin && ! in_array($order->order_status, ['cancelled', 'failed'], true))
+                        <span>Once delivered, this order will earn <strong>1 stamp</strong> toward your <strong>{{ format_price($odReward) }} FREE</strong> reward!</span>
+                    @else
+                        <span><strong>{{ $odTarget }}-Order Streak:</strong> {{ $odDone }}/{{ $odTarget }} delivered ({{ $odLeft }} more for {{ format_price($odReward) }} FREE).</span>
+                    @endif
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge rounded-pill" style="background: rgba(246,223,143,0.2); color: #f6df8f; border: 1px solid rgba(246,223,143,0.4);">
+                    {{ $odDone }} / {{ $odTarget }}
+                </span>
+                <a href="{{ route('account.coupons') }}" class="text-white text-decoration-underline" style="font-size: 0.78rem;">View Card</a>
+            </div>
+        </div>
+    @endif
+
     <div class="row g-4">
         <div class="col-lg-8">
             @foreach ($order->items as $item)

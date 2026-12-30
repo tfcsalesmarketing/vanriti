@@ -50,6 +50,8 @@
                 </div>
             </div>
 
+            @include('storefront.account.partials.streak-card')
+
             <div class="card border-0 shadow-sm mb-4" style="border-radius: 14px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-3">Profile</h6>

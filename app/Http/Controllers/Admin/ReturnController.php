@@ -66,6 +66,13 @@ class ReturnController extends Controller
 
             app(NotificationService::class)->returnStatusChanged($returnRequest, 'approved');
 
+            if ($returnRequest->order) {
+                app(\App\Services\OrderStreakService::class)->reverseOrder(
+                    $returnRequest->order,
+                    'Reversed due to approved return #' . $returnRequest->id
+                );
+            }
+
             return redirect()->back()->with('success', 'Return approved and refund created.');
         } catch (\Throwable $e) {
             return redirect()->back()->with('error', 'Return could not be approved: '.$e->getMessage());

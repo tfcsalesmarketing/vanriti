@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\BeforeAfterController;
 use App\Http\Controllers\Admin\IngredientController;
+use App\Http\Controllers\Admin\OrderStreakController;
 use App\Http\Controllers\Admin\ProblemController;
 use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\CartWishlistController;
@@ -265,6 +266,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('problems', [ProblemController::class, 'store'])->name('problems.store');
             Route::put('problems/{problem}', [ProblemController::class, 'update'])->name('problems.update');
             Route::delete('problems/{problem}', [ProblemController::class, 'destroy'])->name('problems.destroy');
+        });
+
+        // 7-Order Streak Stamp Card & Fastrr Code Pool
+        Route::get('order-streaks', [OrderStreakController::class, 'index'])->name('order-streaks.index')->middleware('permission:view-products,manage-products,manage-orders');
+        Route::middleware('permission:manage-products,manage-orders,manage-settings')->group(function () {
+            Route::post('order-streaks/settings', [OrderStreakController::class, 'updateSettings'])->name('order-streaks.settings');
+            Route::post('order-streaks/codes', [OrderStreakController::class, 'storeCodes'])->name('order-streaks.codes.store');
+            Route::delete('order-streaks/codes/{code}', [OrderStreakController::class, 'destroyCode'])->name('order-streaks.codes.destroy');
+            Route::post('order-streaks/{streak}/assign-code', [OrderStreakController::class, 'assignPending'])->name('order-streaks.assign');
         });
 
         Route::get('media', [MediaController::class, 'index'])->name('media.index')->middleware('permission:view-media,manage-media');

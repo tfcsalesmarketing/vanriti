@@ -2,7 +2,7 @@
     $admin = auth('admin')->user();
     $_waUnreadCount = \App\Models\WhatsAppConversation::sum('unread_count');
 
-    $catActive = request()->routeIs('admin.products.*', 'admin.ingredients.*', 'admin.problems.*', 'admin.marketplace-clicks.*', 'admin.categories.*', 'admin.main-categories.*', 'admin.inventory.*', 'admin.dadi.product-profiles.*');
+    $catActive = request()->routeIs('admin.products.*', 'admin.ingredients.*', 'admin.problems.*', 'admin.order-streaks.*', 'admin.games.*', 'admin.marketplace-clicks.*', 'admin.categories.*', 'admin.main-categories.*', 'admin.inventory.*', 'admin.dadi.product-profiles.*');
     $ordersActive = request()->routeIs('admin.orders.*', 'admin.shipments.*', 'admin.returns.*', 'admin.refunds.*');
     $waActive = request()->routeIs('admin.whatsapp.*');
     $custActive = request()->routeIs('admin.customers.*', 'admin.carts.*', 'admin.wishlists.*', 'admin.push.*', 'admin.reviews.*', 'admin.newsletters.*', 'admin.contact-messages.*');
@@ -69,6 +69,12 @@
                     <a class="nav-link {{ request()->routeIs('admin.games.*') ? 'active' : '' }}"
                        href="{{ route('admin.games.index') }}">
                         <i class="bi bi-controller"></i><span>Games &amp; Rewards</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.order-streaks.*') ? 'active' : '' }}"
+                       href="{{ route('admin.order-streaks.index') }}">
+                        <i class="bi bi-award"></i><span>Order Streaks (7x)</span>
                     </a>
                 </li>
                 <li class="nav-item">
