@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\BeforeAfterController;
 use App\Http\Controllers\Admin\IngredientController;
+use App\Http\Controllers\Admin\ProblemController;
 use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\CartWishlistController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -256,6 +257,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('ingredients', [IngredientController::class, 'store'])->name('ingredients.store');
             Route::put('ingredients/{ingredient}', [IngredientController::class, 'update'])->name('ingredients.update');
             Route::delete('ingredients/{ingredient}', [IngredientController::class, 'destroy'])->name('ingredients.destroy');
+        });
+
+        // Problems
+        Route::get('problems', [ProblemController::class, 'index'])->name('problems.index')->middleware('permission:view-products,manage-products');
+        Route::middleware('permission:manage-products')->group(function () {
+            Route::post('problems', [ProblemController::class, 'store'])->name('problems.store');
+            Route::put('problems/{problem}', [ProblemController::class, 'update'])->name('problems.update');
+            Route::delete('problems/{problem}', [ProblemController::class, 'destroy'])->name('problems.destroy');
         });
 
         Route::get('media', [MediaController::class, 'index'])->name('media.index')->middleware('permission:view-media,manage-media');

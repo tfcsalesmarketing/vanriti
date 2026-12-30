@@ -35,6 +35,23 @@
                             </div>
                         </div>
                     @endif
+                    @php
+                        $allProblems = \App\Models\Problem::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+                        $selectedProblemIds = old('problem_ids', isset($product) && $product->exists ? $product->problems()->pluck('problems.id')->toArray() : []);
+                    @endphp
+                    @if($allProblems->isNotEmpty())
+                        <div class="col-md-12">
+                            <label class="form-label small fw-semibold">Problems</label>
+                            <div class="d-flex flex-wrap gap-2 p-2 border rounded bg-light" style="max-height: 150px; overflow-y: auto;">
+                                @foreach($allProblems as $prob)
+                                    <label class="form-check form-check-inline small mb-0">
+                                        <input class="form-check-input" type="checkbox" name="problem_ids[]" value="{{ $prob->id }}" {{ in_array($prob->id, $selectedProblemIds) ? 'checked' : '' }}>
+                                        <span class="form-check-label">{{ $prob->name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">SKU</label>
                         <input type="text" name="sku" class="form-control form-control-sm" value="{{ old('sku', $product->sku ?? '') }}">

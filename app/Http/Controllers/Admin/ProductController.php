@@ -134,6 +134,7 @@ class ProductController extends Controller
 
         $product = Product::create($validated);
         $product->ingredients()->sync($request->input('ingredient_ids', []));
+        $product->problems()->sync($request->input('problem_ids', []));
         app(\App\Services\MetaCatalogService::class)->syncProduct($product->load('images'));
 
         foreach ($categoryIds as $catId) {
@@ -250,6 +251,7 @@ class ProductController extends Controller
 
         $product->update($validated);
         $product->ingredients()->sync($request->input('ingredient_ids', []));
+        $product->problems()->sync($request->input('problem_ids', []));
         app(\App\Services\MetaCatalogService::class)->syncProduct($product->load('images'));
 
         DB::table('product_category')->where('product_id', $product->id)->delete();
