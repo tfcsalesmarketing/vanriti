@@ -105,12 +105,12 @@
         var st = document.createElement('style');
         st.id = 'vrSpinWheelStyles';
         st.textContent =
-            '.vr-sw-root{position:relative;width:100%;max-width:min(480px,86vw);aspect-ratio:1/1;margin:0 auto;user-select:none;}' +
+            '.vr-sw-root{position:relative;width:100%;max-width:min(480px,86vw);aspect-ratio:1/1;margin:8px auto 0;user-select:none;contain:layout style;}' +
             '.vr-sw-layer{position:absolute;inset:0;width:100%;height:100%;}' +
-            '.vr-sw-static-frame{z-index:1;pointer-events:none;filter:drop-shadow(0 14px 26px rgba(13,43,23,.26));}' +
-            '.vr-sw-rotor-layer{z-index:2;transform-origin:50% 50%;border-radius:50%;pointer-events:none;will-change:transform;}' +
-            '.vr-sw-layer svg{width:100%;height:100%;display:block;}' +
-            '.vr-sw-pointer{position:absolute;top:-4.2%;left:50%;transform:translateX(-50%) rotate(0deg);transform-origin:50% 24%;width:15%;height:auto;z-index:8;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.32));}' +
+            '.vr-sw-static-frame{z-index:1;pointer-events:none;filter:drop-shadow(0 12px 22px rgba(13,43,23,.24));}' +
+            '.vr-sw-rotor-layer{z-index:2;transform-origin:50% 50%;border-radius:50%;overflow:hidden;pointer-events:none;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotate(0deg) translateZ(0);}' +
+            '.vr-sw-layer svg{width:100%;height:100%;display:block;overflow:hidden;}' +
+            '.vr-sw-pointer{position:absolute;top:-3.5%;left:50%;transform:translateX(-50%) rotate(0deg) translateZ(0);transform-origin:50% 24%;width:14.5%;height:auto;z-index:8;pointer-events:none;will-change:transform;backface-visibility:hidden;}' +
             '.vr-sw-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26.5%;height:26.5%;border-radius:50%;border:0;padding:0;cursor:pointer;z-index:9;' +
             'background:radial-gradient(circle at 32% 24%,#2d6338 0%,#123a21 62%,#0a2314 100%);' +
             'box-shadow:0 0 0 3px #f4dfa0,0 0 0 5.5px #a87b23,0 0 0 8.5px rgba(244,223,160,.38),0 8px 18px rgba(0,0,0,.45),inset 0 2px 6px rgba(255,255,255,.18);' +
@@ -152,8 +152,7 @@
             '<radialGradient id="' + uid + '_peg" cx="35%" cy="30%" r="68%">' +
             '<stop offset="0%" stop-color="#fff8d6"/><stop offset="45%" stop-color="#e5b856"/><stop offset="100%" stop-color="#8b5e10"/>' +
             '</radialGradient>',
-            '<clipPath id="' + uid + '_innerClip"><circle cx="' + cx + '" cy="' + cy + '" r="' + R + '"/></clipPath>',
-            '<filter id="' + uid + '_bShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.2"/></filter>'
+            '<clipPath id="' + uid + '_innerClip"><circle cx="' + cx + '" cy="' + cy + '" r="' + R + '"/></clipPath>'
         ];
 
         var wedges = [];
@@ -235,7 +234,7 @@
 
             badges.push(
                 '<g>' +
-                '<circle cx="' + bPt.x.toFixed(2) + '" cy="' + bPt.y.toFixed(2) + '" r="' + badgeR + '" fill="#faf8f1" filter="url(#' + uid + '_bShadow)"/>' +
+                '<circle cx="' + bPt.x.toFixed(2) + '" cy="' + bPt.y.toFixed(2) + '" r="' + badgeR + '" fill="#faf8f1" stroke="rgba(0,0,0,0.08)" stroke-width="1.4"/>' +
                 iconInner +
                 '</g>'
             );
@@ -344,9 +343,9 @@
                     var eased = 1 - Math.pow(1 - t, 4.2);
                     currentDeg = startDeg + totalDelta * eased;
 
-                    // Pure CSS rotation on the square HTML rotor layer — locked at exact 50% 50%!
+                    // Pure GPU-composited rotation locked at exact 50% 50% center (no layout shake!)
                     if (rotor) {
-                        rotor.style.transform = 'rotate(' + currentDeg.toFixed(2) + 'deg)';
+                        rotor.style.transform = 'rotate(' + currentDeg.toFixed(2) + 'deg) translateZ(0)';
                     }
 
                     // Peg collision & stick-and-snap pointer physics
@@ -376,7 +375,7 @@
                         : 0;
 
                     if (ptrEl) {
-                        ptrEl.style.transform = 'translateX(-50%) rotate(' + (ptrAngle + nearPeg).toFixed(2) + 'deg)';
+                        ptrEl.style.transform = 'translateX(-50%) rotate(' + (ptrAngle + nearPeg).toFixed(2) + 'deg) translateZ(0)';
                     }
 
                     if (t < 1) {
