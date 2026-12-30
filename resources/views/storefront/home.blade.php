@@ -535,17 +535,17 @@
                                          class="vr-review-prod-thumb"
                                          loading="lazy">
                                 </a>
-                                <div class="vr-review-prod-info">
+                                <div class="vr-review-prod-details">
                                     <a href="{{ route('product.show', $revProduct) }}" class="vr-review-prod-title" title="{{ $revProduct->name }}">
                                         {{ $revProduct->name }}
                                     </a>
                                     <div class="vr-review-prod-price">
                                         {{ format_price($revProduct->selling_price) }}
                                     </div>
+                                    <a href="{{ route('product.show', $revProduct) }}" class="vr-review-shop-btn" aria-label="Shop {{ $revProduct->name }}">
+                                        Shop Now <i class="bi bi-arrow-right"></i>
+                                    </a>
                                 </div>
-                                <a href="{{ route('product.show', $revProduct) }}" class="vr-review-shop-btn" aria-label="Shop {{ $revProduct->name }}">
-                                    Shop Now <i class="bi bi-arrow-right"></i>
-                                </a>
                             </div>
                         @endif
 
