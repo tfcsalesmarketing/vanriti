@@ -68,6 +68,20 @@
         return 'M ' + cx + ' ' + cy + ' L ' + s.x.toFixed(2) + ' ' + s.y.toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' 1 ' + e.x.toFixed(2) + ' ' + e.y.toFixed(2) + ' Z';
     }
 
+    /**
+     * Builds a circular arc path for SVG <textPath>.
+     * When `reverse` is true (bottom-half wedges), the arc runs counter-clockwise
+     * so curved text reads left-to-right upright.
+     */
+    function arcTextPath(cx, cy, r, startDeg, endDeg, reverse) {
+        var s = polar(cx, cy, r, reverse ? endDeg : startDeg);
+        var e = polar(cx, cy, r, reverse ? startDeg : endDeg);
+        var sweep = reverse ? 0 : 1;
+        var largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+        return 'M ' + s.x.toFixed(2) + ' ' + s.y.toFixed(2) +
+            ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' ' + sweep + ' ' + e.x.toFixed(2) + ' ' + e.y.toFixed(2);
+    }
+
     function playTickSound(audioCtx) {
         if (!audioCtx) return;
         try {
@@ -76,13 +90,13 @@
             var gain = audioCtx.createGain();
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(680, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.025);
-            gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
+            osc.frequency.exponentialRampToValueAtTime(210, audioCtx.currentTime + 0.024);
+            gain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.028);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
             osc.start();
-            osc.stop(audioCtx.currentTime + 0.035);
+            osc.stop(audioCtx.currentTime + 0.032);
         } catch (e) {}
     }
 
@@ -92,9 +106,11 @@
         st.id = 'vrSpinWheelStyles';
         st.textContent =
             '.vr-sw-root{position:relative;width:100%;max-width:min(480px,86vw);aspect-ratio:1/1;margin:0 auto;user-select:none;}' +
-            '.vr-sw-svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 14px 26px rgba(13,43,23,.26));}' +
-            '.vr-sw-rotor{transform-box:view-box;transform-origin:50% 50%;}' +
-            '.vr-sw-pointer{position:absolute;top:-4.2%;left:50%;transform:translateX(-50%) rotate(0deg);transform-origin:50% 24%;width:15%;height:auto;z-index:8;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.32));will-change:transform;}' +
+            '.vr-sw-layer{position:absolute;inset:0;width:100%;height:100%;}' +
+            '.vr-sw-static-frame{z-index:1;pointer-events:none;filter:drop-shadow(0 14px 26px rgba(13,43,23,.26));}' +
+            '.vr-sw-rotor-layer{z-index:2;transform-origin:50% 50%;border-radius:50%;pointer-events:none;will-change:transform;}' +
+            '.vr-sw-layer svg{width:100%;height:100%;display:block;}' +
+            '.vr-sw-pointer{position:absolute;top:-4.2%;left:50%;transform:translateX(-50%) rotate(0deg);transform-origin:50% 24%;width:15%;height:auto;z-index:8;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.32));}' +
             '.vr-sw-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26.5%;height:26.5%;border-radius:50%;border:0;padding:0;cursor:pointer;z-index:9;' +
             'background:radial-gradient(circle at 32% 24%,#2d6338 0%,#123a21 62%,#0a2314 100%);' +
             'box-shadow:0 0 0 3px #f4dfa0,0 0 0 5.5px #a87b23,0 0 0 8.5px rgba(244,223,160,.38),0 8px 18px rgba(0,0,0,.45),inset 0 2px 6px rgba(255,255,255,.18);' +
@@ -103,17 +119,11 @@
             '.vr-sw-btn:active:not(:disabled){transform:translate(-50%,-50%) scale(.95);}' +
             '.vr-sw-btn:disabled{opacity:.92;cursor:default;}' +
             '.vr-sw-btn-lbl{font-weight:800;font-size:clamp(8px,2.1vw,13px);line-height:1;letter-spacing:1.1px;text-transform:uppercase;color:#f5dfa0;text-shadow:0 1px 2px rgba(0,0,0,.45);}' +
-            '.vr-sw-btn-arrow{width:clamp(22px,6vw,40px);height:auto;margin-top:2px;transition:transform .5s ease;}' +
+            '.vr-sw-btn-arrow{width:clamp(22px,6vw,40px);height:auto;margin-top:2px;transition:opacity .3s ease;}' +
             '.vr-sw-btn.is-spinning .vr-sw-btn-arrow{opacity:.65;}';
         document.head.appendChild(st);
     }
 
-    /**
-     * Render a Spin & Win wheel into `container`.
-     * @param {HTMLElement} container
-     * @param {Array<{id:number,title:string,subtitle?:string,color?:string,image?:string}>} rawSlices
-     * @param {{onSpin?: function(api): void}} opts
-     */
     window.vrRenderSpinWheel = function (container, rawSlices, opts) {
         if (!container) return null;
         injectBaseStyles();
@@ -124,44 +134,32 @@
         var n = slices.length;
         var step = 360 / n;
         var cx = 180, cy = 180;
-        var R = 148;           // Wedge radius (leaves crisp dark-emerald outer peg rim)
-        var rimInnerR = 149;   // Thin inner gold border
-        var pegRingR = 160;    // Orbit radius of golden outer dots
-        var pegsCount = n * 3; // 3 dots per slice so pegs hit wedge boundaries + evenly between
+        var R = 148;
+        var pegRingR = 160;
+        var pegsCount = n * 3;
         var pegStep = 360 / pegsCount;
 
-        // Compact balanced typography & radial placement matching reference image
         var badgeR = n >= 7 ? 15 : 19;
-        var titleR = n >= 7 ? 124 : 126;
+        var titleR = n >= 7 ? 127 : 129;
         var subR = n >= 7 ? 114 : 115;
         var imgR = n >= 7 ? 83 : 82;
-        var titleFont = n >= 7 ? 7.2 : (n >= 6 ? 8.2 : 9.2);
-        var subFont = n >= 7 ? 5.2 : (n >= 6 ? 6.0 : 6.6);
-        var maxTitleChars = n >= 7 ? 13 : 16;
-        var maxSubChars = n >= 7 ? 15 : 18;
+        var titleFont = n >= 7 ? 7.6 : (n >= 6 ? 8.8 : 9.6);
+        var subFont = n >= 7 ? 5.6 : (n >= 6 ? 6.4 : 7.0);
+        var maxTitleChars = n >= 7 ? 14 : 18;
+        var maxSubChars = n >= 7 ? 16 : 20;
 
         var defs = [
-            '<linearGradient id="' + uid + '_goldOuter" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#faecc0"/><stop offset="28%" stop-color="#c9952c"/>' +
-            '<stop offset="56%" stop-color="#fff3cc"/><stop offset="82%" stop-color="#ab7b1c"/><stop offset="100%" stop-color="#f2d684"/>' +
-            '</linearGradient>',
-            '<linearGradient id="' + uid + '_goldInner" x1="0" y1="1" x2="1" y2="0">' +
-            '<stop offset="0%" stop-color="#d4a644"/><stop offset="50%" stop-color="#fff0bc"/><stop offset="100%" stop-color="#b58321"/>' +
-            '</linearGradient>',
             '<radialGradient id="' + uid + '_peg" cx="35%" cy="30%" r="68%">' +
             '<stop offset="0%" stop-color="#fff8d6"/><stop offset="45%" stop-color="#e5b856"/><stop offset="100%" stop-color="#8b5e10"/>' +
             '</radialGradient>',
-            '<linearGradient id="' + uid + '_leaf" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#fff3c6"/><stop offset="48%" stop-color="#dfb14b"/><stop offset="100%" stop-color="#9e6d16"/>' +
-            '</linearGradient>',
             '<clipPath id="' + uid + '_innerClip"><circle cx="' + cx + '" cy="' + cy + '" r="' + R + '"/></clipPath>',
-            '<filter id="' + uid + '_bShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.2"/></filter>',
-            '<filter id="' + uid + '_pegShadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="1.1" flood-opacity="0.45"/></filter>'
+            '<filter id="' + uid + '_bShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.2"/></filter>'
         ];
 
         var wedges = [];
         var dividers = [];
-        var contents = [];
+        var curvedTexts = [];
+        var badges = [];
         var pegs = [];
 
         slices.forEach(function (s, i) {
@@ -192,65 +190,99 @@
             var edgePt = polar(cx, cy, R, startDeg);
             dividers.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + edgePt.x.toFixed(2) + '" y2="' + edgePt.y.toFixed(2) + '" stroke="#f4e6bf" stroke-width="1.4" stroke-opacity="0.72"/>');
 
+            // Curved <textPath> arcs following the outer rim
             var light = isLightColor(rawColor);
             var textColor = light ? '#13301c' : '#ffffff';
-            var subColor = light ? 'rgba(19,48,28,0.82)' : 'rgba(255,255,255,0.88)';
+            var subColor = light ? 'rgba(19,48,28,0.85)' : 'rgba(255,255,255,0.9)';
             var normDeg = ((midDeg % 360) + 360) % 360;
-            var flipText = (normDeg > 105 && normDeg < 255);
+            var isBottom = (normDeg > 100 && normDeg < 260);
+            var pad = 4; // keep curved text cleanly inside wedge dividers
+
+            var tPathId = uid + '_tp' + i;
+            var sPathId = uid + '_sp' + i;
+            var tRadius = isBottom ? (titleR + titleFont * 0.15) : titleR;
+            var sRadius = isBottom ? (titleR - titleFont - 4.5) : subR;
+
+            defs.push('<path id="' + tPathId + '" d="' + arcTextPath(cx, cy, isBottom ? sRadius : tRadius, startDeg + pad, endDeg - pad, isBottom) + '"/>');
+            defs.push('<path id="' + sPathId + '" d="' + arcTextPath(cx, cy, isBottom ? tRadius : sRadius, startDeg + pad, endDeg - pad, isBottom) + '"/>');
 
             var titleText = truncate(s.title || 'Reward', maxTitleChars);
             var subText = truncate(s.subtitle || '', maxSubChars);
 
-            // Text block positioned near outer arc following the wedge tangent (flipped upright on bottom wedges)
-            var tY = cy - titleR;
-            var sY = cy - subR;
-            var textGroup;
-            if (flipText) {
-                var pivotY = (tY + sY) / 2;
-                textGroup =
-                    '<g transform="rotate(180,' + cx + ',' + pivotY.toFixed(1) + ')">' +
-                    '<text x="' + cx + '" y="' + (pivotY - 1.5).toFixed(1) + '" text-anchor="middle" font-family="Plus Jakarta Sans,Inter,system-ui,sans-serif" font-weight="800" font-size="' + titleFont + '" fill="' + textColor + '">' + esc(titleText) + '</text>' +
-                    (subText ? '<text x="' + cx + '" y="' + (pivotY + subFont + 3).toFixed(1) + '" text-anchor="middle" font-family="Plus Jakarta Sans,Inter,system-ui,sans-serif" font-weight="500" font-size="' + subFont + '" fill="' + subColor + '">' + esc(subText) + '</text>' : '') +
-                    '</g>';
-            } else {
-                textGroup =
-                    '<text x="' + cx + '" y="' + tY.toFixed(1) + '" text-anchor="middle" font-family="Plus Jakarta Sans,Inter,system-ui,sans-serif" font-weight="800" font-size="' + titleFont + '" fill="' + textColor + '">' + esc(titleText) + '</text>' +
-                    (subText ? '<text x="' + cx + '" y="' + sY.toFixed(1) + '" text-anchor="middle" font-family="Plus Jakarta Sans,Inter,system-ui,sans-serif" font-weight="500" font-size="' + subFont + '" fill="' + subColor + '">' + esc(subText) + '</text>' : '');
+            curvedTexts.push(
+                '<text font-family="Plus Jakarta Sans,Inter,system-ui,sans-serif" font-weight="800" font-size="' + titleFont + '" fill="' + textColor + '" letter-spacing="0.2">' +
+                '<textPath href="#' + tPathId + '" startOffset="50%" text-anchor="middle">' + esc(titleText) + '</textPath>' +
+                '</text>'
+            );
+            if (subText) {
+                curvedTexts.push(
+                    '<text font-family="Plus Jakarta Sans,Inter,system-ui,sans-serif" font-weight="600" font-size="' + subFont + '" fill="' + subColor + '" letter-spacing="0.1">' +
+                    '<textPath href="#' + sPathId + '" startOffset="50%" text-anchor="middle">' + esc(subText) + '</textPath>' +
+                    '</text>'
+                );
             }
 
-            // Round cream product image badge closer to center hub
-            var imgCy = cy - imgR;
+            // Round cream product image badge closer to center hub (upright relative to wedge)
+            var bPt = polar(cx, cy, imgR, midDeg);
             var badgeCid = uid + '_bc' + i;
             var iconInner;
             if (s.image) {
-                defs.push('<clipPath id="' + badgeCid + '"><circle cx="' + cx + '" cy="' + imgCy.toFixed(1) + '" r="' + (badgeR - 2.2) + '"/></clipPath>');
-                iconInner = '<image href="' + esc(s.image) + '" x="' + (cx - (badgeR - 2.2)).toFixed(1) + '" y="' + (imgCy - (badgeR - 2.2)).toFixed(1) + '" width="' + ((badgeR - 2.2) * 2).toFixed(1) + '" height="' + ((badgeR - 2.2) * 2).toFixed(1) + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + badgeCid + ')"/>';
+                defs.push('<clipPath id="' + badgeCid + '"><circle cx="' + bPt.x.toFixed(2) + '" cy="' + bPt.y.toFixed(2) + '" r="' + (badgeR - 2.2) + '"/></clipPath>');
+                iconInner = '<image href="' + esc(s.image) + '" x="' + (bPt.x - (badgeR - 2.2)).toFixed(2) + '" y="' + (bPt.y - (badgeR - 2.2)).toFixed(2) + '" width="' + ((badgeR - 2.2) * 2).toFixed(2) + '" height="' + ((badgeR - 2.2) * 2).toFixed(2) + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + badgeCid + ')"/>';
             } else {
-                iconInner = '<text x="' + cx + '" y="' + (imgCy + 1).toFixed(1) + '" text-anchor="middle" font-size="' + (badgeR * 0.88) + '" dominant-baseline="middle">🎁</text>';
+                iconInner = '<text x="' + bPt.x.toFixed(2) + '" y="' + (bPt.y + 1).toFixed(2) + '" text-anchor="middle" font-size="' + (badgeR * 0.88) + '" dominant-baseline="middle">🎁</text>';
             }
 
-            // Counter-rotate just the image circle so product jar always stays upright relative to its wedge viewer
-            contents.push(
-                '<g transform="rotate(' + midDeg.toFixed(2) + ',' + cx + ',' + cy + ')">' +
-                textGroup +
-                '<circle cx="' + cx + '" cy="' + imgCy.toFixed(1) + '" r="' + badgeR + '" fill="#faf8f1" filter="url(#' + uid + '_bShadow)"/>' +
-                '<g transform="rotate(' + (-midDeg).toFixed(2) + ',' + cx + ',' + imgCy.toFixed(1) + ')">' +
+            badges.push(
+                '<g>' +
+                '<circle cx="' + bPt.x.toFixed(2) + '" cy="' + bPt.y.toFixed(2) + '" r="' + badgeR + '" fill="#faf8f1" filter="url(#' + uid + '_bShadow)"/>' +
                 iconInner +
-                '</g>' +
                 '</g>'
             );
         });
 
-        // Metallic golden dots evenly spaced around the dark-emerald outer rim
+        // Metallic golden outer dots (rotate with inner rotor layer, colliding under the top leaf knob)
         for (var p = 0; p < pegsCount; p++) {
             var pDeg = p * pegStep;
             var pt = polar(cx, cy, pegRingR, pDeg);
-            pegs.push('<circle cx="' + pt.x.toFixed(2) + '" cy="' + pt.y.toFixed(2) + '" r="3.9" fill="url(#' + uid + '_peg)" filter="url(#' + uid + '_pegShadow)"/>');
+            pegs.push('<circle cx="' + pt.x.toFixed(2) + '" cy="' + pt.y.toFixed(2) + '" r="3.9" fill="url(#' + uid + '_peg)"/>');
         }
 
         container.innerHTML =
             '<div class="vr-sw-root">' +
-            // Ayurvedic golden leaf flapper knob that collides & sticks with outer dots
+            // Layer 1: STATIC outer double-gold brushed frame & deep emerald rim
+            '<div class="vr-sw-layer vr-sw-static-frame">' +
+            '<svg viewBox="0 0 360 360" aria-hidden="true">' +
+            '<defs>' +
+            '<linearGradient id="' + uid + '_goldOuter" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#faecc0"/><stop offset="28%" stop-color="#c9952c"/>' +
+            '<stop offset="56%" stop-color="#fff3cc"/><stop offset="82%" stop-color="#ab7b1c"/><stop offset="100%" stop-color="#f2d684"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="' + uid + '_goldInner" x1="0" y1="1" x2="1" y2="0">' +
+            '<stop offset="0%" stop-color="#d4a644"/><stop offset="50%" stop-color="#fff0bc"/><stop offset="100%" stop-color="#b58321"/>' +
+            '</linearGradient>' +
+            '</defs>' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="175" fill="url(#' + uid + '_goldOuter)"/>' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="169.5" fill="#133a22"/>' +
+            '<circle cx="' + cx + '" cy="' + cy + '" r="150.5" fill="url(#' + uid + '_goldInner)"/>' +
+            '</svg>' +
+            '</div>' +
+
+            // Layer 2: ROTATING HTML div (spins mathematically around exact 50% 50% center — ZERO wobble!)
+            '<div class="vr-sw-layer vr-sw-rotor-layer" id="' + uid + '_rotor">' +
+            '<svg viewBox="0 0 360 360" role="img" aria-label="Spin and Win Wheel">' +
+            '<defs>' + defs.join('') + '</defs>' +
+            '<g clip-path="url(#' + uid + '_innerClip)">' +
+            wedges.join('') +
+            dividers.join('') +
+            curvedTexts.join('') +
+            badges.join('') +
+            '</g>' +
+            pegs.join('') +
+            '</svg>' +
+            '</div>' +
+
+            // Layer 3: STATIC golden leaf pointer knob (ticks & sticks on each passing golden peg)
             '<svg class="vr-sw-pointer" id="' + uid + '_ptr" viewBox="0 0 60 56" aria-hidden="true">' +
             '<defs><linearGradient id="' + uid + '_lf" x1="0" y1="0" x2="1" y2="1">' +
             '<stop offset="0%" stop-color="#fff4ca"/><stop offset="50%" stop-color="#dfb14b"/><stop offset="100%" stop-color="#9a6b14"/>' +
@@ -258,23 +290,8 @@
             '<path d="M30 51 C24 38 11 26 7 15 C15 14 23 19 28 29 C23 19 25 9 30 3 C35 9 37 19 32 29 C37 19 45 14 53 15 C49 26 36 38 30 51 Z" fill="url(#' + uid + '_lf)" stroke="#7c5410" stroke-width="1.3" stroke-linejoin="round"/>' +
             '<path d="M30 47 L30 9" stroke="rgba(255,255,255,0.65)" stroke-width="1.1" stroke-linecap="round"/>' +
             '</svg>' +
-            '<svg class="vr-sw-svg" viewBox="0 0 360 360" role="img" aria-label="Spin and Win Wheel">' +
-            '<defs>' + defs.join('') + '</defs>' +
-            // Static outer brushed-gold frame + deep emerald rim track
-            '<circle cx="' + cx + '" cy="' + cy + '" r="175" fill="url(#' + uid + '_goldOuter)"/>' +
-            '<circle cx="' + cx + '" cy="' + cy + '" r="169.5" fill="#133a22"/>' +
-            '<circle cx="' + cx + '" cy="' + cy + '" r="150.5" fill="url(#' + uid + '_goldInner)"/>' +
-            // Rotating rotor (symmetric invisible anchor circle guarantees dead-center spin around 180,180)
-            '<g class="vr-sw-rotor" id="' + uid + '_rotor">' +
-            '<circle cx="' + cx + '" cy="' + cy + '" r="175" fill="none" pointer-events="none"/>' +
-            '<g clip-path="url(#' + uid + '_innerClip)">' +
-            wedges.join('') +
-            dividers.join('') +
-            contents.join('') +
-            '</g>' +
-            pegs.join('') +
-            '</g>' +
-            '</svg>' +
+
+            // Layer 4: STATIC dead-center SPIN hub button
             '<button type="button" class="vr-sw-btn" id="' + uid + '_btn" aria-label="Spin Now">' +
             '<span class="vr-sw-btn-lbl">SPIN</span>' +
             '<svg class="vr-sw-btn-arrow" viewBox="0 0 64 20" fill="none">' +
@@ -324,29 +341,26 @@
                 function animate(now) {
                     var elapsed = now - startTime;
                     var t = Math.min(elapsed / duration, 1);
-                    // Smooth quintic ease-out for thrilling slow-down near pegs
                     var eased = 1 - Math.pow(1 - t, 4.2);
                     currentDeg = startDeg + totalDelta * eased;
 
+                    // Pure CSS rotation on the square HTML rotor layer — locked at exact 50% 50%!
                     if (rotor) {
-                        rotor.setAttribute('transform', 'rotate(' + currentDeg.toFixed(2) + ' ' + cx + ' ' + cy + ')');
+                        rotor.style.transform = 'rotate(' + currentDeg.toFixed(2) + 'deg)';
                     }
 
-                    // Detect golden peg collision under top pointer knob (0°)!
+                    // Peg collision & stick-and-snap pointer physics
                     var curPegIdx = Math.floor((currentDeg + pegStep * 0.5) / pegStep);
                     if (curPegIdx !== lastPegIndex) {
                         lastPegIndex = curPegIdx;
-                        // Deflect knob sharply as peg catches it; hold slightly longer when spinning slowly!
                         var intensity = 0.65 + (1 - Math.pow(1 - t, 2)) * 0.55;
                         ptrAngle = -26 * Math.min(intensity, 1.15);
                         ptrVel = 0;
                         stickHold = t > 0.72 ? 3 : 1;
                         playTickSound(audioCtx);
                     } else if (stickHold > 0) {
-                        // Brief "sticking" moment against the dot before slipping free
                         stickHold--;
                     } else {
-                        // Damped spring snap-back
                         var force = -ptrAngle * 0.28;
                         ptrVel = (ptrVel + force) * 0.68;
                         ptrAngle += ptrVel;
@@ -356,7 +370,6 @@
                         }
                     }
 
-                    // Subtle anticipation bend when a dot slides right onto the flapper edge
                     var phase = (((currentDeg + pegStep * 0.5) % pegStep) + pegStep) % pegStep;
                     var nearPeg = phase < (pegStep * 0.16) && t > 0.65 && t < 0.995
                         ? -((phase / (pegStep * 0.16)) * 10)
@@ -369,7 +382,6 @@
                     if (t < 1) {
                         rafId = requestAnimationFrame(animate);
                     } else {
-                        // Final crisp settle on pointer knob
                         var settleStart = performance.now();
                         var settleFrom = ptrAngle;
                         function settle(sn) {
