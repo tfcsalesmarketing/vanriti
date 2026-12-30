@@ -90,12 +90,15 @@
 
 <div class="container py-4">
     <nav class="vr-breadcrumb mb-4" aria-label="breadcrumb">
-        <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
+        <ol class="breadcrumb mb-0 flex-nowrap flex-lg-wrap overflow-hidden">
+            <li class="breadcrumb-item flex-shrink-0"><a href="{{ route('home') }}">Home</a></li>
             @if ($category)
-                <li class="breadcrumb-item"><a href="{{ route('shop.category', $category->slug) }}">{{ $category->name }}</a></li>
+                <li class="breadcrumb-item flex-shrink-0"><a href="{{ route('shop.category', $category->slug) }}">{{ $category->name }}</a></li>
             @endif
-            <li class="breadcrumb-item active" aria-current="page">{{ $product->name }}</li>
+            <li class="breadcrumb-item active text-truncate" aria-current="page" title="{{ $product->name }}">
+                <span class="d-none d-lg-inline">{{ $product->name }}</span>
+                <span class="d-inline d-lg-none">{{ \Illuminate\Support\Str::words($product->name, 3, '...') }}</span>
+            </li>
         </ol>
     </nav>
 
