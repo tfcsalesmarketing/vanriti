@@ -18,6 +18,27 @@
 
 <footer class="vr-footer d-none d-lg-block">
     <div class="container">
+        {{-- Newsletter Bar inside Footer --}}
+        <div class="row align-items-center g-3 pb-4 mb-4" style="border-bottom: 1px solid rgba(255,255,255,0.14);">
+            <div class="col-lg-6">
+                <h3 class="h5 fw-bold mb-1" style="color: #ffffff;">Stay updated with {{ store_name() }}</h3>
+                <p class="small mb-0" style="color: #c6d2c2;">Get product launch updates, skincare guides and subscriber-only offers in your inbox.</p>
+            </div>
+            <div class="col-lg-6">
+                <form class="d-flex gap-2 ms-lg-auto" style="max-width: 460px;" action="{{ route('newsletter.subscribe') }}" method="POST" novalidate>
+                    @csrf
+                    <div class="flex-grow-1">
+                        <label for="vrFooterNewsletterEmail" class="visually-hidden">Your email address</label>
+                        <input type="email" id="vrFooterNewsletterEmail" name="email" class="form-control form-control-sm py-2" placeholder="Your email address" aria-label="Your email address" autocomplete="email" required>
+                        <div class="invalid-feedback"></div>
+                    </div>
+                    <button type="submit" class="btn btn-vr btn-sm px-3 text-nowrap">
+                        <i class="bi bi-send me-1" aria-hidden="true"></i>Subscribe
+                    </button>
+                </form>
+            </div>
+        </div>
+
         <div class="row g-4">
             <div class="col-lg-4">
                 <a href="{{ route('home') }}" class="vr-footer-brand mb-3" aria-label="{{ store_name() }} Home">

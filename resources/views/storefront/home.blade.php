@@ -673,27 +673,7 @@ document.addEventListener('DOMContentLoaded', function () {
     </section>
 @endif
 
-<section class="vr-section pt-0">
-    <div class="container">
-        <div class="vr-cta-band p-4 p-md-5 text-center vr-animate-in">
-            <div class="cta-inner">
-                <h2 class="vr-section-title mb-2">Stay updated with {{ store_name() }}</h2>
-                <p class="vr-section-sub mx-auto mb-4" style="max-width:520px;">Get product launch updates, skincare guides and subscriber-only offers in your inbox.</p>
-                <form class="mx-auto d-flex gap-2" style="max-width:460px;" action="{{ route('newsletter.subscribe') }}" method="POST" novalidate>
-                    @csrf
-                    <div class="flex-grow-1">
-                        <label for="vrNewsletterEmail" class="visually-hidden">Your email address</label>
-                        <input type="email" id="vrNewsletterEmail" name="email" class="form-control" placeholder="Your email address" aria-label="Your email address" autocomplete="email">
-                        <div class="invalid-feedback"></div>
-                    </div>
-                    <button type="submit" class="btn btn-vr text-nowrap">
-                        <i class="bi bi-send me-1" aria-hidden="true"></i>Subscribe
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-</section>
+@include('storefront.partials.home-faq')
 
 @push('scripts')
 <script nonce="{{ $cspNonce }}">
