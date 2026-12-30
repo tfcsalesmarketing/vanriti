@@ -297,6 +297,56 @@
             @endif
 
             @php
+                $productProblems = $product->problems()
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get();
+            @endphp
+            @if($productProblems->isNotEmpty())
+                <style>
+                    .vr-pdp-prob-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+                    .vr-pdp-prob-pill {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        padding: 4px 12px 4px 5px;
+                        border-radius: 999px;
+                        background: #f4f7f2;
+                        border: 1px solid #d5e1d1;
+                        color: #1e351e;
+                        font-size: 0.78rem;
+                        font-weight: 600;
+                        line-height: 1.2;
+                        cursor: default;
+                        user-select: none;
+                    }
+                    .vr-pdp-prob-pill.no-img { padding-left: 12px; }
+                    .vr-pdp-prob-pill img {
+                        width: 22px;
+                        height: 22px;
+                        border-radius: 50%;
+                        object-fit: cover;
+                        border: 1px solid #c9d8c4;
+                        flex-shrink: 0;
+                    }
+                </style>
+                <div class="mb-3" id="vrPdpProblems">
+                    <div class="small fw-semibold text-muted mb-2">Helps With:</div>
+                    <div class="vr-pdp-prob-wrap">
+                        @foreach($productProblems as $prob)
+                            <span class="vr-pdp-prob-pill {{ $prob->image ? '' : 'no-img' }}" @if($prob->subtitle) title="{{ $prob->subtitle }}" @endif>
+                                @if($prob->image)
+                                    <img src="{{ image_url($prob->image) }}" alt="{{ $prob->name }}" loading="lazy">
+                                @endif
+                                <span>{{ $prob->name }}</span>
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @php
                 $productIngredients = $product->ingredients()
                     ->where('is_active', true)
                     ->orderBy('sort_order')
