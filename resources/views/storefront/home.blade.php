@@ -123,6 +123,8 @@
 
 @include('storefront.partials.shop-by-ingredient')
 
+@include('storefront.partials.shop-by-problem')
+
 @php
     $slot1Banner = $sectionBanners->get('home_slot_1') ?? $sectionBanners->get('after_featured');
     $slot2Banner = $sectionBanners->get('home_slot_2') ?? $sectionBanners->get('after_bestsellers');

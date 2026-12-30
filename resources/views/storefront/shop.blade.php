@@ -8,6 +8,10 @@
         $flagTitle = 'Bestsellers';
     } elseif (!empty($isNewArrival)) {
         $flagTitle = 'New Arrivals';
+    } elseif (!empty($activeProblem)) {
+        $flagTitle = $activeProblem->name;
+    } elseif (!empty($activeIngredient)) {
+        $flagTitle = $activeIngredient->name;
     }
 
     $pageTitle = $query !== ''
@@ -18,6 +22,8 @@
         || !empty($isFeatured)
         || !empty($isBestseller)
         || !empty($isNewArrival)
+        || !empty($activeProblem)
+        || !empty($activeIngredient)
         || $sort !== ''
         || $selectedCategories !== []
         || $minPrice !== ''
@@ -103,6 +109,12 @@
                                 <input type="hidden" name="is_bestseller" value="1">
                             @elseif (!empty($isNewArrival))
                                 <input type="hidden" name="is_new_arrival" value="1">
+                            @endif
+                            @if (!empty($activeProblem))
+                                <input type="hidden" name="problem" value="{{ $activeProblem->slug }}">
+                            @endif
+                            @if (!empty($activeIngredient))
+                                <input type="hidden" name="ingredient" value="{{ $activeIngredient->slug }}">
                             @endif
 
                             <div class="mb-3">

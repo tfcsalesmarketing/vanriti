@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Ingredient;
+use App\Models\Problem;
 use App\Models\Product;
 use App\Services\SearchService;
 use Illuminate\Http\Request;
@@ -35,6 +37,13 @@ class ShopController extends Controller
             ->orderBy('sort_order')
             ->get();
 
+        $activeProblem = ! empty($filters['problem'])
+            ? Problem::where('slug', $filters['problem'])->first()
+            : null;
+        $activeIngredient = ! empty($filters['ingredient'])
+            ? Ingredient::where('slug', $filters['ingredient'])->first()
+            : null;
+
         return view('storefront.shop', [
             'products' => $products,
             'query' => $query,
@@ -43,6 +52,8 @@ class ShopController extends Controller
             'isFeatured' => $isFeatured,
             'isBestseller' => $isBestseller,
             'isNewArrival' => $isNewArrival,
+            'activeProblem' => $activeProblem,
+            'activeIngredient' => $activeIngredient,
             'selectedCategories' => array_values(array_filter((array) $request->input('category'))),
             'minPrice' => $request->query('min_price', ''),
             'maxPrice' => $request->query('max_price', ''),
@@ -79,6 +90,7 @@ class ShopController extends Controller
         return [
             'category' => array_values(array_filter((array) $request->input('category'))),
             'ingredient' => $request->query('ingredient', ''),
+            'problem' => $request->query('problem', ''),
             'min_price' => $request->query('min_price'),
             'max_price' => $request->query('max_price'),
             'sort' => $request->query('sort', ''),
@@ -112,6 +124,11 @@ class ShopController extends Controller
         $ingredientSlug = trim((string) $request->query('ingredient', ''));
         if ($ingredientSlug !== '') {
             $queryBuilder->whereHas('ingredients', fn ($ing) => $ing->where('slug', $ingredientSlug));
+        }
+
+        $problemSlug = trim((string) $request->query('problem', ''));
+        if ($problemSlug !== '') {
+            $queryBuilder->whereHas('problems', fn ($prob) => $prob->where('slug', $problemSlug));
         }
 
         $minPrice = $request->query('min_price');

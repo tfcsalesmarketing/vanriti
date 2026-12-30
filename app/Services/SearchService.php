@@ -59,6 +59,11 @@ class SearchService
             $queryBuilder->whereHas('ingredients', fn ($ing) => $ing->where('slug', $ingSlug));
         }
 
+        if (! empty($filters['problem'])) {
+            $probSlug = trim((string) $filters['problem']);
+            $queryBuilder->whereHas('problems', fn ($prob) => $prob->where('slug', $probSlug));
+        }
+
         $minPrice = $filters['min_price'] ?? null;
         $maxPrice = $filters['max_price'] ?? null;
         if (($minPrice !== null && $minPrice !== '') || ($maxPrice !== null && $maxPrice !== '')) {
