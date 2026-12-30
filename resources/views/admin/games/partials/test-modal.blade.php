@@ -21,7 +21,7 @@
     .vr-fv-box { cursor: pointer; border: 2px dashed #263D25; border-radius: 14px; padding: 14px 8px; transition: transform .2s, background .2s; background: #f8faf8; }
     .vr-fv-box:hover { transform: translateY(-3px); background: #eaf3ea; }
 </style>
-<script src="{{ asset('js/vr-spin-wheel.js') }}?v=1.1" nonce="{{ $cspNonce }}"></script>
+<script src="{{ asset('js/vr-spin-wheel.js') }}?v=1.3" nonce="{{ $cspNonce }}"></script>
 
 {{-- Step 1 & 2: Play Game -> Reward Preview Modal (Mirrors Storefront #vrFirstVisitGamesModal) --}}
 <div class="modal fade vr-test-modal" id="vrTestGameModal" tabindex="-1" aria-hidden="true">

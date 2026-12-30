@@ -136,7 +136,7 @@
     </div>
 </div>
 
-<script src="{{ asset('js/vr-spin-wheel.js') }}?v=1.1" nonce="{{ $cspNonce ?? '' }}"></script>
+<script src="{{ asset('js/vr-spin-wheel.js') }}?v=1.3" nonce="{{ $cspNonce ?? '' }}"></script>
 <script nonce="{{ $cspNonce ?? '' }}">
 (function() {
     const csrf = '{{ csrf_token() }}';
