@@ -42,13 +42,26 @@ class NewsletterController extends Controller
             $existing = Newsletter::where('email', $email)->first();
 
             if (! $existing) {
-                return back()->with('error', 'We could not save your subscription right now. Please try again.');
+                $err = 'We could not save your subscription right now. Please try again.';
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['ok' => false, 'message' => $err], 500);
+                }
+
+                return back()->with('error', $err);
             }
 
             $existing->update([
                 'is_subscribed' => true,
                 'subscribed_at' => now(),
                 'unsubscribed_at' => null,
+            ]);
+        }
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'ok' => true,
+                'title' => 'Subscribed Successfully!',
+                'message' => 'Thank you for subscribing to ' . store_name() . '. Product launches, Ayurvedic guides, and exclusive offers will be delivered to your inbox.',
             ]);
         }
 

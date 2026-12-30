@@ -307,7 +307,7 @@
                     <div class="vr-sidebar-newsletter">
                         <h5>Subscribe for Updates</h5>
                         <p>Skincare guides, haircare tips, and product launches delivered to your inbox.</p>
-                        <form action="{{ route('newsletter.subscribe') }}" method="POST">
+                        <form action="{{ route('newsletter.subscribe') }}" method="POST" novalidate data-vr-ajax-modal="newsletter">
                             @csrf
                             <input type="email" name="email" required placeholder="Enter your email..." class="form-control" aria-label="Email Address">
                             <button type="submit" class="btn-subscribe">Subscribe Free</button>

@@ -176,7 +176,7 @@
                     </p>
                 </div>
                 <div class="col-lg-6">
-                    <form action="{{ route('newsletter.subscribe') }}" method="POST" class="vr-newsletter-form">
+                    <form action="{{ route('newsletter.subscribe') }}" method="POST" class="vr-newsletter-form" novalidate data-vr-ajax-modal="newsletter">
                         @csrf
                         <div class="input-group">
                             <input type="email" name="email" required placeholder="Enter your email address..." class="form-control" aria-label="Email Address">

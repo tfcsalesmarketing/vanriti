@@ -79,7 +79,7 @@
             <div class="col-lg-7">
                 <div class="vr-card p-4">
                     <h5 class="fw-bold mb-4" style="color:var(--vr-green-dark);">Send a Message</h5>
-                    <form action="{{ route('contact.store') }}" method="POST" novalidate>
+                    <form action="{{ route('contact.store') }}" method="POST" novalidate data-vr-ajax-modal="contact">
                         @csrf
                         <div class="row g-3">
                             <div class="col-md-6">

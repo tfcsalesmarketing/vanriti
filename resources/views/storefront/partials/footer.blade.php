@@ -25,7 +25,7 @@
                 <p class="small mb-0" style="color: #c6d2c2;">Get product launch updates, skincare guides and subscriber-only offers in your inbox.</p>
             </div>
             <div class="col-lg-6">
-                <form class="d-flex gap-2 ms-lg-auto" style="max-width: 460px;" action="{{ route('newsletter.subscribe') }}" method="POST" novalidate>
+                <form class="d-flex gap-2 ms-lg-auto" style="max-width: 460px;" action="{{ route('newsletter.subscribe') }}" method="POST" novalidate data-vr-ajax-modal="newsletter">
                     @csrf
                     <div class="flex-grow-1">
                         <label for="vrFooterNewsletterEmail" class="visually-hidden">Your email address</label>

@@ -1012,6 +1012,120 @@
     })();
     </script>
     @endif
+    {{-- Reusable AJAX Success Modal (Newsletter & Contact Enquiry) --}}
+    <div class="modal fade" id="vrActionSuccessModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-body text-center p-4 p-md-5">
+                    <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle" style="width: 68px; height: 68px; background: rgba(38, 61, 37, 0.1); color: #263D25;">
+                        <i class="bi bi-check-lg" style="font-size: 2.2rem;"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2" id="vrActionSuccessTitle" style="color: #263D25;">Success!</h4>
+                    <p class="text-muted small mb-4" id="vrActionSuccessMessage" style="line-height: 1.6;"></p>
+                    <button type="button" class="btn btn-vr w-100 py-2 fw-semibold rounded-pill" data-bs-dismiss="modal">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script nonce="{{ $cspNonce }}">
+    (function () {
+        document.addEventListener('submit', function (e) {
+            var form = e.target.closest('form[data-vr-ajax-modal]');
+            if (!form) return;
+
+            e.preventDefault();
+
+            var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+            var originalHtml = submitBtn ? submitBtn.innerHTML : '';
+
+            // Clear previous validation states
+            form.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
+            form.querySelectorAll('.invalid-feedback').forEach(function (el) { el.textContent = ''; });
+            var prevErr = form.querySelector('.vr-ajax-form-error');
+            if (prevErr) prevErr.remove();
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Sending...';
+            }
+
+            fetch(form.getAttribute('action'), {
+                method: (form.getAttribute('method') || 'POST').toUpperCase(),
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: new FormData(form),
+                credentials: 'same-origin'
+            })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (data) {
+                    return { ok: res.ok, status: res.status, data: data };
+                });
+            })
+            .then(function (result) {
+                if (result.ok && result.data && result.data.ok !== false) {
+                    form.reset();
+                    var titleEl = document.getElementById('vrActionSuccessTitle');
+                    var msgEl = document.getElementById('vrActionSuccessMessage');
+                    var fallbackTitle = form.getAttribute('data-vr-ajax-modal') === 'contact'
+                        ? 'Enquiry Received!'
+                        : 'Subscribed Successfully!';
+                    if (titleEl) titleEl.textContent = result.data.title || fallbackTitle;
+                    if (msgEl) msgEl.textContent = result.data.message || 'Your request has been submitted successfully.';
+
+                    var modalEl = document.getElementById('vrActionSuccessModal');
+                    if (modalEl && window.bootstrap) {
+                        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    }
+                    return;
+                }
+
+                if (result.status === 422 && result.data && result.data.errors) {
+                    var errors = result.data.errors;
+                    var firstMsg = '';
+                    Object.keys(errors).forEach(function (field) {
+                        var msg = (errors[field] && errors[field][0]) ? errors[field][0] : 'Invalid value.';
+                        if (!firstMsg) firstMsg = msg;
+                        var input = form.querySelector('[name="' + field + '"]');
+                        if (input) {
+                            input.classList.add('is-invalid');
+                            var fb = input.parentElement ? input.parentElement.querySelector('.invalid-feedback') : null;
+                            if (fb) fb.textContent = msg;
+                        }
+                    });
+                    if (!form.querySelector('.invalid-feedback') && firstMsg) {
+                        var box = document.createElement('div');
+                        box.className = 'vr-ajax-form-error small text-danger mt-2';
+                        box.textContent = firstMsg;
+                        form.appendChild(box);
+                    }
+                    return;
+                }
+
+                var errMsg = (result.data && result.data.message) ? result.data.message : 'Something went wrong. Please try again.';
+                var errBox = document.createElement('div');
+                errBox.className = 'vr-ajax-form-error small text-danger mt-2';
+                errBox.textContent = errMsg;
+                form.appendChild(errBox);
+            })
+            .catch(function () {
+                var errBox = document.createElement('div');
+                errBox.className = 'vr-ajax-form-error small text-danger mt-2';
+                errBox.textContent = 'Network error. Please check your connection and try again.';
+                form.appendChild(errBox);
+            })
+            .finally(function () {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalHtml;
+                }
+            });
+        });
+    })();
+    </script>
+
     @stack('scripts')
     <script id="merchantWidgetScript" src="https://www.gstatic.com/shopping/merchant/merchantwidget.js" defer nonce="{{ $cspNonce }}"></script>
     <script nonce="{{ $cspNonce }}">

@@ -27,6 +27,14 @@ class ContactController extends Controller
             'status' => 'new',
         ]);
 
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'ok' => true,
+                'title' => 'Enquiry Received!',
+                'message' => 'Thank you for contacting ' . store_name() . '. Our team has received your message and will get back to you within 1 business day.',
+            ]);
+        }
+
         return back()->with('success', 'Thanks, we\'ll get back to you within 1 business day.');
     }
 }
