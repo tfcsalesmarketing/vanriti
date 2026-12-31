@@ -30,7 +30,7 @@
             @endif
         @endif
         <div class="btn-group">
-            <a href="{{ route('admin.orders.invoice', ['order' => $order->id, 'v' => $order->invoice_generated_at?->timestamp ?? time()]) }}" class="btn btn-sm btn-outline-dark" target="_blank" title="View A4 PDF Invoice">
+            <a href="{{ $order->invoice_url ? $order->invoiceUrl() : route('admin.orders.invoice', ['order' => $order->id, 'v' => $order->invoice_generated_at?->timestamp ?? time()]) }}" class="btn btn-sm btn-outline-dark" target="_blank" title="{{ $order->invoice_url ? 'View Invoice on S3 CDN' : 'View A4 PDF Invoice' }}">
                 <i class="bi bi-file-earmark-pdf me-1 text-danger"></i>Tax Invoice (PDF)
             </a>
             <button type="button" class="btn btn-sm btn-outline-dark dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">

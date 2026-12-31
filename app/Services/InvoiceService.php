@@ -75,15 +75,23 @@ class InvoiceService
         $invoiceUrl = null;
         $storedDisk = 'public';
 
-        // Attempt S3 storage if configured
+        // Attempt S3 storage if configured (no ACL: bucket uses BucketOwnerEnforced)
         if ($this->isS3Configured()) {
             try {
-                Storage::disk('s3')->put($path, $pdfOutput, [
-                    'visibility' => 'public',
+                $uploaded = Storage::disk('s3')->put($path, $pdfOutput, [
+                    'ContentType' => 'application/pdf',
                     'CacheControl' => 'no-cache, no-store, must-revalidate, max-age=0',
                 ]);
-                $storedDisk = 's3';
-                $invoiceUrl = Storage::disk('s3')->url($path);
+
+                if ($uploaded) {
+                    $storedDisk = 's3';
+                    $invoiceUrl = Storage::disk('s3')->url($path);
+                } else {
+                    Log::warning('InvoiceService: S3 put() returned false, using local public disk fallback.', [
+                        'order' => $order->order_number,
+                        'path' => $path,
+                    ]);
+                }
             } catch (\Throwable $e) {
                 Log::warning('InvoiceService: S3 upload failed, using local public disk fallback.', [
                     'order' => $order->order_number,

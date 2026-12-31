@@ -65,6 +65,15 @@ class SyncFastCheckoutOrdersCommand extends Command
                     continue;
                 }
 
+                // Also skip orders previously imported & later deleted from `orders`
+                $registryKeys = array_values(array_unique(array_filter(array_merge(
+                    array_map(fn (string $id) => 'fc_ord_'.$id, $ids),
+                    $cartId !== '' ? ['fc_cart_'.$cartId] : []
+                ))));
+                if ($registryKeys !== [] && \App\Models\WhatsAppWebhookLog::whereIn('message_id', $registryKeys)->where('event_type', 'fc_order_imported')->exists()) {
+                    continue;
+                }
+
                 try {
                     $details = $fastCheckout->fetchOrderDetails($srOrderId);
                     if (! ($details['ok'] ?? false) || ! is_array($details['result'] ?? null)) {

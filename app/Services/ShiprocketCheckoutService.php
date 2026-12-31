@@ -625,6 +625,25 @@ class ShiprocketCheckoutService
             ];
         }
 
+        // Helper closure: permanent marker check (survives deleting rows from `orders` table!)
+        $registryKeys = array_values(array_unique(array_filter(array_merge(
+            array_map(fn (string $id) => 'fc_ord_'.$id, $candidateIds),
+            $rawCartId !== '' ? ['fc_cart_'.$rawCartId] : []
+        ))));
+
+        $wasEverImported = function () use ($registryKeys): bool {
+            if ($registryKeys === []) {
+                return false;
+            }
+            try {
+                return \App\Models\WhatsAppWebhookLog::whereIn('message_id', $registryKeys)
+                    ->where('event_type', 'fc_order_imported')
+                    ->exists();
+            } catch (\Throwable) {
+                return false;
+            }
+        };
+
         // Short-circuit duplicate webhooks / cron syncs BEFORE locking or hitting DB writes
         if ($existingFast = $findExistingOrder(false)) {
             Log::info('Fast Checkout: duplicate/existing order skipped (never re-created)', [
@@ -638,12 +657,39 @@ class ShiprocketCheckoutService
             return ['status' => 'duplicate', 'order' => $existingFast, 'created' => false];
         }
 
-        $result = DB::transaction(function () use ($payload, $srOrderId, $sourceContext, $findExistingOrder) {
-            $existing = $findExistingOrder(true);
+        if ($wasEverImported()) {
+            Log::info('Fast Checkout: previously imported order (deleted or archived) skipped forever', [
+                'source' => $sourceContext,
+                'candidate_ids' => $candidateIds,
+                'cart_id' => $rawCartId,
+            ]);
 
-            if ($existing) {
-                return ['status' => 'duplicate', 'order' => $existing, 'created' => false];
+            return ['status' => 'duplicate', 'order' => null, 'created' => false];
+        }
+
+        // Atomic cross-request lock so simultaneous redirect + webhook CANNOT create 2 orders
+        $lockKey = 'fc_reconcile_'.md5(implode('|', $candidateIds ?: [$rawCartId]));
+        $lock = \Illuminate\Support\Facades\Cache::lock($lockKey, 20);
+        if (! $lock->get()) {
+            usleep(400000);
+            if ($existingAfterWait = $findExistingOrder(false)) {
+                return ['status' => 'duplicate', 'order' => $existingAfterWait, 'created' => false];
             }
+
+            return ['status' => 'duplicate', 'order' => null, 'created' => false];
+        }
+
+        try {
+            $result = DB::transaction(function () use ($payload, $srOrderId, $sourceContext, $findExistingOrder, $registryKeys, $wasEverImported) {
+                $existing = $findExistingOrder(true);
+
+                if ($existing) {
+                    return ['status' => 'duplicate', 'order' => $existing, 'created' => false];
+                }
+
+                if ($wasEverImported()) {
+                    return ['status' => 'duplicate', 'order' => null, 'created' => false];
+                }
 
             $shipAddr = is_array($payload['shipping_address'] ?? null) ? $payload['shipping_address'] : [];
             $billAddr = is_array($payload['billing_address'] ?? null) ? $payload['billing_address'] : $shipAddr;
@@ -915,8 +961,29 @@ class ShiprocketCheckoutService
             // Clear user's cart so checked-out items don't linger in bag
             $this->clearCustomerCart($user, $payload);
 
+            // Permanently record every ID for this Fast Checkout order so deleting it
+            // from `orders` can NEVER cause webhooks or the 15-min cron to re-create it.
+            try {
+                foreach ($registryKeys as $rKey) {
+                    \App\Models\WhatsAppWebhookLog::firstOrCreate(
+                        ['message_id' => $rKey],
+                        [
+                            'from_phone' => (string) ($cleanPhone ?: 'system'),
+                            'event_type' => 'fc_order_imported',
+                            'payload' => ['order_number' => $order->order_number, 'source' => $sourceContext],
+                            'processed' => true,
+                        ]
+                    );
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Fast Checkout registry log failed', ['error' => $e->getMessage()]);
+            }
+
             return ['status' => 'created', 'order' => $order->fresh(['items', 'user']), 'created' => true];
-        });
+            });
+        } finally {
+            optional($lock)->release();
+        }
 
         /** @var Order $order */
         $order = $result['order'];

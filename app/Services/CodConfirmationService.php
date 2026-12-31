@@ -75,6 +75,10 @@ class CodConfirmationService
             return ['success' => false, 'message' => 'No mobile number found on order.'];
         }
 
+        if (! $forceCodPrompt && $this->alreadySentForOrder($order->order_number, 'cod_prompt')) {
+            return ['success' => true, 'skipped' => true, 'message' => 'COD confirmation prompt already sent.'];
+        }
+
         $name = $order->shipping_name ?: 'Valued Customer';
         $amount = format_price($order->grand_total);
         $orderNumber = $order->order_number;
@@ -175,6 +179,14 @@ class CodConfirmationService
     {
         if (in_array($order->order_status, ['cancelled', 'delivered'], true)) {
             return ['success' => false, 'message' => 'Order is already '.$order->order_status.'.'];
+        }
+
+        // Strict duplicate guard: never send the prepaid offer twice for the same order
+        if ($this->alreadySentForOrder($order->order_number, 'cod_prepaid_offer')
+            || ! \Illuminate\Support\Facades\Cache::add('wa_prepaid_offer_'.$order->id, 1, now()->addHours(24))) {
+            Log::info('COD->Prepaid offer skipped (already sent for order)', ['order' => $order->order_number]);
+
+            return ['success' => true, 'skipped' => true, 'message' => 'Prepaid offer already sent.'];
         }
 
         $phone = $this->resolveOrderPhone($order);
