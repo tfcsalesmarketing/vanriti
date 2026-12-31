@@ -530,9 +530,15 @@ class EkartService
         $payload = [
             'seller_name' => mb_substr($sellerName, 0, 100),
             'seller_address' => mb_substr($sellerAddress, 0, 250),
+            'seller_gst_tin' => $sellerGstin,
+            'seller_gst_amount' => round((float) ($order->cgst_amount ?? 0) + (float) ($order->sgst_amount ?? 0), 2),
+            'consignee_gst_amount' => 0,
+            'integrated_gst_amount' => round((float) ($order->igst_amount ?? 0), 2),
             'order_number' => (string) $order->order_number,
             'invoice_number' => $invoiceNumber,
             'invoice_date' => $invoiceDate,
+            'document_number' => $invoiceNumber,
+            'document_date' => $invoiceDate,
             'consignee_name' => mb_substr((string) $order->shipping_name, 0, 100),
             'products_desc' => $desc,
             'payment_mode' => $isCod ? 'COD' : 'Prepaid',
@@ -566,13 +572,6 @@ class EkartService
                 'name' => $returnAlias,
             ],
         ];
-
-        if ($sellerGstin !== '') {
-            $payload['seller_gst_tin'] = $sellerGstin;
-        }
-        if ((float) ($order->igst_amount ?? 0) > 0) {
-            $payload['integrated_gst_amount'] = round((float) $order->igst_amount, 2);
-        }
 
         $response = $this->request('PUT', '/api/v1/package/create', $payload);
 
@@ -659,16 +658,23 @@ class EkartService
             'seller_name' => store_name(),
             'seller_address' => trim((string) preg_replace('/\s+/', ' ', (string) setting('store_address', store_name()))),
             'seller_gst_tin' => trim((string) setting('gst_number', '')),
+            'seller_gst_amount' => 0,
+            'consignee_gst_amount' => 0,
+            'integrated_gst_amount' => round((float) ($order->igst_amount ?? 0), 2),
             'order_number' => (string) $returnRequest->return_number,
             'invoice_number' => (string) ($order->invoice_number ?: $order->order_number),
             'invoice_date' => now()->format('Y-m-d'),
+            'document_number' => (string) ($order->invoice_number ?: $order->order_number),
+            'document_date' => now()->format('Y-m-d'),
             'consignee_name' => (string) $order->shipping_name,
             'products_desc' => mb_substr($desc !== '' ? $desc : 'Return Pickup', 0, 200),
             'payment_mode' => 'Pickup',
             'category_of_goods' => 'Ayurvedic Skincare & Haircare',
             'hsn_code' => '3304',
             'total_amount' => round((float) $order->grand_total, 2),
+            'tax_value' => round((float) ($order->tax_amount ?? 0), 2),
             'taxable_amount' => round((float) ($order->taxable_amount ?: $order->grand_total), 2),
+            'commodity_value' => (string) round((float) $order->grand_total, 2),
             'cod_amount' => 0,
             'quantity' => max(1, (int) $returnRequest->items->sum('quantity')),
             'weight' => $weight,
