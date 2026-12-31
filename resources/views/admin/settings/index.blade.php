@@ -488,9 +488,19 @@
 
                 {{-- Card 3: Real-Time Webhook Sync --}}
                 <div class="card table-card mb-3">
-                    <div class="card-header d-flex align-items-center gap-2 py-2.5">
-                        <i class="bi bi-broadcast text-primary"></i>
-                        <span>Real-Time Webhook Sync</span>
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2.5">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-broadcast text-primary"></i>
+                            <span>Real-Time Webhook Sync</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0.5 px-2" id="btnListEkartWebhooks">
+                                <i class="bi bi-list-check me-1"></i>Check Registered
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0.5 px-2" id="btnRegisterEkartWebhook">
+                                <i class="bi bi-cloud-plus me-1"></i>Register in Ekart
+                            </button>
+                        </div>
                     </div>
                     <div class="card-body p-3">
                         <div class="row g-3 align-items-end">
@@ -504,15 +514,16 @@
                                     @php $renderSettingField($ekSettings['ekart_webhook_secret']); @endphp
                                 </div>
                             @endif
+                            <div class="col-12" id="ekart-webhooks-box" style="display:none;"></div>
                             <div class="col-12">
                                 <div class="alert alert-light border small mb-0 p-3 rounded-3">
-                                    <div class="fw-semibold mb-1 text-dark">Callback URL (<code>track_updated</code> topic)</div>
+                                    <div class="fw-semibold mb-1 text-dark">Callback URL (<code>track_updated</code>, <code>shipment_created</code>, <code>shipment_recreated</code>)</div>
                                     <div class="d-flex align-items-center gap-2 mt-1">
                                         <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="ekart-webhook-url">{{ $ekWhUrl }}</code>
                                         <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCopyEkartWebhook" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
                                     </div>
                                     <small class="text-muted d-block mt-1.5" style="font-size:0.72rem;">
-                                        Paste this URL in Ekart Elite &rarr; Settings &rarr; API Settings &rarr; Webhooks. Secured via <code>?token=</code>, Bearer header, or HMAC-SHA256.
+                                        Secret must be <strong>6–30 characters</strong>. Enable the toggle above, click <strong>Save All Settings</strong>, then click <strong>Register in Ekart</strong> to auto-create the webhook for live order status updates.
                                     </small>
                                 </div>
                             </div>
@@ -753,6 +764,78 @@ document.getElementById('btnCopyEkartWebhook')?.addEventListener('click', functi
     if (!txt) return;
     navigator.clipboard?.writeText(txt);
     if (typeof showToast === 'function') showToast('Ekart webhook URL copied!', 'success');
+});
+
+document.getElementById('btnListEkartWebhooks')?.addEventListener('click', function () {
+    const btn = this;
+    const orig = btn.innerHTML;
+    const box = document.getElementById('ekart-webhooks-box');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Checking…';
+
+    fetch('{{ route('admin.ekart.webhooks') }}', {
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.innerHTML = orig;
+        btn.disabled = false;
+        if (!box) return;
+        const list = (data && Array.isArray(data.webhooks)) ? data.webhooks : [];
+        box.style.display = 'block';
+        if (!list.length) {
+            box.innerHTML = '<div class="alert alert-warning small mb-0">No webhooks registered in Ekart yet. Click <strong>Register in Ekart</strong> to create one automatically.</div>';
+            return;
+        }
+        box.innerHTML = '<div class="alert alert-success-subtle border border-success-subtle small mb-0"><div class="fw-semibold mb-1">Registered Ekart Webhooks (' + list.length + '):</div>' +
+            list.map(w => '<div class="py-1 border-top"><code>' + String(w.url || '') + '</code> <span class="badge bg-success ms-1">' + (w.active ? 'Active' : 'Inactive') + '</span><div class="text-muted" style="font-size:0.72rem;">Topics: ' + (Array.isArray(w.topics) ? w.topics.join(', ') : '') + '</div></div>').join('') +
+            '</div>';
+    })
+    .catch(() => {
+        btn.innerHTML = orig;
+        btn.disabled = false;
+    });
+});
+
+document.getElementById('btnRegisterEkartWebhook')?.addEventListener('click', function () {
+    const btn = this;
+    const orig = btn.innerHTML;
+    const box = document.getElementById('ekart-webhooks-box');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Registering…';
+
+    fetch('{{ route('admin.ekart.webhooks.register') }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({})
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.innerHTML = orig;
+        btn.disabled = false;
+        if (!box) return;
+        box.style.display = 'block';
+        if (data.success) {
+            box.innerHTML = '<div class="alert alert-success small mb-0"><i class="bi bi-check-circle-fill me-1"></i>' + (data.message || 'Webhook registered!') + ' Callback: <code>' + String(data.url || '') + '</code></div>';
+            if (typeof showToast === 'function') showToast('Ekart webhook registered!', 'success');
+        } else {
+            box.innerHTML = '<div class="alert alert-danger small mb-0">' + (data.message || 'Failed to register webhook.') + '</div>';
+        }
+    })
+    .catch(err => {
+        btn.innerHTML = orig;
+        btn.disabled = false;
+        if (box) {
+            box.style.display = 'block';
+            box.innerHTML = '<div class="alert alert-danger small mb-0">Network error: ' + err.message + '</div>';
+        }
+    });
 });
 
 document.getElementById('btnTestEkart')?.addEventListener('click', function () {

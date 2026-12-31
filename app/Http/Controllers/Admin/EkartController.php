@@ -292,4 +292,48 @@ class EkartController extends Controller
 
         return response()->json($this->ekart->checkServiceability((string) $request->input('pincode')));
     }
+
+    public function webhooks(): JsonResponse
+    {
+        return response()->json($this->ekart->listWebhooks());
+    }
+
+    public function registerWebhook(Request $request): JsonResponse
+    {
+        $secret = trim((string) secret_setting('ekart_webhook_secret', ''));
+        if ($secret === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter and save an Ekart Webhook Secret (6–30 characters) first.',
+            ], 422);
+        }
+
+        $callbackUrl = rtrim((string) ($request->input('url') ?: config('app.url') ?: url('/')), '/').'/ekart/webhook';
+        $callbackUrl .= '?token='.urlencode($secret);
+
+        if (! str_starts_with(strtolower($callbackUrl), 'https://')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ekart requires a live HTTPS webhook URL (got: '.$callbackUrl.').',
+            ], 422);
+        }
+
+        $topics = ['track_updated', 'shipment_created', 'shipment_recreated'];
+        $res = $this->ekart->registerWebhook($callbackUrl, $secret, $topics, true);
+
+        if ($res['success'] ?? false) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Webhook registered in Ekart successfully!',
+                'webhook' => $res,
+                'url' => $callbackUrl,
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => $this->ekart->errorMessage($res),
+            'raw' => $res,
+        ], 422);
+    }
 }

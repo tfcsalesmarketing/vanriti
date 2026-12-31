@@ -85,12 +85,18 @@ class EkartWebhookController extends Controller
         }
 
         $signature = $request->header('x-ekart-signature')
+            ?? $request->header('x-ekart-hmac-sha256')
+            ?? $request->header('x-hmac-sha256')
             ?? $request->header('x-webhook-signature')
             ?? $request->header('x-signature');
 
         if (is_string($signature) && $signature !== '') {
-            $computed = hash_hmac('sha256', (string) $request->getContent(), $secret);
-            if (hash_equals($computed, $signature)) {
+            $rawBody = (string) $request->getContent();
+            $computedHex = hash_hmac('sha256', $rawBody, $secret);
+            $computedB64 = base64_encode(hash_hmac('sha256', $rawBody, $secret, true));
+            $sigClean = trim(preg_replace('/^sha256=/i', '', $signature));
+
+            if (hash_equals($computedHex, $sigClean) || hash_equals($computedB64, $sigClean)) {
                 return true;
             }
         }

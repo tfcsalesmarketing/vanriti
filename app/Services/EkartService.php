@@ -810,6 +810,40 @@ class EkartService
         return $response;
     }
 
+    // ── Webhook Management (/api/v2/webhook) ──────────────────────────────────
+    public function listWebhooks(): array
+    {
+        $res = $this->request('GET', '/api/v2/webhook');
+        $webhooks = array_values(array_filter($res, fn ($v, $k) => is_int($k) && is_array($v), ARRAY_FILTER_USE_BOTH));
+        if ($webhooks === [] && isset($res['data']) && is_array($res['data'])) {
+            $webhooks = array_values($res['data']);
+        }
+        $res['webhooks'] = $webhooks;
+
+        return $res;
+    }
+
+    /**
+     * @param  list<string>  $topics
+     */
+    public function registerWebhook(string $url, string $secret, array $topics = ['track_updated', 'shipment_created', 'shipment_recreated'], bool $active = true): array
+    {
+        $len = strlen($secret);
+        if ($len < 6 || $len > 30) {
+            return [
+                'success' => false,
+                'message' => 'Ekart requires the webhook secret to be between 6 and 30 characters (current length: '.$len.').',
+            ];
+        }
+
+        return $this->request('POST', '/api/v2/webhook', [
+            'url' => $url,
+            'secret' => $secret,
+            'topics' => array_values($topics),
+            'active' => $active,
+        ]);
+    }
+
     // ── Webhook Receiver (track_updated) ──────────────────────────────────────
     public function applyWebhook(array $payload): array
     {

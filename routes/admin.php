@@ -368,6 +368,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('ekart/ping', [EkartController::class, 'ping'])->name('ekart.ping');
             Route::match(['get', 'post'], 'ekart/addresses', [EkartController::class, 'addresses'])->name('ekart.addresses');
             Route::get('ekart/serviceability', [EkartController::class, 'serviceability'])->name('ekart.serviceability');
+            Route::get('ekart/webhooks', [EkartController::class, 'webhooks'])->name('ekart.webhooks');
+            Route::post('ekart/webhooks/register', [EkartController::class, 'registerWebhook'])->name('ekart.webhooks.register');
 
             Route::get('fast-checkout/ping', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'ping'])->name('fast-checkout.ping');
             Route::post('fast-checkout/sync-catalog', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'syncCatalog'])->name('fast-checkout.sync-catalog');
