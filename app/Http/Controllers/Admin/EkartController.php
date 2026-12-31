@@ -276,9 +276,16 @@ class EkartController extends Controller
         return response()->json($this->ekart->ping($creds));
     }
 
-    public function addresses(): JsonResponse
+    public function addresses(Request $request): JsonResponse
     {
-        return response()->json($this->ekart->listAddresses());
+        $creds = array_filter([
+            'base_url' => $request->input('base_url'),
+            'client_id' => $request->input('client_id'),
+            'username' => $request->input('username'),
+            'password' => $request->input('password'),
+        ], fn ($v) => is_string($v) && trim($v) !== '');
+
+        return response()->json($this->ekart->listAddresses($creds));
     }
 
     public function serviceability(Request $request): JsonResponse

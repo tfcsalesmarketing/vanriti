@@ -366,7 +366,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Ekart Logistics utilities (requires manage-shipments or manage-settings)
         Route::middleware('permission:manage-shipments,manage-settings')->group(function () {
             Route::post('ekart/ping', [EkartController::class, 'ping'])->name('ekart.ping');
-            Route::get('ekart/addresses', [EkartController::class, 'addresses'])->name('ekart.addresses');
+            Route::match(['get', 'post'], 'ekart/addresses', [EkartController::class, 'addresses'])->name('ekart.addresses');
             Route::get('ekart/serviceability', [EkartController::class, 'serviceability'])->name('ekart.serviceability');
 
             Route::get('fast-checkout/ping', [\App\Http\Controllers\Admin\FastCheckoutController::class, 'ping'])->name('fast-checkout.ping');

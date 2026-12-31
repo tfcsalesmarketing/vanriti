@@ -761,8 +761,23 @@ document.getElementById('btnFetchEkartAddresses')?.addEventListener('click', fun
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Loading…';
 
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+    const payload = {
+        base_url: document.querySelector('input[name="ekart_base_url"]')?.value?.trim() || '',
+        client_id: document.querySelector('input[name="ekart_client_id"]')?.value?.trim() || '',
+        username: document.querySelector('input[name="ekart_username"]')?.value?.trim() || '',
+        password: document.querySelector('input[name="ekart_password"]')?.value || '',
+    };
+
     fetch('{{ route('admin.ekart.addresses') }}', {
-        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload)
     })
     .then(r => r.json())
     .then(data => {

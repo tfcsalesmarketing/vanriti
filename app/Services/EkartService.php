@@ -90,8 +90,14 @@ class EkartService
         $username = $this->username($creds['username'] ?? null);
         $password = $this->password($creds['password'] ?? null);
 
-        if ($clientId === '' || $username === '' || $password === '') {
-            throw new \RuntimeException('Ekart credentials (Client ID, Username, Password) are not configured.');
+        $missing = array_values(array_filter([
+            $clientId === '' ? 'Client ID' : null,
+            $username === '' ? 'Username' : null,
+            $password === '' ? 'Password' : null,
+        ]));
+
+        if ($missing !== []) {
+            throw new \RuntimeException('Missing Ekart credential(s): '.implode(', ', $missing).'. Please enter and click Save All Settings.');
         }
 
         $cacheKey = 'ekart_token_'.md5($baseUrl.'|'.$clientId.'|'.$username);
@@ -270,9 +276,9 @@ class EkartService
     }
 
     // ── Addresses / Pickup Locations ──────────────────────────────────────────
-    public function listAddresses(): array
+    public function listAddresses(array $creds = []): array
     {
-        $res = $this->request('GET', '/api/v2/address');
+        $res = $this->request('GET', '/api/v2/address', [], [], false, $creds);
         $res['addresses'] = $this->extractAddresses($res);
 
         return $res;
