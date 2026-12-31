@@ -6,6 +6,7 @@ use App\Jobs\PushOrderToEkart;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\WhatsAppCheckoutSession;
+use App\Models\WhatsAppMessage;
 use App\Services\Payments\PaymentService;
 use App\Services\Payments\RazorpayGateway;
 use App\Services\WhatsAppChatService;
@@ -56,6 +57,10 @@ class CodConfirmationService
     {
         if (! in_array($order->payment_method, ['cod', 'partial_cod'], true)) {
             return ['success' => false, 'message' => 'Not a COD order.'];
+        }
+
+        if (in_array($order->order_status, ['cancelled', 'delivered'], true)) {
+            return ['success' => false, 'message' => 'Order is already '.$order->order_status.'.'];
         }
 
         if (! $forceCodPrompt && $order->order_status === 'pending' && $order->checkout_source !== 'whatsapp') {
@@ -168,6 +173,10 @@ class CodConfirmationService
      */
     public function dispatchPrepaidOfferPrompt(Order $order, float $discountPercent): array
     {
+        if (in_array($order->order_status, ['cancelled', 'delivered'], true)) {
+            return ['success' => false, 'message' => 'Order is already '.$order->order_status.'.'];
+        }
+
         $phone = $this->resolveOrderPhone($order);
         if ($phone === '') {
             return ['success' => false, 'message' => 'No mobile number found on order.'];
@@ -556,44 +565,61 @@ class CodConfirmationService
         }
 
         if ($order->order_status === 'cancelled') {
-            $msg = "Your order #{$orderNumber} is already cancelled.";
-            $res = $this->apiService->sendTextMessage($phone, $msg);
-            try {
-                app(WhatsAppChatService::class)->recordOutboundSystemMessage(
-                    phone: $phone,
-                    body: $msg,
-                    messageType: 'text',
-                    metaMessageId: $res['message_id'] ?? null,
-                    metadata: ['order_number' => $orderNumber, 'type' => 'cod_already_cancelled'],
-                    channel: 'vanriti',
-                    contactName: $order->shipping_name
-                );
-            } catch (\Throwable $e) {}
+            if (! $this->alreadySentForOrder($orderNumber, 'cod_already_cancelled')) {
+                $msg = "Your order #{$orderNumber} is already cancelled.";
+                $res = $this->apiService->sendTextMessage($phone, $msg);
+                try {
+                    app(WhatsAppChatService::class)->recordOutboundSystemMessage(
+                        phone: $phone,
+                        body: $msg,
+                        messageType: 'text',
+                        metaMessageId: $res['message_id'] ?? null,
+                        metadata: ['order_number' => $orderNumber, 'type' => 'cod_already_cancelled'],
+                        channel: 'vanriti',
+                        contactName: $order->shipping_name
+                    );
+                } catch (\Throwable $e) {}
+            }
+
             return true;
         }
 
-        if (! in_array($order->order_status, ['pending', 'on_hold', 'processing'])) {
-            $msg = "Your order #{$orderNumber} has already progressed to '{$order->order_status}' and cannot be cancelled automatically. Please contact our support team at care@vanriti.com.";
-            $res = $this->apiService->sendTextMessage($phone, $msg);
-            try {
-                app(WhatsAppChatService::class)->recordOutboundSystemMessage(
-                    phone: $phone,
-                    body: $msg,
-                    messageType: 'text',
-                    metaMessageId: $res['message_id'] ?? null,
-                    metadata: ['order_number' => $orderNumber, 'type' => 'cod_cannot_cancel'],
-                    channel: 'vanriti',
-                    contactName: $order->shipping_name
-                );
-            } catch (\Throwable $e) {}
+        if (! in_array($order->order_status, ['pending', 'on_hold', 'processing', 'confirmed'], true)) {
+            if (! $this->alreadySentForOrder($orderNumber, 'cod_cannot_cancel')) {
+                $msg = "Your order #{$orderNumber} has already progressed to '{$order->order_status}' and cannot be cancelled automatically. Please contact our support team at care@vanriti.com.";
+                $res = $this->apiService->sendTextMessage($phone, $msg);
+                try {
+                    app(WhatsAppChatService::class)->recordOutboundSystemMessage(
+                        phone: $phone,
+                        body: $msg,
+                        messageType: 'text',
+                        metaMessageId: $res['message_id'] ?? null,
+                        metadata: ['order_number' => $orderNumber, 'type' => 'cod_cannot_cancel'],
+                        channel: 'vanriti',
+                        contactName: $order->shipping_name
+                    );
+                } catch (\Throwable $e) {}
+            }
+
             return false;
         }
 
         try {
             $this->orderService->cancelOrder($order, 'Cancelled by customer via WhatsApp COD prompt');
         } catch (\Throwable $e) {
-            Log::error('COD cancellation error', ['order' => $orderNumber, 'error' => $e->getMessage()]);
-            return false;
+            Log::warning('COD cancelOrder guard hit; cancelling directly', ['order' => $orderNumber, 'error' => $e->getMessage()]);
+            $oldStatus = $order->order_status;
+            $order->update([
+                'order_status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancellation_reason' => 'Cancelled by customer via WhatsApp COD prompt',
+            ]);
+            OrderStatusHistory::create([
+                'order_id' => $order->id,
+                'status' => 'cancelled',
+                'old_status' => $oldStatus,
+                'description' => 'Cancelled by customer via WhatsApp COD prompt',
+            ]);
         }
 
         $this->sendCancellationReasonPrompt($order->fresh(), $phone);
@@ -604,11 +630,15 @@ class CodConfirmationService
     }
 
     /**
-     * Ask customer why they cancelled via a 5-option WhatsApp interactive list.
+     * Ask customer why they cancelled via a 5-option WhatsApp interactive list (at most once).
      */
     public function sendCancellationReasonPrompt(Order $order, string $phone): array
     {
         $orderNumber = $order->order_number;
+
+        if ($this->alreadySentForOrder($orderNumber, 'cod_cancel_reason_prompt')) {
+            return ['success' => true, 'skipped' => true];
+        }
         $bodyText = "Your Vanriti order #{$orderNumber} has been *CANCELLED* as requested. No parcel will be dispatched.\n\nCould you please tell us why you cancelled? Tap *Select Reason* below:";
 
         $rows = [];
@@ -680,10 +710,37 @@ class CodConfirmationService
             return false;
         }
 
+        // Ensure the order is actually cancelled in DB with remark (if not already cancelled or dispatched)
+        if ($order->order_status !== 'cancelled' && ! in_array($order->order_status, ['shipped', 'out_for_delivery', 'delivered'], true)) {
+            try {
+                $this->orderService->cancelOrder($order, "Cancelled by customer via WhatsApp: {$reasonLabel}");
+                $order->refresh();
+            } catch (\Throwable $e) {
+                Log::warning('COD cancel reason: cancelOrder fallback used', ['order' => $orderNumber, 'error' => $e->getMessage()]);
+                $oldStatus = $order->order_status;
+                $order->update([
+                    'order_status' => 'cancelled',
+                    'cancelled_at' => now(),
+                ]);
+                OrderStatusHistory::create([
+                    'order_id' => $order->id,
+                    'status' => 'cancelled',
+                    'old_status' => $oldStatus,
+                    'description' => "Cancelled by customer via WhatsApp: {$reasonLabel}",
+                ]);
+                $order->refresh();
+            }
+        }
+
         $order->update([
             'cancellation_reason' => $reasonLabel,
             'internal_notes' => trim(($order->internal_notes ? $order->internal_notes."\n" : '').'['.now()->format('d M Y H:i')."] Customer cancellation reason via WhatsApp: {$reasonLabel}"),
         ]);
+
+        // Only send thank-you acknowledgement once per order (blocks duplicate webhook loops)
+        if ($this->alreadySentForOrder($orderNumber, 'cod_cancel_reason_saved')) {
+            return true;
+        }
 
         OrderStatusHistory::create([
             'order_id' => $order->id,
@@ -720,6 +777,14 @@ class CodConfirmationService
         ]);
 
         return true;
+    }
+
+    protected function alreadySentForOrder(string $orderNumber, string $type): bool
+    {
+        return WhatsAppMessage::where('direction', 'outbound')
+            ->where('metadata->order_number', $orderNumber)
+            ->where('metadata->type', $type)
+            ->exists();
     }
 
     protected function resolveOrderPhone(Order $order): string

@@ -29,6 +29,7 @@ class SendAbandonedCheckoutReminders extends Command
         // and have not received a recovery reminder yet.
         $orders = Order::query()
             ->where('payment_method', 'razorpay')
+            ->whereNotIn('order_status', ['cancelled', 'delivered'])
             ->whereIn('payment_status', ['pending', 'processing', 'failed'])
             ->whereNull('whatsapp_recovery_sent_at')
             ->where('created_at', '<=', $minCutoff)

@@ -9,6 +9,7 @@ use App\Services\WhatsAppCloudApiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class WhatsAppWebhookController extends Controller
@@ -118,10 +119,16 @@ class WhatsAppWebhookController extends Controller
             $type = (string) ($msg['type'] ?? '');
             $waId = (string) ($changes['contacts'][0]['wa_id'] ?? $from);
 
-            // Deduplication by provider message ID
-            if ($messageId !== '' && WhatsAppWebhookLog::isDuplicate($messageId)) {
-                Log::info('WhatsApp webhook: ignoring duplicate message', ['id' => $messageId]);
-                continue;
+            // Atomic deduplication by provider message ID (blocks simultaneous Meta retries)
+            if ($messageId !== '') {
+                if (! Cache::add('wa_msg_lock_'.$messageId, 1, now()->addMinutes(10))) {
+                    Log::info('WhatsApp webhook: ignoring concurrent duplicate message', ['id' => $messageId]);
+                    continue;
+                }
+                if (WhatsAppWebhookLog::isDuplicate($messageId)) {
+                    Log::info('WhatsApp webhook: ignoring duplicate message', ['id' => $messageId]);
+                    continue;
+                }
             }
 
             WhatsAppWebhookLog::create([
