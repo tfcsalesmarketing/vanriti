@@ -42,12 +42,7 @@
             @if ($type === 'textarea')
                 <textarea name="{{ $key }}" class="form-control form-control-sm" rows="3">{{ $val }}</textarea>
             @elseif ($type === 'select')
-                @if ($key === 'ekart_service_mode')
-                    <select name="{{ $key }}" class="form-select form-select-sm">
-                        <option value="SURFACE" {{ strtoupper($val) === 'SURFACE' || blank($val) ? 'selected' : '' }}>Surface</option>
-                        <option value="EXPRESS" {{ strtoupper($val) === 'EXPRESS' ? 'selected' : '' }}>Express (Air)</option>
-                    </select>
-                @elseif ($key === 'fast_checkout_environment')
+                @if ($key === 'fast_checkout_environment')
                     <select name="{{ $key }}" class="form-select form-select-sm">
                         <option value="production" {{ $val === 'production' || blank($val) ? 'selected' : '' }}>Production (checkout-api.shiprocket.com)</option>
                         <option value="staging" {{ $val === 'staging' ? 'selected' : '' }}>Staging / Sandbox (fastrr-api-dev.pickrr.com)</option>
@@ -428,16 +423,16 @@
                     $ekSettings = $settingsGrouped['ekart']->keyBy('key');
                     $ekUpto500Keys = ['ekart_pkg_upto_500_length', 'ekart_pkg_upto_500_width', 'ekart_pkg_upto_500_height'];
                     $ekAbove500Keys = ['ekart_pkg_above_500_length', 'ekart_pkg_above_500_width', 'ekart_pkg_above_500_height'];
-                    $ekHiddenKeys = array_merge($ekUpto500Keys, $ekAbove500Keys);
-                    $ekVisibleSettings = $settingsGrouped['ekart']->reject(fn ($s) => in_array($s->key, $ekHiddenKeys, true));
                     $ekWhSecret = (string) secret_setting('ekart_webhook_secret', '');
                     $ekWhUrl = url('/ekart/webhook') . ($ekWhSecret !== '' ? '?token=' . urlencode($ekWhSecret) : '');
                 @endphp
+
+                {{-- Card 1: API Credentials & Connection --}}
                 <div class="card table-card mb-3">
                     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2.5">
                         <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-truck text-primary"></i>
-                            <span>Ekart Elite Logistics Integration</span>
+                            <i class="bi bi-key text-primary"></i>
+                            <span>API Credentials &amp; Connection</span>
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <button type="button" class="btn btn-outline-secondary btn-sm py-0.5 px-2" id="btnFetchEkartAddresses">
@@ -450,24 +445,74 @@
                     </div>
                     <div class="card-body p-3">
                         <div class="row g-3">
-                            @foreach ($ekVisibleSettings as $setting)
-                                <div class="{{ $setting->type === 'boolean' ? 'col-12 col-md-6' : ($setting->type === 'textarea' ? 'col-12' : 'col-12 col-md-4') }}">
-                                    @php $renderSettingField($setting); @endphp
+                            @if (isset($ekSettings['ekart_enabled']))
+                                <div class="col-12">
+                                    @php $renderSettingField($ekSettings['ekart_enabled']); @endphp
                                 </div>
+                            @endif
+                            @foreach (['ekart_client_id', 'ekart_username', 'ekart_password'] as $credKey)
+                                @if (isset($ekSettings[$credKey]))
+                                    <div class="col-12 col-md-4">
+                                        @php $renderSettingField($ekSettings[$credKey]); @endphp
+                                    </div>
+                                @endif
                             @endforeach
-
                             <div class="col-12" id="ekart-addresses-box" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
 
-                            <div class="col-12 mt-2">
+                {{-- Card 2: Dispatch & Warehouse --}}
+                <div class="card table-card mb-3">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2.5">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-truck text-success"></i>
+                            <span>Dispatch &amp; Warehouse Settings</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="row g-3 align-items-end">
+                            @if (isset($ekSettings['ekart_pickup_alias']))
+                                <div class="col-12 col-md-6">
+                                    @php $renderSettingField($ekSettings['ekart_pickup_alias']); @endphp
+                                </div>
+                            @endif
+                            @if (isset($ekSettings['ekart_auto_push']))
+                                <div class="col-12 col-md-6">
+                                    @php $renderSettingField($ekSettings['ekart_auto_push']); @endphp
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Card 3: Real-Time Webhook Sync --}}
+                <div class="card table-card mb-3">
+                    <div class="card-header d-flex align-items-center gap-2 py-2.5">
+                        <i class="bi bi-broadcast text-primary"></i>
+                        <span>Real-Time Webhook Sync</span>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="row g-3 align-items-end">
+                            @if (isset($ekSettings['ekart_webhook_enabled']))
+                                <div class="col-12 col-md-6">
+                                    @php $renderSettingField($ekSettings['ekart_webhook_enabled']); @endphp
+                                </div>
+                            @endif
+                            @if (isset($ekSettings['ekart_webhook_secret']))
+                                <div class="col-12 col-md-6">
+                                    @php $renderSettingField($ekSettings['ekart_webhook_secret']); @endphp
+                                </div>
+                            @endif
+                            <div class="col-12">
                                 <div class="alert alert-light border small mb-0 p-3 rounded-3">
-                                    <div class="fw-semibold mb-1 text-dark"><i class="bi bi-broadcast me-1 text-primary"></i>Ekart Webhook Callback URL (<code>track_updated</code>)</div>
-                                    <span class="text-muted" style="font-size:0.75rem;">Configure this URL in your Ekart Elite portal under Settings &rarr; API Settings &rarr; Webhooks:</span>
-                                    <div class="d-flex align-items-center gap-2 mt-1.5">
+                                    <div class="fw-semibold mb-1 text-dark">Callback URL (<code>track_updated</code> topic)</div>
+                                    <div class="d-flex align-items-center gap-2 mt-1">
                                         <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="ekart-webhook-url">{{ $ekWhUrl }}</code>
                                         <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCopyEkartWebhook" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
                                     </div>
-                                    <small class="text-muted d-block mt-1.5" style="font-size:0.72rem; line-height:1.3;">
-                                        Set <strong>Ekart Webhook Secret / Token</strong> above and save settings to secure incoming webhook callbacks (Bearer token, <code>?token=</code> query param, or HMAC-SHA256 signature).
+                                    <small class="text-muted d-block mt-1.5" style="font-size:0.72rem;">
+                                        Paste this URL in Ekart Elite &rarr; Settings &rarr; API Settings &rarr; Webhooks. Secured via <code>?token=</code>, Bearer header, or HMAC-SHA256.
                                     </small>
                                 </div>
                             </div>
@@ -475,18 +520,18 @@
                     </div>
                 </div>
 
-                {{-- Ekart Package Dimensions by Weight Slab --}}
+                {{-- Card 4: Ekart Package Dimensions by Weight Slab --}}
                 <div class="card table-card">
                     <div class="card-header d-flex justify-content-between align-items-center py-2.5">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-box-seam text-primary"></i>
                             <span>Package Dimensions (By Order Weight)</span>
                         </div>
-                        <span class="badge bg-light text-muted border">Applied Dynamically on Order Push</span>
+                        <span class="badge bg-light text-muted border fw-normal">Applied Dynamically on Order Push</span>
                     </div>
                     <div class="card-body p-3">
                         <p class="text-muted small mb-3">
-                            Order weight is summed from each product&rsquo;s weight (in grams). Ekart box dimensions are applied automatically from the matching weight slab below.
+                            Order weight is summed from each product&rsquo;s weight (in grams). Box dimensions are chosen automatically from the matching slab below.
                         </p>
                         <div class="row g-3">
                             <div class="col-12 col-lg-6">
@@ -718,7 +763,6 @@ document.getElementById('btnTestEkart')?.addEventListener('click', function () {
 
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
     const payload = {
-        base_url: document.querySelector('input[name="ekart_base_url"]')?.value?.trim() || '',
         client_id: document.querySelector('input[name="ekart_client_id"]')?.value?.trim() || '',
         username: document.querySelector('input[name="ekart_username"]')?.value?.trim() || '',
         password: document.querySelector('input[name="ekart_password"]')?.value || '',
@@ -763,7 +807,6 @@ document.getElementById('btnFetchEkartAddresses')?.addEventListener('click', fun
 
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
     const payload = {
-        base_url: document.querySelector('input[name="ekart_base_url"]')?.value?.trim() || '',
         client_id: document.querySelector('input[name="ekart_client_id"]')?.value?.trim() || '',
         username: document.querySelector('input[name="ekart_username"]')?.value?.trim() || '',
         password: document.querySelector('input[name="ekart_password"]')?.value || '',

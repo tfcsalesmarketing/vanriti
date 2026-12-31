@@ -267,7 +267,6 @@ class EkartController extends Controller
     public function ping(Request $request): JsonResponse
     {
         $creds = array_filter([
-            'base_url' => $request->input('base_url'),
             'client_id' => $request->input('client_id'),
             'username' => $request->input('username'),
             'password' => $request->input('password'),
@@ -279,7 +278,6 @@ class EkartController extends Controller
     public function addresses(Request $request): JsonResponse
     {
         $creds = array_filter([
-            'base_url' => $request->input('base_url'),
             'client_id' => $request->input('client_id'),
             'username' => $request->input('username'),
             'password' => $request->input('password'),

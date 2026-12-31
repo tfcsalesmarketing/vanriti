@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Log;
  *   GET    /api/v1/track/{id}                     -> Fetch tracking status & scan history
  *   GET    /data/v1/elite/track/{wbn}             -> Fallback tracking by waybill
  *   GET    /api/v2/serviceability/{pincode}       -> Pincode serviceability & COD check
- *   GET    /api/v2/address                        -> List registered pickup/return addresses
+ *   GET    /api/v2/addresses                      -> List registered pickup/return addresses
  *   POST   /api/v2/address                        -> Register a new pickup/return address
  */
 class EkartService
@@ -50,7 +50,7 @@ class EkartService
 
     public function baseUrl(?string $override = null): string
     {
-        $url = trim((string) ($override ?: setting('ekart_base_url', 'https://app.elite.ekartlogistics.in')));
+        $url = trim((string) ($override ?: 'https://app.elite.ekartlogistics.in'));
 
         return rtrim($url !== '' ? $url : 'https://app.elite.ekartlogistics.in', '/');
     }
@@ -261,7 +261,7 @@ class EkartService
                 return ['success' => false, 'message' => 'Could not obtain Ekart access token.'];
             }
 
-            $addrRes = $this->request('GET', '/api/v2/address', [], [], false, $creds);
+            $addrRes = $this->request('GET', '/api/v2/addresses', [], [], false, $creds);
             $addresses = $this->extractAddresses($addrRes);
 
             return [
@@ -278,7 +278,7 @@ class EkartService
     // ── Addresses / Pickup Locations ──────────────────────────────────────────
     public function listAddresses(array $creds = []): array
     {
-        $res = $this->request('GET', '/api/v2/address', [], [], false, $creds);
+        $res = $this->request('GET', '/api/v2/addresses', [], [], false, $creds);
         $res['addresses'] = $this->extractAddresses($res);
 
         return $res;
@@ -321,15 +321,24 @@ class EkartService
             ];
         }
 
+        $details = isset($res['details']) && is_array($res['details']) ? $res['details'] : [];
         $payload = isset($res['data']) && is_array($res['data']) ? $res['data'] : $res;
-        $serviceable = $this->boolFromResponse($payload, ['status', 'serviceable', 'is_serviceable', 'forward'], true);
-        $cod = $this->boolFromResponse($payload, ['cod', 'cod_available', 'is_cod'], true);
+        $serviceable = $this->boolFromResponse($payload, ['status', 'serviceable', 'is_serviceable'], true);
+        if (array_key_exists('forward_drop', $details)) {
+            $serviceable = $serviceable && (bool) $details['forward_drop'];
+        }
+        $cod = array_key_exists('cod', $details)
+            ? (bool) $details['cod']
+            : $this->boolFromResponse($payload, ['cod', 'cod_available', 'is_cod'], true);
 
         return [
             'success' => true,
             'serviceable' => $serviceable,
             'cod' => $cod,
-            'raw' => $payload,
+            'max_cod_amount' => $details['max_cod_amount'] ?? null,
+            'city' => $details['city'] ?? null,
+            'state' => $details['state'] ?? null,
+            'raw' => $res,
         ];
     }
 
@@ -365,7 +374,7 @@ class EkartService
         $order->loadMissing(['items.product', 'items.variant']);
 
         $totalWeight = 0.0;
-        $fallback = max(50.0, (float) setting('ekart_default_weight_grams', 500));
+        $fallback = 100.0;
 
         foreach ($order->items as $item) {
             $qty = max(1, (int) $item->quantity);
@@ -450,7 +459,7 @@ class EkartService
         }
 
         $pickupAlias = trim((string) setting('ekart_pickup_alias', ''));
-        $returnAlias = trim((string) setting('ekart_return_alias', '')) ?: $pickupAlias;
+        $returnAlias = $pickupAlias;
 
         if ($pickupAlias === '') {
             throw new \RuntimeException('Please configure the Ekart Pickup Location Alias in Admin → Settings → Ekart Logistics.');
@@ -479,19 +488,19 @@ class EkartService
             $order->shipping_landmark,
         ])));
 
-        $sellerName = trim((string) setting('ekart_seller_name', '')) ?: store_name();
-        $sellerAddress = trim((string) setting('ekart_seller_address', '')) ?: (string) setting('store_address', $sellerName);
-        $serviceMode = strtoupper(trim((string) setting('ekart_service_mode', 'SURFACE')));
-        if (! in_array($serviceMode, ['SURFACE', 'EXPRESS'], true)) {
-            $serviceMode = 'SURFACE';
-        }
+        $sellerName = store_name();
+        $sellerAddress = trim((string) preg_replace('/\s+/', ' ', (string) setting('store_address', $sellerName)));
+        $sellerGstin = trim((string) setting('gst_number', ''));
+        $serviceMode = str_contains(strtolower((string) ($order->shipping_method ?? '')), 'express')
+            ? 'EXPRESS'
+            : 'SURFACE';
 
         $invoiceDate = ($order->invoice_generated_at ?? $order->created_at ?? now())->format('Y-m-d');
 
         $payload = [
             'seller_name' => $sellerName,
             'seller_address' => $sellerAddress,
-            'seller_gst_tin' => trim((string) setting('ekart_seller_gstin', '')),
+            'seller_gst_tin' => $sellerGstin,
             'seller_gst_amount' => 0,
             'consignee_gst_amount' => 0,
             'integrated_gst_amount' => (float) ($order->igst_amount ?? 0),
@@ -504,8 +513,8 @@ class EkartService
             'consignee_alternate_phone' => '',
             'products_desc' => $desc,
             'payment_mode' => $isCod ? 'COD' : 'Prepaid',
-            'category_of_goods' => trim((string) setting('ekart_category_of_goods', 'Ayurvedic Skincare & Haircare')),
-            'hsn_code' => trim((string) setting('ekart_hsn_code', '3304')),
+            'category_of_goods' => 'Ayurvedic Skincare & Haircare',
+            'hsn_code' => '3304',
             'total_amount' => round((float) $order->grand_total, 2),
             'tax_value' => round((float) ($order->tax_amount ?? 0), 2),
             'taxable_amount' => round((float) ($order->taxable_amount ?: $order->grand_total), 2),
@@ -595,9 +604,9 @@ class EkartService
             throw new \RuntimeException('Return request has no associated order.');
         }
 
-        $pickupAlias = trim((string) setting('ekart_return_alias', '')) ?: trim((string) setting('ekart_pickup_alias', ''));
+        $pickupAlias = trim((string) setting('ekart_pickup_alias', ''));
         if ($pickupAlias === '') {
-            throw new \RuntimeException('Please configure the Ekart Pickup/Return Location Alias in Admin → Settings → Ekart Logistics.');
+            throw new \RuntimeException('Please configure the Ekart Pickup Location Alias in Admin → Settings → Ekart Logistics.');
         }
 
         $returnRequest->loadMissing('items');
@@ -617,16 +626,17 @@ class EkartService
             ->implode(', ');
 
         $payload = [
-            'seller_name' => trim((string) setting('ekart_seller_name', '')) ?: store_name(),
-            'seller_address' => trim((string) setting('ekart_seller_address', '')) ?: store_name(),
+            'seller_name' => store_name(),
+            'seller_address' => trim((string) preg_replace('/\s+/', ' ', (string) setting('store_address', store_name()))),
+            'seller_gst_tin' => trim((string) setting('gst_number', '')),
             'order_number' => (string) $returnRequest->return_number,
             'invoice_number' => (string) ($order->invoice_number ?: $order->order_number),
             'invoice_date' => now()->format('Y-m-d'),
             'consignee_name' => (string) $order->shipping_name,
             'products_desc' => mb_substr($desc !== '' ? $desc : 'Return Pickup', 0, 200),
             'payment_mode' => 'Pickup',
-            'category_of_goods' => trim((string) setting('ekart_category_of_goods', 'Ayurvedic Skincare & Haircare')),
-            'hsn_code' => trim((string) setting('ekart_hsn_code', '3304')),
+            'category_of_goods' => 'Ayurvedic Skincare & Haircare',
+            'hsn_code' => '3304',
             'total_amount' => round((float) $order->grand_total, 2),
             'taxable_amount' => round((float) ($order->taxable_amount ?: $order->grand_total), 2),
             'cod_amount' => 0,
