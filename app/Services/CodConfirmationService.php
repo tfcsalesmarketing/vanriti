@@ -5,8 +5,12 @@ namespace App\Services;
 use App\Jobs\PushOrderToEkart;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
+use App\Models\WhatsAppCheckoutSession;
+use App\Services\Payments\PaymentService;
+use App\Services\Payments\RazorpayGateway;
 use App\Services\WhatsAppChatService;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class CodConfirmationService
 {
@@ -44,12 +48,21 @@ class CodConfirmationService
     ) {}
 
     /**
-     * Dispatch interactive 1-Tap COD Confirmation prompt to customer.
+     * Dispatch initial website COD prompt:
+     * If prepaid discount is enabled, offers Online Payment (% OFF) vs No (COD confirmation).
+     * Pass $forceCodPrompt = true to send the standard COD Confirmation prompt directly.
      */
-    public function dispatchPrompt(Order $order): array
+    public function dispatchPrompt(Order $order, bool $forceCodPrompt = false): array
     {
-        if ($order->payment_method !== 'cod') {
+        if (! in_array($order->payment_method, ['cod', 'partial_cod'], true)) {
             return ['success' => false, 'message' => 'Not a COD order.'];
+        }
+
+        if (! $forceCodPrompt && $order->order_status === 'pending' && $order->checkout_source !== 'whatsapp') {
+            $pct = $this->resolvePrepaidDiscountPercentage();
+            if ($pct > 0) {
+                return $this->dispatchPrepaidOfferPrompt($order, $pct);
+            }
         }
 
         $phone = $this->resolveOrderPhone($order);
@@ -148,6 +161,254 @@ class CodConfirmationService
         }
 
         return $res;
+    }
+
+    /**
+     * Send Prepaid Conversion offer (% OFF with Razorpay vs No) for a website COD order.
+     */
+    public function dispatchPrepaidOfferPrompt(Order $order, float $discountPercent): array
+    {
+        $phone = $this->resolveOrderPhone($order);
+        if ($phone === '') {
+            return ['success' => false, 'message' => 'No mobile number found on order.'];
+        }
+
+        $name = $order->shipping_name ?: 'Valued Customer';
+        $orderNumber = $order->order_number;
+        $pctLabel = rtrim(rtrim(number_format($discountPercent, 2), '0'), '.');
+        $baseTotal = round((float) $order->grand_total, 2);
+        $discount = round(((float) $order->subtotal * $discountPercent) / 100, 2);
+        $prepaidTotal = round(max(1.0, $baseTotal - $discount), 2);
+
+        $bodyText = "Hello {$name}! 🌿\n\n"
+            ."Thank you for your Vanriti COD order *#{$orderNumber}*.\n\n"
+            ."🎁 *Special Offer:* Convert your order to *Prepaid* and save *{$pctLabel}% (".format_price($discount)." OFF)*!\n\n"
+            ."• COD Order Total: ".format_price($baseTotal)."\n"
+            ."• {$pctLabel}% Prepaid Discount: -".format_price($discount)."\n"
+            ."• *Pay Online Now: ".format_price($prepaidTotal)."*\n\n"
+            ."Would you like to pay online and save *{$pctLabel}%*?";
+
+        // WhatsApp interactive button titles have a strict 20-character max
+        $payTitle = mb_substr("Pay Online ({$pctLabel}%)", 0, 20);
+        $buttons = [
+            ['id' => 'COD_PAY_ONLINE_'.$orderNumber, 'title' => $payTitle],
+            ['id' => 'COD_KEEP_COD_'.$orderNumber, 'title' => 'No'],
+        ];
+
+        $res = $this->apiService->sendInteractiveButtonMessage(
+            $phone,
+            $bodyText,
+            $buttons,
+            "Save {$pctLabel}% — Pay Online!",
+            'Tap an option above'
+        );
+
+        if ($res['success'] ?? false) {
+            $note = '['.now()->format('d M Y H:i')."] WhatsApp Prepaid conversion offer ({$pctLabel}% OFF) sent to {$phone}";
+            $order->update([
+                'internal_notes' => trim(($order->internal_notes ? $order->internal_notes."\n" : '').$note),
+            ]);
+
+            try {
+                app(WhatsAppChatService::class)->recordOutboundSystemMessage(
+                    phone: $phone,
+                    body: $bodyText."\n\nButtons: [{$payTitle}]  [No]",
+                    messageType: 'interactive',
+                    metaMessageId: $res['message_id'] ?? null,
+                    metadata: [
+                        'order_number' => $orderNumber,
+                        'order_id' => $order->id,
+                        'type' => 'cod_prepaid_offer',
+                        'buttons' => $buttons,
+                    ],
+                    channel: 'vanriti',
+                    contactName: $order->shipping_name
+                );
+            } catch (\Throwable $e) {
+                Log::warning('Failed to log COD prepaid offer in chat', ['error' => $e->getMessage()]);
+            }
+        }
+
+        return is_array($res) ? $res : ['success' => false];
+    }
+
+    /**
+     * Customer tapped [Pay Online] on the Prepaid Conversion offer.
+     * Creates a Razorpay Payment Link with the discounted amount and sends it via WhatsApp.
+     */
+    public function handlePrepaidOfferAccept(string $orderNumber, string $phone): bool
+    {
+        $order = Order::where('order_number', $orderNumber)->first();
+        if (! $order) {
+            Log::warning('COD->Prepaid accept: order not found', ['order_number' => $orderNumber]);
+
+            return false;
+        }
+
+        if ($order->payment_status === 'paid') {
+            $this->apiService->sendTextMessage($phone, "Your Vanriti order #{$orderNumber} is already paid and confirmed! 🌿");
+
+            return true;
+        }
+
+        if (in_array($order->order_status, ['cancelled', 'delivered'], true)) {
+            $this->apiService->sendTextMessage($phone, "Your Vanriti order #{$orderNumber} is already {$order->order_status}.");
+
+            return true;
+        }
+
+        $pct = $this->resolvePrepaidDiscountPercentage();
+        $originalCodTotal = round((float) $order->grand_total, 2);
+        $alreadyDiscounted = (float) ($order->prepaid_discount ?? 0) > 0;
+        $discount = $alreadyDiscounted
+            ? round((float) $order->prepaid_discount, 2)
+            : round(((float) $order->subtotal * $pct) / 100, 2);
+        $prepaidTotal = round(max(1.0, $alreadyDiscounted ? $originalCodTotal : ($originalCodTotal - $discount)), 2);
+
+        $existingRpPayment = $order->payments()->where('method', 'razorpay')->where('status', 'pending')->latest()->first();
+        $storedOriginalTotal = (float) ($existingRpPayment?->gateway_response['original_cod_total'] ?? $originalCodTotal);
+
+        if (! $alreadyDiscounted && $discount > 0) {
+            $order->update([
+                'prepaid_discount' => $discount,
+                'grand_total' => $prepaidTotal,
+                'amount_due' => $prepaidTotal,
+                'internal_notes' => trim(($order->internal_notes ? $order->internal_notes."\n" : '').'['.now()->format('d M Y H:i')."] Customer chose Pay Online ({$pct}% OFF = -₹{$discount}). Razorpay link generated."),
+            ]);
+            $order->refresh();
+        }
+
+        try {
+            // Reuse or create a WhatsAppCheckoutSession so existing Razorpay callback & webhook work seamlessly
+            $session = WhatsAppCheckoutSession::where('order_id', $order->id)->latest('id')->first();
+            if (! $session) {
+                $session = WhatsAppCheckoutSession::create([
+                    'phone' => $this->apiService->formatRecipientPhone($phone),
+                    'session_token' => Str::random(48),
+                    'order_id' => $order->id,
+                    'customer_name' => $order->shipping_name ?: 'Customer',
+                    'pincode' => $order->shipping_pincode,
+                    'subtotal' => (float) $order->subtotal,
+                    'discount_amount' => $discount,
+                    'shipping_charge' => (float) $order->shipping_charge,
+                    'grand_total' => $prepaidTotal,
+                    'payment_method' => 'razorpay',
+                    'status' => WhatsAppCheckoutSession::STATUS_PAYMENT_PENDING,
+                    'expires_at' => now()->addHours(24),
+                ]);
+            }
+
+            $paymentService = app(PaymentService::class);
+            $payment = $existingRpPayment ?: $paymentService->createPayment($order, 'razorpay');
+            $gateway = new RazorpayGateway();
+
+            if (empty($payment->payment_reference)) {
+                $rpOrder = $gateway->createOrder($order, $payment);
+                $session->update(['razorpay_order_id' => $rpOrder['id']]);
+            }
+
+            $fallbackUrl = route('checkout.whatsapp.pay', ['token' => $session->session_token]);
+            $paymentUrl = $payment->gateway_response['payment_link_url'] ?? null;
+            if (empty($paymentUrl)) {
+                $paymentUrl = $gateway->createPaymentLink($order, $order->shipping_name ?: 'Customer', $phone, $fallbackUrl) ?: $fallbackUrl;
+            }
+
+            $payment->forceFill([
+                'amount' => $prepaidTotal,
+                'gateway_response' => array_merge((array) $payment->gateway_response, [
+                    'converted_from_cod' => true,
+                    'original_cod_total' => $storedOriginalTotal,
+                    'prepaid_discount' => $discount,
+                    'payment_link_url' => $paymentUrl,
+                ]),
+            ])->save();
+
+            $pctLabel = rtrim(rtrim(number_format($pct, 2), '0'), '.');
+            $bodyText = "🎉 Great choice! *{$pctLabel}% Prepaid Discount Applied*\n\n"
+                ."Order ID: *#{$orderNumber}*\n"
+                ."Original Total: ".format_price($storedOriginalTotal)."\n"
+                ."Prepaid Discount ({$pctLabel}%): -".format_price($discount)."\n"
+                ."*Payable Now: ".format_price($prepaidTotal)."*\n\n"
+                ."Tap *Pay Now* below to complete your payment safely via UPI, Cards, or NetBanking. Your order will be confirmed automatically once paid! 🌿";
+
+            $ctaRes = $this->apiService->sendInteractiveCtaUrlMessage(
+                $phone,
+                $bodyText,
+                'Pay Now',
+                $paymentUrl,
+                "Order #{$orderNumber}",
+                'Secure Razorpay Payment'
+            );
+
+            if (empty($ctaRes['success'])) {
+                $ctaRes = $this->apiService->sendTextMessage($phone, $bodyText."\n\n👉 Pay Now: {$paymentUrl}");
+            }
+
+            try {
+                app(WhatsAppChatService::class)->recordOutboundSystemMessage(
+                    phone: $phone,
+                    body: $bodyText."\n\nPayment Link: {$paymentUrl}",
+                    messageType: 'interactive',
+                    metaMessageId: $ctaRes['message_id'] ?? null,
+                    metadata: ['order_number' => $orderNumber, 'type' => 'cod_prepaid_payment_link', 'payment_url' => $paymentUrl],
+                    channel: 'vanriti',
+                    contactName: $order->shipping_name
+                );
+            } catch (\Throwable $e) {
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('COD->Prepaid Razorpay link failed', ['order' => $orderNumber, 'error' => $e->getMessage()]);
+            // Revert discount cleanly and fall back to COD confirmation so customer is never stuck
+            if (! $alreadyDiscounted && $discount > 0) {
+                $order->update([
+                    'prepaid_discount' => 0,
+                    'grand_total' => $originalCodTotal,
+                    'amount_due' => $originalCodTotal,
+                ]);
+            }
+            $this->apiService->sendTextMessage($phone, "Sorry, we couldn't generate the online payment link right now. Please confirm your Cash on Delivery order below:");
+            $this->dispatchPrompt($order->fresh(), forceCodPrompt: true);
+
+            return false;
+        }
+    }
+
+    /**
+     * Customer tapped [No] on the Prepaid Conversion offer — send standard COD confirmation prompt.
+     */
+    public function handlePrepaidOfferDecline(string $orderNumber, string $phone): bool
+    {
+        $order = Order::where('order_number', $orderNumber)->first();
+        if (! $order) {
+            return false;
+        }
+
+        // If a discount was previously applied from an abandoned online link attempt, restore original COD total
+        $prevRp = $order->payments()->where('method', 'razorpay')->where('status', 'pending')->latest()->first();
+        $origTotal = (float) ($prevRp?->gateway_response['original_cod_total'] ?? 0);
+        if ($origTotal > 0 && $order->payment_status !== 'paid') {
+            $order->update([
+                'prepaid_discount' => 0,
+                'grand_total' => $origTotal,
+                'amount_due' => $origTotal,
+            ]);
+            $order->refresh();
+        }
+
+        $res = $this->dispatchPrompt($order, forceCodPrompt: true);
+
+        return (bool) ($res['success'] ?? false);
+    }
+
+    protected function resolvePrepaidDiscountPercentage(): float
+    {
+        if (! (bool) setting('prepaid_discount_enabled', true)) {
+            return 0.0;
+        }
+
+        return round(max(0.0, (float) setting('prepaid_discount_percentage', 2.0)), 2);
     }
 
     /**

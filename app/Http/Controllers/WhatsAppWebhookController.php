@@ -168,7 +168,13 @@ class WhatsAppWebhookController extends Controller
                     $buttonPayload = (string) ($msg['button']['payload'] ?? '');
                     $buttonText = (string) ($msg['button']['text'] ?? '');
 
-                    if (str_starts_with($buttonPayload, 'COD_CONFIRM_')) {
+                    if (str_starts_with($buttonPayload, 'COD_PAY_ONLINE_')) {
+                        $orderNumber = substr($buttonPayload, strlen('COD_PAY_ONLINE_'));
+                        app(\App\Services\CodConfirmationService::class)->handlePrepaidOfferAccept($orderNumber, $from);
+                    } elseif (str_starts_with($buttonPayload, 'COD_KEEP_COD_')) {
+                        $orderNumber = substr($buttonPayload, strlen('COD_KEEP_COD_'));
+                        app(\App\Services\CodConfirmationService::class)->handlePrepaidOfferDecline($orderNumber, $from);
+                    } elseif (str_starts_with($buttonPayload, 'COD_CONFIRM_')) {
                         $orderNumber = substr($buttonPayload, strlen('COD_CONFIRM_'));
                         app(\App\Services\CodConfirmationService::class)->handleCustomerConfirm($orderNumber, $from);
                     } elseif (str_starts_with($buttonPayload, 'COD_CANCEL_REASON_')) {
@@ -192,7 +198,13 @@ class WhatsAppWebhookController extends Controller
                     $buttonTitle = $interactive['button_reply']['title']
                         ?? ($interactive['list_reply']['title'] ?? null);
 
-                    if (str_starts_with($buttonId, 'COD_CONFIRM_')) {
+                    if (str_starts_with($buttonId, 'COD_PAY_ONLINE_')) {
+                        $orderNumber = substr($buttonId, strlen('COD_PAY_ONLINE_'));
+                        app(\App\Services\CodConfirmationService::class)->handlePrepaidOfferAccept($orderNumber, $from);
+                    } elseif (str_starts_with($buttonId, 'COD_KEEP_COD_')) {
+                        $orderNumber = substr($buttonId, strlen('COD_KEEP_COD_'));
+                        app(\App\Services\CodConfirmationService::class)->handlePrepaidOfferDecline($orderNumber, $from);
+                    } elseif (str_starts_with($buttonId, 'COD_CONFIRM_')) {
                         $orderNumber = substr($buttonId, strlen('COD_CONFIRM_'));
                         app(\App\Services\CodConfirmationService::class)->handleCustomerConfirm($orderNumber, $from);
                     } elseif (str_starts_with($buttonId, 'COD_CANCEL_REASON_')) {

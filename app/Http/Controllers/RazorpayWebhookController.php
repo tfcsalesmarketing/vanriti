@@ -108,6 +108,19 @@ class RazorpayWebhookController extends Controller
 
         $order = $order->refresh();
 
+        // If converted from a website COD order, switch payment method to razorpay & confirm order
+        if ($order->payment_method === 'cod' || ! empty($payment->gateway_response['converted_from_cod'])) {
+            $order->update([
+                'payment_method' => 'razorpay',
+                'payment_status' => 'paid',
+                'order_status' => 'confirmed',
+                'amount_paid' => (float) $order->grand_total,
+                'amount_due' => 0.0,
+                'internal_notes' => trim(($order->internal_notes ? $order->internal_notes."\n" : '').'['.now()->format('d M Y H:i').'] Converted from COD to Prepaid via Razorpay payment '.$razorpayPaymentId),
+            ]);
+            $order = $order->refresh();
+        }
+
         if ((bool) setting('ekart_auto_push', false)) {
             PushOrderToEkart::dispatch($order);
         }
@@ -189,17 +202,21 @@ class RazorpayWebhookController extends Controller
             'razorpay_payment_id' => $entity['id'] ?? null,
         ]);
 
-        // Cancel the order and release the reserved stock. markFailed leaves the
-        // order status untouched, so a still-open order remains cancellable.
-        try {
-            if ($order->fresh()->isCancellable()) {
-                $this->orderService->cancelOrder($order, "Payment failed at Razorpay: {$errorDesc}; stock restored.");
+        $isConvertedFromCod = ! empty($payment->gateway_response['converted_from_cod']);
+
+        // Cancel the order and release the reserved stock only for native online orders.
+        // For COD->Prepaid conversion attempts, keep the COD order intact so customer can retry or keep COD.
+        if (! $isConvertedFromCod) {
+            try {
+                if ($order->fresh()->isCancellable()) {
+                    $this->orderService->cancelOrder($order, "Payment failed at Razorpay: {$errorDesc}; stock restored.");
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Could not cancel an order after a failed Razorpay payment.', [
+                    'order' => $order->order_number,
+                    'error' => $e->getMessage(),
+                ]);
             }
-        } catch (\Throwable $e) {
-            Log::warning('Could not cancel an order after a failed Razorpay payment.', [
-                'order' => $order->order_number,
-                'error' => $e->getMessage(),
-            ]);
         }
 
         $this->notifyCustomer($order, 'paymentFailed');

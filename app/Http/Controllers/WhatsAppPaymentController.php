@@ -105,7 +105,15 @@ class WhatsAppPaymentController extends Controller
                     $this->paymentService->markPaid($payment);
 
                     $order = $order->refresh();
-                    $order->update(['order_status' => 'confirmed']);
+                    $orderUpdates = ['order_status' => 'confirmed'];
+                    if ($order->payment_method === 'cod' || ! empty($payment->gateway_response['converted_from_cod'])) {
+                        $orderUpdates['payment_method'] = 'razorpay';
+                        $orderUpdates['payment_status'] = 'paid';
+                        $orderUpdates['amount_paid'] = (float) $order->grand_total;
+                        $orderUpdates['amount_due'] = 0.0;
+                    }
+                    $order->update($orderUpdates);
+                    $order = $order->refresh();
                     app(\App\Services\OrderService::class)->dispatchPurchaseIfEligible($order);
 
                     $this->checkoutService->handlePaymentSuccess($session, $payment, $order);
@@ -252,9 +260,15 @@ class WhatsAppPaymentController extends Controller
         $this->paymentService->markPaid($payment);
 
         $order = $order->refresh();
-        $order->update([
-            'order_status' => 'confirmed',
-        ]);
+        $orderUpdates = ['order_status' => 'confirmed'];
+        if ($order->payment_method === 'cod' || ! empty($payment->gateway_response['converted_from_cod'])) {
+            $orderUpdates['payment_method'] = 'razorpay';
+            $orderUpdates['payment_status'] = 'paid';
+            $orderUpdates['amount_paid'] = (float) $order->grand_total;
+            $orderUpdates['amount_due'] = 0.0;
+        }
+        $order->update($orderUpdates);
+        $order = $order->refresh();
         app(\App\Services\OrderService::class)->dispatchPurchaseIfEligible($order);
 
         // 4. Send WhatsApp confirmation message
