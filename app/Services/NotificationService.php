@@ -34,10 +34,10 @@ class NotificationService
     {
         $this->orderStatusChanged($order, 'pending');
 
-        // A Razorpay order is not confirmed until the payment settles, so its
-        // WhatsApp waits for paymentSuccessful(); a failed payment must never
-        // be told the order is confirmed.
-        if ($order->payment_method !== 'razorpay') {
+        // Only send WhatsApp order confirmation once the order is actually confirmed:
+        // - Prepaid orders wait for paymentSuccessful()
+        // - Unconfirmed COD orders wait until the customer confirms COD via WhatsApp
+        if (! in_array($order->payment_method, ['razorpay', 'cod', 'partial_cod'], true) || $order->order_status === 'confirmed') {
             SendWhatsAppOrderConfirmation::dispatchSync($order);
         }
     }

@@ -412,6 +412,25 @@ class CodConfirmationService
     }
 
     /**
+     * Build the polished WhatsApp order confirmation copy (single-asterisk bold for WhatsApp).
+     */
+    public static function buildOrderConfirmationMessage(Order $order): string
+    {
+        $rawName = trim((string) ($order->shipping_name ?: ($order->billing_name ?: ($order->user?->name ?: 'there'))));
+        $name = ucwords(strtolower($rawName));
+        $orderNumber = $order->order_number;
+        $orderType = in_array($order->payment_method, ['cod', 'partial_cod'], true)
+            ? 'Cash on Delivery order'
+            : 'Prepaid order';
+
+        return "🎉 *Thank you, {$name}!*\n\n"
+            ."Your *{$orderType} #{$orderNumber}* has been successfully confirmed! 💚\n\n"
+            ."We're getting your VANRITI favourites carefully packed and ready to ship. 🌿\n\n"
+            ."📦 *What's next?* Once your order is dispatched, we'll share your tracking details so you can follow its journey right to your doorstep.\n\n"
+            ."Thank you for choosing VANRITI – From Tradition to Nature. ✨";
+    }
+
+    /**
      * Customer tapped [Confirm Order] button in WhatsApp.
      */
     public function handleCustomerConfirm(string $orderNumber, string $phone): bool
@@ -455,8 +474,12 @@ class CodConfirmationService
             PushOrderToEkart::dispatch($order);
         }
 
-        $reply = "🎉 Thank you, {$name}!\n\nYour Cash on Delivery order #{$orderNumber} is now *CONFIRMED*. Our warehouse team is packing your luxury items. We will send you live tracking details as soon as it is dispatched! 🌿";
+        $reply = self::buildOrderConfirmationMessage($order->fresh() ?? $order);
         $sendRes = $this->apiService->sendTextMessage($phone, $reply);
+
+        if ($sendRes['success'] ?? false) {
+            Order::whereKey($order->id)->whereNull('whatsapp_confirmation_sent_at')->update(['whatsapp_confirmation_sent_at' => now()]);
+        }
 
         try {
             app(WhatsAppChatService::class)->recordOutboundSystemMessage(

@@ -713,14 +713,12 @@ class WhatsAppCheckoutService
             ]);
 
             // Order confirmation message
-            $confirmation = "🎉 Your VANRITI order has been placed successfully!\n\n"
-                . "Order ID: {$order->order_number}\n"
-                . "Order total: " . format_price($order->grand_total) . "\n"
-                . "Payment method: Cash on Delivery\n\n"
-                . "We'll keep you updated on your order.\n"
-                . "Thank you for shopping with VANRITI! 🌿";
+            $confirmation = CodConfirmationService::buildOrderConfirmationMessage($order->fresh() ?? $order);
 
-            $this->sendTextMessage($session->phone, $confirmation);
+            $sendRes = $this->sendTextMessage($session->phone, $confirmation);
+            if ($sendRes['success'] ?? false) {
+                Order::whereKey($order->id)->whereNull('whatsapp_confirmation_sent_at')->update(['whatsapp_confirmation_sent_at' => now()]);
+            }
 
             return ['success' => true, 'order' => $order];
         } catch (\Throwable $e) {
@@ -880,13 +878,12 @@ class WhatsAppCheckoutService
 
         $safeRef = $payment->gateway_response['webhook_payment_id'] ?? ($payment->payment_reference ?: 'Razorpay');
 
-        $msg = "✅ Payment successful!\n\n"
-            . "Your VANRITI order {$order->order_number} is confirmed.\n"
-            . "Amount paid: " . format_price($order->grand_total) . "\n"
-            . "Payment reference: {$safeRef}\n\n"
-            . "Thank you for choosing VANRITI! 🌿";
+        $msg = CodConfirmationService::buildOrderConfirmationMessage($order->fresh() ?? $order);
 
-        $this->sendTextMessage($session->phone, $msg);
+        $sendRes = $this->sendTextMessage($session->phone, $msg);
+        if ($sendRes['success'] ?? false) {
+            Order::whereKey($order->id)->whereNull('whatsapp_confirmation_sent_at')->update(['whatsapp_confirmation_sent_at' => now()]);
+        }
     }
 
     /**

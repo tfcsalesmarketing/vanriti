@@ -90,8 +90,7 @@ class SendWhatsAppOrderConfirmation implements ShouldQueue
                     ->exists();
 
                 if (! $alreadyLogged) {
-                    $amountFormatted = format_price($order->grand_total);
-                    $renderedBody = "🛍️ Order Confirmation (#{$order->order_number})\nDear {$customerName}, thank you for ordering with VANRITI! Your order of {$amountFormatted} is confirmed. Estimated delivery by {$deliveryDate}.\nTrack your order: {$orderUrl}";
+                    $renderedBody = \App\Services\CodConfirmationService::buildOrderConfirmationMessage($order);
 
                     app(\App\Services\WhatsAppChatService::class)->recordOutboundSystemMessage(
                         phone: $phone,
