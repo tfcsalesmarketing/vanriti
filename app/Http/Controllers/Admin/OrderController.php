@@ -91,9 +91,8 @@ class OrderController extends Controller
                         ->orWhereHas('shipments', function ($query) use ($q) {
                             $query->where('awb_number', 'like', "%{$q}%")
                                 ->orWhere('tracking_number', 'like', "%{$q}%")
-                                ->orWhere('shipmojo_order_id', 'like', "%{$q}%");
-                                // ->orWhere('delhivery_ref_id', 'like', "%{$q}%")
-                                // ->orWhere('delhivery_pickup_id', 'like', "%{$q}%");
+                                ->orWhere('ekart_tracking_id', 'like', "%{$q}%")
+                                ->orWhere('ekart_order_ref', 'like', "%{$q}%");
                         });
 
                     if ($cleanPhone !== '') {
@@ -163,7 +162,7 @@ class OrderController extends Controller
     {
         switch ($tab) {
             case 'pending':
-                // Successfully placed orders waiting to be pushed to ShipMojo
+                // Successfully placed orders waiting to be pushed to Ekart
                 $query->whereNotIn('order_status', ['cancelled', 'failed', 'delivered'])
                     ->where(function (Builder $q) {
                         $q->whereIn('payment_status', ['paid', 'partially_paid'])
@@ -173,8 +172,7 @@ class OrderController extends Controller
                             });
                     })
                     ->whereDoesntHave('shipments', function (Builder $q) {
-                        // $q->whereNotNull('delhivery_pushed_at');
-                        $q->whereNotNull('shipmojo_pushed_at');
+                        $q->whereNotNull('ekart_pushed_at');
                     });
                 break;
 
@@ -190,17 +188,15 @@ class OrderController extends Controller
                             });
                     })
                     ->whereDoesntHave('shipments', function (Builder $q) {
-                        // $q->whereNotNull('delhivery_pushed_at');
-                        $q->whereNotNull('shipmojo_pushed_at');
+                        $q->whereNotNull('ekart_pushed_at');
                     });
                 break;
 
             case 'ready_to_ship':
-                // Orders pushed to ShipMojo, awaiting courier assignment / pickup / label
+                // Orders pushed to Ekart, awaiting pickup / label / dispatch
                 $query->whereNotIn('order_status', ['shipped', 'out_for_delivery', 'delivered', 'returning', 'returned', 'failed', 'cancelled'])
                     ->whereHas('shipments', function (Builder $q) {
-                        // $q->whereNotNull('delhivery_pushed_at')
-                        $q->whereNotNull('shipmojo_pushed_at')
+                        $q->whereNotNull('ekart_pushed_at')
                             ->whereNotIn('status', ['shipped', 'out_for_delivery', 'delivered', 'returning', 'returned', 'failed', 'cancelled']);
                     });
                 break;
@@ -632,9 +628,8 @@ class OrderController extends Controller
         $firstName = explode(' ', $name)[0];
         $order->loadMissing('shipments');
         $shipment = $order->shipments()->latest()->first();
-        // $courier = $shipment?->courier ?: 'Delhivery';
-        $courier = $shipment?->courier ?: 'ShipMojo Express';
-        $trackingNumber = $shipment?->awb_number ?: ($shipment?->tracking_number ?: $order->order_number);
+        $courier = $shipment?->courier ?: 'Ekart Logistics';
+        $trackingNumber = $shipment?->ekart_tracking_id ?: ($shipment?->awb_number ?: ($shipment?->tracking_number ?: $order->order_number));
         $orderUrl = route('account.order', $order);
 
         $conversation = $chatService->getOrCreateConversation($phone, $name, null, 'vanriti');
@@ -779,17 +774,11 @@ class OrderController extends Controller
             'COD confirmed manually by admin.'
         );
 
-        if ((bool) setting('shipmojo_auto_push', false) || ($order->checkout_source === 'shiprocket_fast_checkout' && (bool) setting('fast_checkout_sync_to_shipmojo', true))) {
-            if ((bool) setting('shipmojo_enabled', false)) {
-                \App\Jobs\PushOrderToShipMojo::dispatch($order);
+        if ((bool) setting('ekart_auto_push', false) || ($order->checkout_source === 'shiprocket_fast_checkout' && (bool) setting('fast_checkout_sync_to_ekart', true))) {
+            if ((bool) setting('ekart_enabled', false)) {
+                \App\Jobs\PushOrderToEkart::dispatch($order);
             }
         }
-        // Delhivery One (paused)
-        // if ((bool) setting('delhivery_auto_push', false) || ($order->checkout_source === 'shiprocket_fast_checkout' && (bool) setting('fast_checkout_sync_to_delhivery', true))) {
-        //     if ((bool) setting('delhivery_enabled', false)) {
-        //         \App\Jobs\PushOrderToDelhivery::dispatch($order);
-        //     }
-        // }
 
         return back()->with('success', "Order #{$order->order_number} COD confirmed!");
     }
@@ -1015,8 +1004,7 @@ class OrderController extends Controller
 
             'reduce_stock' => 'nullable|boolean',
             'send_whatsapp' => 'nullable|boolean',
-            'push_shipmojo' => 'nullable|boolean',
-            // 'push_delhivery' => 'nullable|boolean',
+            'push_ekart' => 'nullable|boolean',
         ]);
 
         $admin = auth('admin')->user();
@@ -1046,22 +1034,14 @@ class OrderController extends Controller
                 }
             }
 
-            // Push to ShipMojo if requested
-            if ($request->boolean('push_shipmojo', false)) {
+            // Push to Ekart Logistics if requested
+            if ($request->boolean('push_ekart', false)) {
                 try {
-                    \App\Jobs\PushOrderToShipMojo::dispatch($order);
+                    \App\Jobs\PushOrderToEkart::dispatch($order);
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning("Failed to push manual order #{$order->order_number} to ShipMojo: ".$e->getMessage());
+                    \Illuminate\Support\Facades\Log::warning("Failed to push manual order #{$order->order_number} to Ekart: ".$e->getMessage());
                 }
             }
-            // Delhivery One (paused)
-            // if ($request->boolean('push_delhivery', false)) {
-            //     try {
-            //         \App\Jobs\PushOrderToDelhivery::dispatch($order);
-            //     } catch (\Throwable $e) {
-            //         \Illuminate\Support\Facades\Log::warning("Failed to manifest manual order #{$order->order_number} in Delhivery One: ".$e->getMessage());
-            //     }
-            // }
 
             return redirect()
                 ->route('admin.orders.show', $order)

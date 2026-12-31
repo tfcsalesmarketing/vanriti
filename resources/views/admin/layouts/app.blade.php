@@ -200,7 +200,7 @@
                     <a href="{{ route('admin.orders.create') }}" class="command-palette-item" data-keywords="create manual order booking new">
                         <i class="bi bi-cart-plus"></i><span>Create Manual Order</span><span class="item-meta">New Order</span>
                     </a>
-                    <a href="{{ route('admin.orders.index') }}" class="command-palette-item" data-keywords="orders shipmojo shipments sales">
+                    <a href="{{ route('admin.orders.index') }}" class="command-palette-item" data-keywords="orders ekart shipments sales">
                         <i class="bi bi-cart-check"></i><span>Orders</span><span class="item-meta">Manage & Ship</span>
                     </a>
                     <a href="{{ route('admin.orders.label-cropper') }}" class="command-palette-item" data-keywords="label cropper thermal meesho flipkart amazon shipping barcode cut crop 4x6">
@@ -229,7 +229,7 @@
                     </a>
                     @endif
                     @if (auth('admin')->user()->hasPermission('manage-settings'))
-                    <a href="{{ route('admin.settings.index') }}" class="command-palette-item" data-keywords="settings configuration whatsapp razorpay shipmojo">
+                    <a href="{{ route('admin.settings.index') }}" class="command-palette-item" data-keywords="settings configuration whatsapp razorpay ekart">
                         <i class="bi bi-gear"></i><span>Settings</span><span class="item-meta">Store Config</span>
                     </a>
                     @endif

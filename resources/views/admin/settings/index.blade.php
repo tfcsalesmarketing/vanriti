@@ -42,20 +42,15 @@
             @if ($type === 'textarea')
                 <textarea name="{{ $key }}" class="form-control form-control-sm" rows="3">{{ $val }}</textarea>
             @elseif ($type === 'select')
-                @if ($key === 'delhivery_environment')
+                @if ($key === 'ekart_service_mode')
                     <select name="{{ $key }}" class="form-select form-select-sm">
-                        <option value="production" {{ $val === 'production' || blank($val) ? 'selected' : '' }}>Production (track.delhivery.com)</option>
-                        <option value="staging" {{ $val === 'staging' ? 'selected' : '' }}>Staging / Sandbox (staging-express.delhivery.com)</option>
+                        <option value="SURFACE" {{ strtoupper($val) === 'SURFACE' || blank($val) ? 'selected' : '' }}>Surface</option>
+                        <option value="EXPRESS" {{ strtoupper($val) === 'EXPRESS' ? 'selected' : '' }}>Express (Air)</option>
                     </select>
                 @elseif ($key === 'fast_checkout_environment')
                     <select name="{{ $key }}" class="form-select form-select-sm">
                         <option value="production" {{ $val === 'production' || blank($val) ? 'selected' : '' }}>Production (checkout-api.shiprocket.com)</option>
                         <option value="staging" {{ $val === 'staging' ? 'selected' : '' }}>Staging / Sandbox (fastrr-api-dev.pickrr.com)</option>
-                    </select>
-                @elseif ($key === 'delhivery_shipping_mode')
-                    <select name="{{ $key }}" class="form-select form-select-sm">
-                        <option value="Surface" {{ $val === 'Surface' || blank($val) ? 'selected' : '' }}>Surface</option>
-                        <option value="Express" {{ $val === 'Express' ? 'selected' : '' }}>Express (Air)</option>
                     </select>
                 @else
                     <select name="{{ $key }}" class="form-select form-select-sm">
@@ -78,7 +73,7 @@
 
     $checkoutGroups = ['orders', 'shipping', 'tax', 'returns'];
     $storeGroups = ['general', 'seo'];
-    $knownGroups = ['general', 'seo', 'orders', 'shipping', 'tax', 'returns', 'payment', 'fast_checkout', 'shipmojo', 'delhivery', 'whatsapp'];
+    $knownGroups = ['general', 'seo', 'orders', 'shipping', 'tax', 'returns', 'payment', 'fast_checkout', 'ekart', 'whatsapp'];
     $otherGroups = $settingsGrouped->keys()->diff($knownGroups);
 @endphp
 
@@ -89,7 +84,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h5 class="mb-0 fw-bold">Store Configuration &amp; Integrations</h5>
-            <div class="text-muted small mt-0.5">Manage store preferences, Razorpay, WhatsApp Meta API, and ShipMojo logistics</div>
+            <div class="text-muted small mt-0.5">Manage store preferences, Razorpay, WhatsApp Meta API, and Ekart Logistics</div>
         </div>
         <div>
             <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-sm px-3">
@@ -121,17 +116,10 @@
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link" id="tab-shipmojo-btn" data-bs-toggle="pill" data-bs-target="#pane-shipmojo" type="button" role="tab">
-                <i class="bi bi-truck"></i><span>ShipMojo</span>
+            <button class="nav-link" id="tab-ekart-btn" data-bs-toggle="pill" data-bs-target="#pane-ekart" type="button" role="tab">
+                <i class="bi bi-truck"></i><span>Ekart Logistics</span>
             </button>
         </li>
-        {{-- Delhivery One (paused)
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="tab-delhivery-btn" data-bs-toggle="pill" data-bs-target="#pane-delhivery" type="button" role="tab">
-                <i class="bi bi-truck"></i><span>Delhivery One</span>
-            </button>
-        </li>
-        --}}
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="tab-whatsapp-btn" data-bs-toggle="pill" data-bs-target="#pane-whatsapp" type="button" role="tab">
                 <i class="bi bi-whatsapp"></i><span>WhatsApp Meta API</span>
@@ -423,7 +411,7 @@
                                     </div>
 
                                     <small class="text-muted d-block mt-2" style="font-size:0.72rem; line-height:1.35;">
-                                        When enabled, every product card displays a <strong>Buy Now</strong> fast checkout button alongside <strong>Add to Cart</strong>, and completed orders automatically sync inventory, invoices, customer notifications, and <strong>ShipMojo</strong> dispatch.
+                                        When enabled, every product card displays a <strong>Buy Now</strong> fast checkout button alongside <strong>Add to Cart</strong>, and completed orders automatically sync inventory, invoices, customer notifications, and <strong>Ekart Logistics</strong> dispatch.
                                     </small>
                                 </div>
                             </div>
@@ -433,59 +421,53 @@
             @endif
         </div>
 
-        {{-- Pane 4: ShipMojo Logistics --}}
-        <div class="tab-pane fade" id="pane-shipmojo" role="tabpanel">
-            @if (isset($settingsGrouped['shipmojo']))
+        {{-- Pane 4: Ekart Elite Logistics --}}
+        <div class="tab-pane fade" id="pane-ekart" role="tabpanel">
+            @if (isset($settingsGrouped['ekart']))
                 @php
-                    $smSettings = $settingsGrouped['shipmojo']->keyBy('key');
-                    $smUpto500Keys = ['shipmojo_pkg_upto_500_length', 'shipmojo_pkg_upto_500_width', 'shipmojo_pkg_upto_500_height'];
-                    $smAbove500Keys = ['shipmojo_pkg_above_500_length', 'shipmojo_pkg_above_500_width', 'shipmojo_pkg_above_500_height'];
-                    $smHiddenKeys = array_merge(
-                        ['shipmojo_default_length', 'shipmojo_default_width', 'shipmojo_default_height'],
-                        $smUpto500Keys,
-                        $smAbove500Keys
-                    );
-                    $smVisibleSettings = $settingsGrouped['shipmojo']->reject(fn ($s) => in_array($s->key, $smHiddenKeys, true));
+                    $ekSettings = $settingsGrouped['ekart']->keyBy('key');
+                    $ekUpto500Keys = ['ekart_pkg_upto_500_length', 'ekart_pkg_upto_500_width', 'ekart_pkg_upto_500_height'];
+                    $ekAbove500Keys = ['ekart_pkg_above_500_length', 'ekart_pkg_above_500_width', 'ekart_pkg_above_500_height'];
+                    $ekHiddenKeys = array_merge($ekUpto500Keys, $ekAbove500Keys);
+                    $ekVisibleSettings = $settingsGrouped['ekart']->reject(fn ($s) => in_array($s->key, $ekHiddenKeys, true));
+                    $ekWhSecret = (string) secret_setting('ekart_webhook_secret', '');
+                    $ekWhUrl = url('/ekart/webhook') . ($ekWhSecret !== '' ? '?token=' . urlencode($ekWhSecret) : '');
                 @endphp
                 <div class="card table-card mb-3">
                     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2.5">
                         <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-truck text-muted"></i>
-                            <span>ShipMojo Dispatch &amp; Tracking Integration</span>
+                            <i class="bi bi-truck text-primary"></i>
+                            <span>Ekart Elite Logistics Integration</span>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-outline-secondary btn-sm py-0.5 px-2" id="btnFetchShipMojoWarehouses">
-                                <i class="bi bi-building me-1"></i>Load Warehouses
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0.5 px-2" id="btnFetchEkartAddresses">
+                                <i class="bi bi-building me-1"></i>Load Pickup Addresses
                             </button>
-                            <button type="button" class="btn btn-outline-success btn-sm py-0.5 px-2" id="btnTestShipMojo">
+                            <button type="button" class="btn btn-outline-success btn-sm py-0.5 px-2" id="btnTestEkart">
                                 <i class="bi bi-wifi me-1"></i>Test Connection
                             </button>
                         </div>
                     </div>
                     <div class="card-body p-3">
                         <div class="row g-3">
-                            @foreach ($smVisibleSettings as $setting)
-                                <div class="{{ $setting->type === 'boolean' ? 'col-12 col-md-6' : 'col-12 col-md-4' }}">
+                            @foreach ($ekVisibleSettings as $setting)
+                                <div class="{{ $setting->type === 'boolean' ? 'col-12 col-md-6' : ($setting->type === 'textarea' ? 'col-12' : 'col-12 col-md-4') }}">
                                     @php $renderSettingField($setting); @endphp
                                 </div>
                             @endforeach
 
-                            <div class="col-12" id="shipmojo-warehouses-box" style="display:none;"></div>
+                            <div class="col-12" id="ekart-addresses-box" style="display:none;"></div>
 
-                            <div class="col-12 mt-3">
-                                @php
-                                    $smWhToken = (string) (secret_setting('shipmojo_webhook_secret', '') ?: secret_setting('shipmojo_public_key', ''));
-                                    $smWhUrl = url('/shipmojo/webhook') . ($smWhToken !== '' ? '?token=' . urlencode($smWhToken) : '');
-                                @endphp
+                            <div class="col-12 mt-2">
                                 <div class="alert alert-light border small mb-0 p-3 rounded-3">
-                                    <div class="fw-semibold mb-1 text-dark"><i class="bi bi-broadcast me-1 text-primary"></i>ShipMojo Webhook Callback URL</div>
-                                    <span class="text-muted" style="font-size:0.75rem;">Configure this URL in your ShipMojo dashboard under Settings &rarr; Webhook:</span>
+                                    <div class="fw-semibold mb-1 text-dark"><i class="bi bi-broadcast me-1 text-primary"></i>Ekart Webhook Callback URL (<code>track_updated</code>)</div>
+                                    <span class="text-muted" style="font-size:0.75rem;">Configure this URL in your Ekart Elite portal under Settings &rarr; API Settings &rarr; Webhooks:</span>
                                     <div class="d-flex align-items-center gap-2 mt-1.5">
-                                        <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="shipmojo-webhook-url">{{ $smWhUrl }}</code>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCopyShipMojoWebhook" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
+                                        <code class="bg-white px-2 py-1 rounded border w-100 font-monospace small" id="ekart-webhook-url">{{ $ekWhUrl }}</code>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCopyEkartWebhook" title="Copy Webhook URL"><i class="bi bi-clipboard"></i></button>
                                     </div>
                                     <small class="text-muted d-block mt-1.5" style="font-size:0.72rem; line-height:1.3;">
-                                        If <strong>Webhook Secret</strong> is left blank, your <strong>ShipMojo Public Key</strong> is used to verify incoming webhooks.
+                                        Set <strong>Ekart Webhook Secret / Token</strong> above and save settings to secure incoming webhook callbacks (Bearer token, <code>?token=</code> query param, or HMAC-SHA256 signature).
                                     </small>
                                 </div>
                             </div>
@@ -493,7 +475,7 @@
                     </div>
                 </div>
 
-                {{-- ShipMojo Package Dimensions by Weight Slab --}}
+                {{-- Ekart Package Dimensions by Weight Slab --}}
                 <div class="card table-card">
                     <div class="card-header d-flex justify-content-between align-items-center py-2.5">
                         <div class="d-flex align-items-center gap-2">
@@ -504,7 +486,7 @@
                     </div>
                     <div class="card-body p-3">
                         <p class="text-muted small mb-3">
-                            Order weight is summed from each product&rsquo;s weight (in grams). ShipMojo box dimensions are applied directly from the matching weight slab below.
+                            Order weight is summed from each product&rsquo;s weight (in grams). Ekart box dimensions are applied automatically from the matching weight slab below.
                         </p>
                         <div class="row g-3">
                             <div class="col-12 col-lg-6">
@@ -514,10 +496,10 @@
                                         <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.70rem;">Weight &le; 500 gm</span>
                                     </div>
                                     <div class="row g-2">
-                                        @foreach ($smUpto500Keys as $pkgKey)
-                                            @if (isset($smSettings[$pkgKey]))
+                                        @foreach ($ekUpto500Keys as $pkgKey)
+                                            @if (isset($ekSettings[$pkgKey]))
                                                 <div class="col-12 col-sm-4">
-                                                    @php $renderSettingField($smSettings[$pkgKey]); @endphp
+                                                    @php $renderSettingField($ekSettings[$pkgKey]); @endphp
                                                 </div>
                                             @endif
                                         @endforeach
@@ -531,10 +513,10 @@
                                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.70rem;">Weight &gt; 500 gm</span>
                                     </div>
                                     <div class="row g-2">
-                                        @foreach ($smAbove500Keys as $pkgKey)
-                                            @if (isset($smSettings[$pkgKey]))
+                                        @foreach ($ekAbove500Keys as $pkgKey)
+                                            @if (isset($ekSettings[$pkgKey]))
                                                 <div class="col-12 col-sm-4">
-                                                    @php $renderSettingField($smSettings[$pkgKey]); @endphp
+                                                    @php $renderSettingField($ekSettings[$pkgKey]); @endphp
                                                 </div>
                                             @endif
                                         @endforeach
@@ -546,16 +528,10 @@
                 </div>
             @else
                 <div class="alert alert-warning small">
-                    ShipMojo settings have not been seeded yet. Run <code>php artisan migrate</code> to restore ShipMojo columns and settings.
+                    Ekart settings have not been seeded yet. Run <code>php artisan migrate</code> to add Ekart columns and settings.
                 </div>
             @endif
         </div>
-
-        {{-- Pane 4 (paused): Delhivery One Logistics
-        <div class="tab-pane fade" id="pane-delhivery" role="tabpanel">
-            ...
-        </div>
-        --}}
 
         {{-- Pane 5: WhatsApp Meta API --}}
         <div class="tab-pane fade" id="pane-whatsapp" role="tabpanel">
@@ -727,58 +703,65 @@
 
 @push('scripts')
 <script nonce="{{ $cspNonce }}">
-document.getElementById('btnCopyShipMojoWebhook')?.addEventListener('click', function () {
-    const txt = document.getElementById('shipmojo-webhook-url')?.textContent?.trim() || '';
+document.getElementById('btnCopyEkartWebhook')?.addEventListener('click', function () {
+    const txt = document.getElementById('ekart-webhook-url')?.textContent?.trim() || '';
     if (!txt) return;
     navigator.clipboard?.writeText(txt);
-    if (typeof showToast === 'function') showToast('ShipMojo webhook URL copied!', 'success');
+    if (typeof showToast === 'function') showToast('Ekart webhook URL copied!', 'success');
 });
 
-document.getElementById('btnTestShipMojo')?.addEventListener('click', function () {
+document.getElementById('btnTestEkart')?.addEventListener('click', function () {
     const btn = this;
     const orig = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Testing…';
 
-    const pubInput = document.querySelector('input[name="shipmojo_public_key"]');
-    const privInput = document.querySelector('input[name="shipmojo_private_key"]');
-    let url = '{{ route('admin.shipmojo.ping') }}';
-    const params = new URLSearchParams();
-    if (pubInput && pubInput.value.trim()) params.append('public_key', pubInput.value.trim());
-    if (privInput && privInput.value.trim()) params.append('private_key', privInput.value.trim());
-    if (params.toString()) url += '?' + params.toString();
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+    const payload = {
+        base_url: document.querySelector('input[name="ekart_base_url"]')?.value?.trim() || '',
+        client_id: document.querySelector('input[name="ekart_client_id"]')?.value?.trim() || '',
+        username: document.querySelector('input[name="ekart_username"]')?.value?.trim() || '',
+        password: document.querySelector('input[name="ekart_password"]')?.value || '',
+    };
 
-    fetch(url, {
-        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    fetch('{{ route('admin.ekart.ping') }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload)
     })
     .then(r => r.json())
     .then(data => {
-        if (data.result === '1' || data.success) {
+        if (data.success) {
             btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Connected!';
-            if (typeof showToast === 'function') showToast(data.message || 'Connected to ShipMojo successfully!', 'success');
+            if (typeof showToast === 'function') showToast(data.message || 'Connected to Ekart Elite!', 'success');
         } else {
             const msg = data.message || 'Connection failed';
             btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Failed';
-            if (typeof vrAlert === 'function') vrAlert(msg, { title: 'ShipMojo Connection Failed', type: 'danger' });
-            else alert('ShipMojo Connection Failed:\n\n' + msg);
+            if (typeof vrAlert === 'function') vrAlert(msg, { title: 'Ekart Connection Failed', type: 'danger' });
+            else alert('Ekart Connection Failed:\n\n' + msg);
         }
         setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
     })
     .catch(err => {
         btn.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i>Network Error';
-        if (typeof showToast === 'function') showToast('Network error testing ShipMojo: ' + err.message, 'error');
+        if (typeof showToast === 'function') showToast('Network error testing Ekart: ' + err.message, 'error');
         setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
     });
 });
 
-document.getElementById('btnFetchShipMojoWarehouses')?.addEventListener('click', function () {
+document.getElementById('btnFetchEkartAddresses')?.addEventListener('click', function () {
     const btn = this;
     const orig = btn.innerHTML;
-    const box = document.getElementById('shipmojo-warehouses-box');
+    const box = document.getElementById('ekart-addresses-box');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Loading…';
 
-    fetch('{{ route('admin.shipmojo.warehouses') }}', {
+    fetch('{{ route('admin.ekart.addresses') }}', {
         headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
     })
     .then(r => r.json())
@@ -786,22 +769,24 @@ document.getElementById('btnFetchShipMojoWarehouses')?.addEventListener('click',
         btn.innerHTML = orig;
         btn.disabled = false;
         if (!box) return;
-        const list = (data && Array.isArray(data.data)) ? data.data : [];
+        const list = (data && Array.isArray(data.addresses)) ? data.addresses : [];
         if (!list.length) {
             box.style.display = 'block';
-            box.innerHTML = '<div class="alert alert-warning small mb-0">' + (data.message || 'No warehouses found.') + '</div>';
+            box.innerHTML = '<div class="alert alert-warning small mb-0">' + (data.message || 'No pickup addresses found in your Ekart account.') + '</div>';
             return;
         }
         box.style.display = 'block';
-        box.innerHTML = '<div class="alert alert-light border small mb-0"><div class="fw-semibold mb-1">ShipMojo Warehouses (click ID to fill):</div><div class="d-flex flex-wrap gap-2">' +
-            list.map(w => '<button type="button" class="btn btn-sm btn-outline-dark js-sm-wh-pick" data-id="' + String(w.id || w.warehouse_id || '') + '" data-pin="' + String(w.pincode || w.zip || '') + '">' + String(w.id || w.warehouse_id || '') + ' — ' + String(w.title || w.name || w.address_title || 'Warehouse') + '</button>').join('') +
+        box.innerHTML = '<div class="alert alert-light border small mb-0"><div class="fw-semibold mb-1">Registered Ekart Pickup Addresses (click to fill Pickup Alias):</div><div class="d-flex flex-wrap gap-2">' +
+            list.map(w => {
+                const alias = String(w.alias || w.name || w.title || '').replace(/"/g, '&quot;');
+                const pin = String(w.pin || w.pincode || '');
+                return '<button type="button" class="btn btn-sm btn-outline-dark js-ekart-addr-pick" data-alias="' + alias + '">' + alias + (pin ? ' (' + pin + ')' : '') + '</button>';
+            }).join('') +
             '</div></div>';
-        box.querySelectorAll('.js-sm-wh-pick').forEach(b => {
+        box.querySelectorAll('.js-ekart-addr-pick').forEach(b => {
             b.addEventListener('click', () => {
-                const idIn = document.querySelector('input[name="shipmojo_warehouse_id"]');
-                const pinIn = document.querySelector('input[name="shipmojo_warehouse_pincode"]');
-                if (idIn && b.dataset.id) idIn.value = b.dataset.id;
-                if (pinIn && b.dataset.pin) pinIn.value = b.dataset.pin;
+                const aliasIn = document.querySelector('input[name="ekart_pickup_alias"]');
+                if (aliasIn && b.dataset.alias) aliasIn.value = b.dataset.alias;
             });
         });
     })
@@ -810,12 +795,6 @@ document.getElementById('btnFetchShipMojoWarehouses')?.addEventListener('click',
         btn.disabled = false;
     });
 });
-
-/* Delhivery One test helper (paused)
-function testDelhivery(btn) {
-    ...
-}
-*/
 
 function testFastCheckout(btn) {
     const orig = btn.innerHTML;

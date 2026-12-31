@@ -3,8 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-// use App\Services\DelhiveryService;
-use App\Services\ShipMojoService;
+use App\Services\EkartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -14,8 +13,7 @@ use Illuminate\View\View;
 class TrackController extends Controller
 {
     public function __construct(
-        // protected DelhiveryService $delhiveryService,
-        protected ShipMojoService $shipMojoService,
+        protected EkartService $ekartService,
     ) {}
 
     public function index(Request $request): View
@@ -127,25 +125,20 @@ class TrackController extends Controller
     {
         $shipment = $order->shipments()->latest()->first();
 
-        if (! $shipment?->awb_number || in_array($order->order_status, ['delivered', 'cancelled'], true)) {
+        if (! $shipment?->hasAwb() || in_array($order->order_status, ['delivered', 'cancelled'], true)) {
             return;
         }
 
-        $cacheKey = 'shipmojo_tracking_sync_' . $order->id;
+        $cacheKey = 'ekart_tracking_sync_' . $order->id;
 
         if ($force || ! Cache::has($cacheKey)) {
             try {
-                if ($this->shipMojoService->isEnabled()) {
-                    $this->shipMojoService->syncTracking($order);
+                if ($this->ekartService->isEnabled()) {
+                    $this->ekartService->syncTracking($order);
                     Cache::put($cacheKey, true, now()->addMinutes(5));
                 }
-                // Delhivery One (paused)
-                // if ($this->delhiveryService->isEnabled()) {
-                //     $this->delhiveryService->syncTracking($order);
-                //     Cache::put($cacheKey, true, now()->addMinutes(5));
-                // }
             } catch (\Throwable $e) {
-                Log::warning('ShipMojo tracking sync skipped during track page view', [
+                Log::warning('Ekart tracking sync skipped during track page view', [
                     'order' => $order->order_number,
                     'error' => $e->getMessage(),
                 ]);

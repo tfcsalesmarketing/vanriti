@@ -94,7 +94,7 @@ class SettingController extends Controller
         return match ($setting->type) {
             'number' => ! is_numeric($value)
                 ? $label.' must be a number.'
-                : (str_starts_with($setting->key, 'delhivery_pkg_') && (float) $value <= 0
+                : (str_starts_with($setting->key, 'ekart_pkg_') && (float) $value <= 0
                     ? $label.' must be greater than 0.'
                     : null),
             'email' => filter_var($value, FILTER_VALIDATE_EMAIL) ? null : $label.' must be an email address.',

@@ -299,7 +299,7 @@
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Product Weight <span class="text-danger">*</span></label>
                         <input type="number" step="0.01" min="0.01" name="weight" class="form-control form-control-sm" value="{{ old('weight', $product->weight ?? '') }}" placeholder="e.g. 250" required>
-                        <div class="form-text" style="font-size:0.70rem;">Used directly for Delhivery order weight (in grams, or kg &times; 1000).</div>
+                        <div class="form-text" style="font-size:0.70rem;">Used directly for Ekart order weight (in grams, or kg &times; 1000).</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Weight Unit</label>

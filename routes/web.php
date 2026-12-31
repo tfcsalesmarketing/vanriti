@@ -21,8 +21,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\ShopController;
-// use App\Http\Controllers\DelhiveryWebhookController;
-use App\Http\Controllers\ShipMojoWebhookController;
+use App\Http\Controllers\EkartWebhookController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TrackController;
 use App\Http\Controllers\WhatsAppPaymentController;
@@ -157,19 +156,10 @@ Route::post('/checkout/whatsapp-pay/{token}/verify', [WhatsAppPaymentController:
     ->name('checkout.whatsapp.pay.verify')
     ->middleware('throttle:30,1');
 
-// ---------- ShipMojo status webhook (server-to-server, secret verified) ----------
-Route::post('/shipmojo/webhook', [ShipMojoWebhookController::class, 'handle'])
-    ->name('shipmojo.webhook')
+// ---------- Ekart Elite status webhook (server-to-server, secret verified) ----------
+Route::post('/ekart/webhook', [EkartWebhookController::class, 'handle'])
+    ->name('ekart.webhook')
     ->middleware('throttle:120,1');
-
-// ---------- Delhivery One status webhook (paused) ----------
-// Route::post('/delhivery/webhook', [DelhiveryWebhookController::class, 'handle'])
-//     ->name('delhivery.webhook')
-//     ->middleware('throttle:120,1');
-// Route::post('/webhooks/delhivery', [DelhiveryWebhookController::class, 'handle'])
-//     ->name('delhivery.webhook.alias')
-//     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
-//     ->middleware('throttle:120,1');
 
 Route::get('/meta-catalog-image/{product:id}/{imageId?}', function (\App\Models\Product $product, ?int $imageId = null) {
     $img = $imageId

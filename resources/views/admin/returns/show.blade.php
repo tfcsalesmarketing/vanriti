@@ -196,58 +196,26 @@
     </div>
 @endif
 
-{{-- ── ShipMojo Return Pickup Panel ───────────────────────────────── --}}
-@if (setting('shipmojo_enabled'))
+{{-- ── Ekart Logistics Reverse Pickup Panel ────────────────────────── --}}
+@if (setting('ekart_enabled'))
 <div class="card mt-3">
     <div class="card-header fw-semibold">
-        <i class="bi bi-truck me-1 text-warning"></i> ShipMojo — Push Return Pickup
+        <i class="bi bi-truck me-1 text-primary"></i> Ekart Logistics — Book Reverse Pickup
     </div>
     <div class="card-body">
         <p class="small text-muted mb-3">
-            This will create a <strong>reverse pickup</strong> order in ShipMojo for return <strong>{{ $returnRequest->return_number }}</strong>.
-            The customer's shipping address will be used as the pickup location.
+            This will book a <strong>reverse pickup</strong> shipment in Ekart Elite for return <strong>{{ $returnRequest->return_number }}</strong>.
+            The customer&rsquo;s shipping address will be used as the pickup location and your configured Ekart alias as the drop/return address.
         </p>
-        <form method="POST" action="{{ route('admin.returns.shipmojo.push', $returnRequest) }}" data-confirm="Push return pickup request to ShipMojo?">
+        <form method="POST" action="{{ route('admin.returns.ekart.push', $returnRequest) }}" data-confirm="Book reverse pickup in Ekart?">
             @csrf
-            <div class="row g-2 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label small fw-semibold">Return Reason</label>
-                    <select name="return_reason_id" class="form-select form-select-sm" required>
-                        <option value="">— Select Reason —</option>
-                        <option value="9">Item is damaged</option>
-                        <option value="10">Received wrong item</option>
-                        <option value="11">Parcel damaged on arrival</option>
-                        <option value="12">Size not as expected</option>
-                        <option value="8">No longer needed</option>
-                        <option value="1">Delivery date has changed</option>
-                        <option value="13">Changed my mind</option>
-                        <option value="14">Other</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small fw-semibold">Customer Request</label>
-                    <select name="customer_request" class="form-select form-select-sm" required>
-                        <option value="REFUND">Refund</option>
-                        <option value="REPLACEMENT">Replacement</option>
-                    </select>
-                </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-sm btn-warning">
-                        <i class="bi bi-cloud-upload me-1"></i> Push Return to ShipMojo
-                    </button>
-                </div>
-            </div>
+            <button type="submit" class="btn btn-sm btn-primary">
+                <i class="bi bi-cloud-upload me-1"></i> Book Reverse Pickup in Ekart
+            </button>
         </form>
     </div>
 </div>
 @endif
-{{-- ── End ShipMojo Return Panel ───────────────────────────────────── --}}
-
-{{-- ── Delhivery One Reverse Pickup Panel (paused) ───────────────────
-@if (setting('delhivery_enabled'))
-...
-@endif
-─────────────────────────────────────────────────────────────────── --}}
 
 @endsection
 

@@ -426,11 +426,9 @@
                             </label>
                         </div>
                         <div class="form-check mb-2">
-                            {{-- Delhivery One (paused) --}}
-                            {{-- <input class="form-check-input" type="checkbox" name="push_delhivery" id="pushDelhiveryCheck" value="1" {{ old('push_delhivery') ? 'checked' : '' }}> --}}
-                            <input class="form-check-input" type="checkbox" name="push_shipmojo" id="pushShipMojoCheck" value="1" {{ old('push_shipmojo') ? 'checked' : '' }}>
-                            <label class="form-check-label small" for="pushShipMojoCheck">
-                                Push order to ShipMojo courier system
+                            <input class="form-check-input" type="checkbox" name="push_ekart" id="pushEkartCheck" value="1" {{ old('push_ekart') ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="pushEkartCheck">
+                                Push order to Ekart Logistics
                             </label>
                         </div>
                     </div>

@@ -311,11 +311,11 @@ class Order extends Model
 
     /**
      * Customer-facing tracking URL.
-     * Always resolves to the custom branded tracking page, never ShipMojo.
+     * Always resolves to the custom branded tracking page.
      */
     public function getTrackingUrlAttribute(?string $value): string
     {
-        if (empty($value) || str_contains($value, 'shipmojo.com')) {
+        if (empty($value)) {
             return $this->trackingUrl();
         }
 
@@ -331,7 +331,7 @@ class Order extends Model
     }
 
     /**
-     * External direct carrier tracking URL (e.g. Delhivery, Ekart).
+     * External direct carrier tracking URL (Ekart Logistics).
      * Never returns internal tracking routes.
      */
     public function externalTrackingUrl(): ?string
@@ -342,12 +342,11 @@ class Order extends Model
         }
 
         $url = $shipment->tracking_url;
-        if (! empty($url) && ! str_contains($url, 'shipmojo.com') && ! str_contains($url, '/track/')) {
+        if (! empty($url) && ! str_contains($url, '/track/')) {
             return $url;
         }
 
-        // return \App\Services\DelhiveryService::resolveCarrierTrackingUrl($shipment->courier, $shipment->awb_number);
-        return \App\Services\ShipMojoService::resolveCarrierTrackingUrl($shipment->courier, $shipment->awb_number);
+        return \App\Services\EkartService::resolveCarrierTrackingUrl($shipment->courier, $shipment->ekartId());
     }
 
     /**

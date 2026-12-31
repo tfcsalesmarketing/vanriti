@@ -2,8 +2,7 @@
 
 namespace App\Services;
 
-// use App\Jobs\PushOrderToDelhivery;
-use App\Jobs\PushOrderToShipMojo;
+use App\Jobs\PushOrderToEkart;
 use App\Jobs\SendOpenAiCapiOrder;
 use App\Models\Address;
 use App\Models\Cart;
@@ -875,7 +874,7 @@ class ShiprocketCheckoutService
             return $result;
         }
 
-        // Post-commit side effects: notifications, conversion ledgers, COD confirmation prompt, and ShipMojo fulfillment.
+        // Post-commit side effects: notifications, conversion ledgers, COD confirmation prompt, and Ekart fulfillment.
         try {
             $notify = app(NotificationService::class);
             if ($order->payment_method === 'cod') {
@@ -912,17 +911,11 @@ class ShiprocketCheckoutService
         }
 
         if (! $order->isCodLike() || $order->isPartialCod()) {
-            if ((bool) setting('fast_checkout_sync_to_shipmojo', true) && (bool) setting('shipmojo_enabled', false)) {
+            if ((bool) setting('fast_checkout_sync_to_ekart', true) && (bool) setting('ekart_enabled', false)) {
                 if (in_array($order->payment_status, ['paid', 'partially_paid'], true) || $order->order_status === 'confirmed') {
-                    PushOrderToShipMojo::dispatch($order);
+                    PushOrderToEkart::dispatch($order);
                 }
             }
-            // Delhivery One (paused)
-            // if ((bool) setting('fast_checkout_sync_to_delhivery', true) && (bool) setting('delhivery_enabled', false)) {
-            //     if (in_array($order->payment_status, ['paid', 'partially_paid'], true) || $order->order_status === 'confirmed') {
-            //         PushOrderToDelhivery::dispatch($order);
-            //     }
-            // }
         }
 
         try {

@@ -23,17 +23,13 @@ class Shipment extends Model
         'delivered_at',
         'shipping_charge',
         'notes',
-        // ShipMojo fields
-        'shipmojo_order_id',
-        'shipmojo_reference_id',
-        'shipmojo_pushed_at',
-        // Delhivery One fields (kept for legacy data / future re-enable)
-        'delhivery_ref_id',
-        'delhivery_pickup_id',
         'lr_number',
         'courier_service',
-        'delhivery_pushed_at',
-        'delhivery_pickup_scheduled_at',
+        // Ekart Elite Logistics fields
+        'ekart_tracking_id',
+        'ekart_vendor',
+        'ekart_order_ref',
+        'ekart_pushed_at',
     ];
 
     protected function casts(): array
@@ -42,9 +38,7 @@ class Shipment extends Model
             'shipped_at' => 'datetime',
             'estimated_delivery' => 'datetime',
             'delivered_at' => 'datetime',
-            'shipmojo_pushed_at' => 'datetime',
-            'delhivery_pushed_at' => 'datetime',
-            'delhivery_pickup_scheduled_at' => 'datetime',
+            'ekart_pushed_at' => 'datetime',
         ];
     }
 
@@ -58,23 +52,18 @@ class Shipment extends Model
         return $this->hasMany(ShipmentTrackingEvent::class)->orderByDesc('event_date');
     }
 
-    public function isPushedToShipMojo(): bool
+    public function isPushedToEkart(): bool
     {
-        return ! empty($this->shipmojo_pushed_at);
-    }
-
-    public function isPushedToDelhivery(): bool
-    {
-        return ! empty($this->delhivery_pushed_at);
-    }
-
-    public function isPickupScheduled(): bool
-    {
-        return ! empty($this->delhivery_pickup_id) || ! empty($this->delhivery_pickup_scheduled_at);
+        return ! empty($this->ekart_pushed_at) && ! empty($this->ekart_tracking_id);
     }
 
     public function hasAwb(): bool
     {
-        return ! empty($this->awb_number);
+        return ! empty($this->awb_number) || ! empty($this->ekart_tracking_id);
+    }
+
+    public function ekartId(): ?string
+    {
+        return $this->ekart_tracking_id ?: ($this->awb_number ?: $this->tracking_number);
     }
 }
