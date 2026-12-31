@@ -431,6 +431,51 @@ class CodConfirmationService
     }
 
     /**
+     * Send the polished WhatsApp order confirmation message for an order (idempotent).
+     */
+    public function sendOrderConfirmedMessage(Order $order, ?string $phone = null): array
+    {
+        if ($order->whatsapp_confirmation_sent_at !== null) {
+            return ['success' => true, 'skipped' => true, 'message' => 'Confirmation already sent.'];
+        }
+
+        $targetPhone = trim((string) ($phone ?: $this->resolveOrderPhone($order)));
+        if ($targetPhone === '') {
+            return ['success' => false, 'message' => 'No mobile number found on order.'];
+        }
+
+        $reply = self::buildOrderConfirmationMessage($order->fresh() ?? $order);
+        $sendRes = $this->apiService->sendTextMessage($targetPhone, $reply);
+
+        if ($sendRes['success'] ?? false) {
+            Order::whereKey($order->id)
+                ->whereNull('whatsapp_confirmation_sent_at')
+                ->update(['whatsapp_confirmation_sent_at' => now()]);
+
+            try {
+                app(WhatsAppChatService::class)->recordOutboundSystemMessage(
+                    phone: $targetPhone,
+                    body: $reply,
+                    messageType: 'text',
+                    metaMessageId: $sendRes['message_id'] ?? null,
+                    metadata: [
+                        'order_number' => $order->order_number,
+                        'order_id' => $order->id,
+                        'type' => 'order_confirmed',
+                        'is_order_confirmation' => true,
+                    ],
+                    channel: 'vanriti',
+                    contactName: $order->shipping_name
+                );
+            } catch (\Throwable $e) {
+                Log::warning('Failed to log order confirmation in chat', ['error' => $e->getMessage()]);
+            }
+        }
+
+        return is_array($sendRes) ? $sendRes : ['success' => false];
+    }
+
+    /**
      * Customer tapped [Confirm Order] button in WhatsApp.
      */
     public function handleCustomerConfirm(string $orderNumber, string $phone): bool

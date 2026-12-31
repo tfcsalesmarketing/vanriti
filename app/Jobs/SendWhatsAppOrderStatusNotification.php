@@ -123,28 +123,31 @@ class SendWhatsAppOrderStatusNotification implements ShouldQueue
         };
 
         // Resolve dynamic URL suffix for Meta template button (Meta button base URL is https://vanriti.com/{{1}})
-        $buttonSuffix = match ($status) {
-            'shipped', 'out_for_delivery' => 'track?order=' . rawurlencode($this->order->order_number),
-            'delivered' => (function () use ($reviewUrl) {
-                $path = ltrim((string) parse_url($reviewUrl, PHP_URL_PATH), '/');
-                $appPath = trim((string) parse_url(config('app.url'), PHP_URL_PATH), '/');
-                if ($appPath !== '' && str_starts_with($path, $appPath . '/')) {
-                    $path = substr($path, strlen($appPath) + 1);
-                }
-                if ($query = parse_url($reviewUrl, PHP_URL_QUERY)) {
-                    $path .= '?' . $query;
-                }
+        $signedTrackingUrl = $this->order->guestTrackingUrl(30);
+        $relativeFromUrl = function (string $fullUrl): string {
+            $path = ltrim((string) parse_url($fullUrl, PHP_URL_PATH), '/');
+            $appPath = trim((string) parse_url((string) config('app.url'), PHP_URL_PATH), '/');
+            if ($appPath !== '' && str_starts_with($path, $appPath . '/')) {
+                $path = substr($path, strlen($appPath) + 1);
+            }
+            if ($query = parse_url($fullUrl, PHP_URL_QUERY)) {
+                $path .= '?' . $query;
+            }
 
-                return $path;
-            })(),
-            default => 'track?order=' . rawurlencode($this->order->order_number),
+            return $path;
         };
 
-        $baseUrl = config('app.url');
+        $buttonSuffix = match ($status) {
+            'shipped', 'out_for_delivery' => $relativeFromUrl($signedTrackingUrl),
+            'delivered' => $relativeFromUrl($reviewUrl),
+            default => $relativeFromUrl($signedTrackingUrl),
+        };
+
+        $baseUrl = (string) config('app.url');
         if (str_contains($baseUrl, 'localhost') || str_contains($baseUrl, '127.0.0.1')) {
             $baseUrl = 'https://vanriti.com';
         }
-        $publicTrackingUrl = rtrim($baseUrl, '/') . '/track?order=' . rawurlencode($this->order->order_number);
+        $publicTrackingUrl = rtrim($baseUrl, '/') . '/' . ltrim($relativeFromUrl($signedTrackingUrl), '/');
 
         $bodyComponent = [
             'type' => 'body',

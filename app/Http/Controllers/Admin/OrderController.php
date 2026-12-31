@@ -797,6 +797,12 @@ class OrderController extends Controller
             'COD confirmed manually by admin.'
         );
 
+        try {
+            app(\App\Services\CodConfirmationService::class)->sendOrderConfirmedMessage($order->fresh() ?? $order);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Failed to send WhatsApp confirmation for order #{$order->order_number}: ".$e->getMessage());
+        }
+
         if ((bool) setting('ekart_auto_push', false) || ($order->checkout_source === 'shiprocket_fast_checkout' && (bool) setting('fast_checkout_sync_to_ekart', true))) {
             if ((bool) setting('ekart_enabled', false)) {
                 \App\Jobs\PushOrderToEkart::dispatch($order);
@@ -829,6 +835,12 @@ class OrderController extends Controller
             ]);
             $this->orderService->recordStatus($order, 'confirmed', 'COD confirmed manually (bulk) by admin.', $oldStatus);
             $this->logger->orderStatusChanged($admin, $order, $oldStatus, 'confirmed', 'COD confirmed manually (bulk) by admin.');
+
+            try {
+                app(\App\Services\CodConfirmationService::class)->sendOrderConfirmedMessage($order->fresh() ?? $order);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Failed to send bulk WhatsApp confirmation for order #{$order->order_number}: ".$e->getMessage());
+            }
 
             if ((bool) setting('ekart_auto_push', false) && (bool) setting('ekart_enabled', false)) {
                 \App\Jobs\PushOrderToEkart::dispatch($order);
