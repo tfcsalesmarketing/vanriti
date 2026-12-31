@@ -34,8 +34,34 @@ class SyncFastCheckoutOrdersCommand extends Command
             }
 
             foreach ($rows as $row) {
-                $srOrderId = trim((string) ($row['id'] ?? ''));
-                if ($srOrderId === '' || Order::where('fast_checkout_order_id', $srOrderId)->exists()) {
+                $srOrderId = trim((string) ($row['id'] ?? $row['order_id'] ?? ''));
+                $fastrrId = trim((string) ($row['fastrr_order_id'] ?? ''));
+                $cartId = trim((string) ($row['cart_id'] ?? $row['fastrr_cart_id'] ?? ''));
+
+                $ids = array_values(array_unique(array_filter([
+                    $srOrderId,
+                    trim((string) ($row['order_id'] ?? '')),
+                    $fastrrId,
+                ])));
+
+                if ($ids === [] && $cartId === '') {
+                    continue;
+                }
+
+                // Skip ANY order already in DB (including CANCELLED orders — never re-create!)
+                $alreadyExists = Order::query()->where(function ($q) use ($ids, $cartId, $fastrrId) {
+                    if ($ids !== []) {
+                        $q->whereIn('fast_checkout_order_id', $ids);
+                    }
+                    if ($cartId !== '') {
+                        $q->orWhere('fast_checkout_cart_id', $cartId);
+                    }
+                    if ($fastrrId !== '') {
+                        $q->orWhere('internal_notes', 'like', '%Fastrr Order #'.$fastrrId.'%');
+                    }
+                })->exists();
+
+                if ($alreadyExists) {
                     continue;
                 }
 

@@ -565,12 +565,51 @@ class ShiprocketCheckoutService
      */
     public function reconcileOrder(array $payload, string $sourceContext = 'webhook'): array
     {
-        $srOrderId = trim((string) ($payload['order_id'] ?? $payload['fastrr_order_id'] ?? ''));
+        $rawOrderId = trim((string) ($payload['order_id'] ?? ''));
+        $rawFastrrId = trim((string) ($payload['fastrr_order_id'] ?? ''));
+        $rawId = trim((string) ($payload['id'] ?? ''));
+        $rawCheckoutId = trim((string) ($payload['checkout_id'] ?? ''));
+        $rawCartId = trim((string) ($payload['cart_id'] ?? $payload['fastrr_cart_id'] ?? ''));
+
+        $candidateIds = array_values(array_unique(array_filter([
+            $rawOrderId,
+            $rawFastrrId,
+            $rawId,
+            $rawCheckoutId,
+        ], fn (string $v) => $v !== '')));
+
+        $srOrderId = $rawOrderId !== '' ? $rawOrderId : ($rawId !== '' ? $rawId : ($rawFastrrId !== '' ? $rawFastrrId : $rawCheckoutId));
         $srStatus = strtoupper(trim((string) ($payload['status'] ?? '')));
 
         if ($srOrderId === '') {
             return ['status' => 'invalid', 'order' => null, 'message' => 'Missing Shiprocket order_id.'];
         }
+
+        // Helper closure: finds an existing order regardless of order_status (so CANCELLED orders are NEVER re-created!)
+        $findExistingOrder = function (bool $lock = false) use ($candidateIds, $rawCartId, $rawFastrrId): ?Order {
+            $query = Order::query()->where(function ($q) use ($candidateIds, $rawCartId, $rawFastrrId) {
+                if ($candidateIds !== []) {
+                    $q->whereIn('fast_checkout_order_id', $candidateIds);
+                }
+                if ($rawCartId !== '') {
+                    $q->orWhere('fast_checkout_cart_id', $rawCartId);
+                }
+                if ($rawFastrrId !== '') {
+                    $q->orWhere('internal_notes', 'like', '%Fastrr Order #'.$rawFastrrId.'%');
+                }
+                if ($candidateIds !== []) {
+                    $q->orWhereHas('payments', function ($pq) use ($candidateIds) {
+                        $pq->whereIn('payment_reference', $candidateIds);
+                    });
+                }
+            });
+
+            if ($lock) {
+                $query->lockForUpdate();
+            }
+
+            return $query->latest('id')->first();
+        };
 
         if ($srStatus !== 'SUCCESS') {
             try {
@@ -581,15 +620,26 @@ class ShiprocketCheckoutService
 
             return [
                 'status' => 'ignored',
-                'order' => Order::where('fast_checkout_order_id', $srOrderId)->first(),
+                'order' => $findExistingOrder(false),
                 'message' => "Ignoring non-SUCCESS status ({$srStatus}).",
             ];
         }
 
-        $result = DB::transaction(function () use ($payload, $srOrderId, $sourceContext) {
-            $existing = Order::where('fast_checkout_order_id', $srOrderId)
-                ->lockForUpdate()
-                ->first();
+        // Short-circuit duplicate webhooks / cron syncs BEFORE locking or hitting DB writes
+        if ($existingFast = $findExistingOrder(false)) {
+            Log::info('Fast Checkout: duplicate/existing order skipped (never re-created)', [
+                'order_number' => $existingFast->order_number,
+                'order_status' => $existingFast->order_status,
+                'source' => $sourceContext,
+                'candidate_ids' => $candidateIds,
+                'cart_id' => $rawCartId,
+            ]);
+
+            return ['status' => 'duplicate', 'order' => $existingFast, 'created' => false];
+        }
+
+        $result = DB::transaction(function () use ($payload, $srOrderId, $sourceContext, $findExistingOrder) {
+            $existing = $findExistingOrder(true);
 
             if ($existing) {
                 return ['status' => 'duplicate', 'order' => $existing, 'created' => false];
