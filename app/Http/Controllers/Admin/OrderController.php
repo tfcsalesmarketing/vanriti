@@ -34,12 +34,13 @@ class OrderController extends Controller
     ];
 
     protected array $tabs = [
+        'non_confirmed' => 'Non Confirmed Orders',
         'pending' => 'Pending Orders',
-        'ready_to_ship' => 'Ready to Ship',
-        'shipped' => 'Shipped',
-        'delivered' => 'Delivered',
-        'hold' => 'On Hold / Unpaid',
-        'cancelled' => 'Cancelled',
+        'labels_download' => 'Labels Download',
+        'shipped' => 'Shipped Orders',
+        'delivered' => 'Order Delivered',
+        'rto' => 'RTO Orders',
+        'cancelled' => 'Cancelled Orders',
     ];
 
     public function __construct(
@@ -49,9 +50,11 @@ class OrderController extends Controller
 
     public function index(Request $request): View
     {
-        $activeTab = (string) $request->input('tab', 'pending');
-        if ($activeTab === 'assign_courier') {
-            $activeTab = 'ready_to_ship';
+        $activeTab = (string) $request->input('tab', 'non_confirmed');
+        if (in_array($activeTab, ['assign_courier', 'ready_to_ship'], true)) {
+            $activeTab = 'labels_download';
+        } elseif ($activeTab === 'hold') {
+            $activeTab = 'non_confirmed';
         }
 
         if (! array_key_exists($activeTab, $this->tabs)) {
@@ -161,39 +164,36 @@ class OrderController extends Controller
     protected function applyTabScope(Builder $query, string $tab): Builder
     {
         switch ($tab) {
+            case 'non_confirmed':
+                // COD / Partial COD orders awaiting WhatsApp or manual admin confirmation
+                $query->where('order_status', 'pending')
+                    ->whereIn('payment_method', ['cod', 'partial_cod'])
+                    ->whereNotIn('payment_status', ['failed', 'cancelled'])
+                    ->whereDoesntHave('shipments', function (Builder $q) {
+                        $q->whereNotNull('ekart_pushed_at');
+                    });
+                break;
+
             case 'pending':
-                // Successfully placed orders waiting to be pushed to Ekart
-                $query->whereNotIn('order_status', ['cancelled', 'failed', 'delivered'])
+                // Confirmed COD + paid Prepaid orders ready to book in Ekart
+                $query->whereNotIn('order_status', ['cancelled', 'failed', 'shipped', 'out_for_delivery', 'delivered', 'returning', 'returned'])
                     ->where(function (Builder $q) {
-                        $q->whereIn('payment_status', ['paid', 'partially_paid'])
-                            ->orWhere(function (Builder $sub) {
-                                $sub->whereIn('payment_method', ['cod', 'partial_cod'])
-                                    ->whereNotIn('payment_status', ['failed', 'cancelled']);
-                            });
+                        $q->where(function (Builder $prepaid) {
+                            $prepaid->whereNotIn('payment_method', ['cod', 'partial_cod'])
+                                ->whereIn('payment_status', ['paid', 'partially_paid']);
+                        })->orWhere(function (Builder $cod) {
+                            $cod->whereIn('payment_method', ['cod', 'partial_cod'])
+                                ->whereIn('order_status', ['confirmed', 'processing', 'packed'])
+                                ->whereNotIn('payment_status', ['failed', 'cancelled']);
+                        });
                     })
                     ->whereDoesntHave('shipments', function (Builder $q) {
                         $q->whereNotNull('ekart_pushed_at');
                     });
                 break;
 
-            case 'hold':
-                // Failed, dropped, or unconfirmed online payments
-                $query->whereNotIn('order_status', ['cancelled', 'delivered'])
-                    ->where(function (Builder $q) {
-                        $q->whereIn('payment_status', ['failed', 'cancelled'])
-                            ->orWhere('order_status', 'failed')
-                            ->orWhere(function (Builder $sub) {
-                                $sub->whereNotIn('payment_method', ['cod', 'partial_cod'])
-                                    ->whereIn('payment_status', ['pending', 'processing']);
-                            });
-                    })
-                    ->whereDoesntHave('shipments', function (Builder $q) {
-                        $q->whereNotNull('ekart_pushed_at');
-                    });
-                break;
-
-            case 'ready_to_ship':
-                // Orders pushed to Ekart, awaiting pickup / label / dispatch
+            case 'labels_download':
+                // Orders booked on Ekart — ready for label & manifest download
                 $query->whereNotIn('order_status', ['shipped', 'out_for_delivery', 'delivered', 'returning', 'returned', 'failed', 'cancelled'])
                     ->whereHas('shipments', function (Builder $q) {
                         $q->whereNotNull('ekart_pushed_at')
@@ -202,31 +202,52 @@ class OrderController extends Controller
                 break;
 
             case 'shipped':
-                // In transit or out for delivery
+                // Marked as shipped / out for delivery via Ekart webhook or tracking sync
                 $query->where(function (Builder $q) {
                     $q->whereIn('order_status', ['shipped', 'out_for_delivery'])
                         ->orWhereHas('shipments', function (Builder $sq) {
                             $sq->whereIn('status', ['shipped', 'out_for_delivery']);
                         });
-                })->whereNotIn('order_status', ['cancelled', 'delivered']);
+                })
+                    ->whereNotIn('order_status', ['cancelled', 'failed', 'delivered', 'returning', 'returned'])
+                    ->whereDoesntHave('shipments', function (Builder $sq) {
+                        $sq->whereIn('status', ['delivered', 'returning', 'returned', 'failed', 'cancelled']);
+                    });
                 break;
 
             case 'delivered':
+                // Marked as delivered via Ekart webhook or tracking sync
                 $query->where(function (Builder $q) {
                     $q->where('order_status', 'delivered')
                         ->orWhereHas('shipments', function (Builder $sq) {
-                            $sq->whereIn('status', ['delivered']);
+                            $sq->where('status', 'delivered');
                         });
                 });
                 break;
 
+            case 'rto':
+                // Marked as RTO (returning / returned) via Ekart webhook or tracking sync
+                $query->where(function (Builder $q) {
+                    $q->whereIn('order_status', ['returning', 'returned'])
+                        ->orWhereHas('shipments', function (Builder $sq) {
+                            $sq->whereIn('status', ['returning', 'returned']);
+                        });
+                })
+                    ->whereNotIn('order_status', ['cancelled', 'delivered']);
+                break;
+
             case 'cancelled':
+                // Cancelled or failed orders (admin can restore them back to Pending)
                 $query->where(function (Builder $q) {
                     $q->whereIn('order_status', ['cancelled', 'failed'])
                         ->orWhereHas('shipments', function (Builder $sq) {
-                            $sq->whereIn('status', ['returning', 'returned', 'failed', 'cancelled']);
+                            $sq->whereIn('status', ['failed', 'cancelled']);
                         });
-                });
+                })
+                    ->whereNotIn('order_status', ['delivered', 'returning', 'returned'])
+                    ->whereDoesntHave('shipments', function (Builder $sq) {
+                        $sq->whereIn('status', ['delivered', 'returning', 'returned']);
+                    });
                 break;
         }
 
@@ -756,7 +777,7 @@ class OrderController extends Controller
 
     public function confirmCod(Order $order): RedirectResponse
     {
-        if ($order->payment_method !== 'cod') {
+        if (! in_array($order->payment_method, ['cod', 'partial_cod'], true)) {
             return back()->with('error', 'This order is not a Cash on Delivery order.');
         }
 
@@ -765,6 +786,8 @@ class OrderController extends Controller
             'order_status' => 'confirmed',
             'internal_notes' => trim(($order->internal_notes ? $order->internal_notes . "\n" : '') . '[' . now()->format('d M Y H:i') . '] COD confirmed manually by admin ' . auth('admin')->user()?->name),
         ]);
+
+        $this->orderService->recordStatus($order, 'confirmed', 'COD confirmed manually by admin.', $oldStatus);
 
         $this->logger->orderStatusChanged(
             auth('admin')->user(),
@@ -780,7 +803,93 @@ class OrderController extends Controller
             }
         }
 
-        return back()->with('success', "Order #{$order->order_number} COD confirmed!");
+        return back()->with('success', "Order #{$order->order_number} confirmed and moved to Pending Orders.");
+    }
+
+    public function bulkConfirmCod(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'order_ids' => 'required|array|min:1',
+            'order_ids.*' => 'integer|exists:orders,id',
+        ]);
+
+        $orders = Order::whereKey($data['order_ids'])
+            ->whereIn('payment_method', ['cod', 'partial_cod'])
+            ->where('order_status', 'pending')
+            ->get();
+
+        $confirmed = 0;
+        $admin = auth('admin')->user();
+
+        foreach ($orders as $order) {
+            $oldStatus = $order->order_status;
+            $order->update([
+                'order_status' => 'confirmed',
+                'internal_notes' => trim(($order->internal_notes ? $order->internal_notes."\n" : '').'['.now()->format('d M Y H:i').'] COD confirmed manually (bulk) by admin '.$admin?->name),
+            ]);
+            $this->orderService->recordStatus($order, 'confirmed', 'COD confirmed manually (bulk) by admin.', $oldStatus);
+            $this->logger->orderStatusChanged($admin, $order, $oldStatus, 'confirmed', 'COD confirmed manually (bulk) by admin.');
+
+            if ((bool) setting('ekart_auto_push', false) && (bool) setting('ekart_enabled', false)) {
+                \App\Jobs\PushOrderToEkart::dispatch($order);
+            }
+            $confirmed++;
+        }
+
+        return back()->with('success', "{$confirmed} COD order(s) confirmed and moved to Pending Orders.");
+    }
+
+    public function restoreOrder(Order $order): RedirectResponse
+    {
+        if (! in_array($order->order_status, ['cancelled', 'failed'], true)) {
+            return back()->with('error', 'Only cancelled or failed orders can be restored to pending.');
+        }
+
+        $this->performRestore($order);
+
+        return back()->with('success', "Order #{$order->order_number} restored to Pending Orders.");
+    }
+
+    public function bulkRestore(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'order_ids' => 'required|array|min:1',
+            'order_ids.*' => 'integer|exists:orders,id',
+        ]);
+
+        $orders = Order::whereKey($data['order_ids'])
+            ->whereIn('order_status', ['cancelled', 'failed'])
+            ->get();
+
+        $restored = 0;
+        foreach ($orders as $order) {
+            $this->performRestore($order);
+            $restored++;
+        }
+
+        return back()->with('success', "{$restored} order(s) restored to Pending Orders.");
+    }
+
+    protected function performRestore(Order $order): void
+    {
+        $oldStatus = $order->order_status;
+        $admin = auth('admin')->user();
+
+        $order->update([
+            'order_status' => 'confirmed',
+            'cancelled_at' => null,
+            'cancellation_reason' => null,
+            'internal_notes' => trim(($order->internal_notes ? $order->internal_notes."\n" : '').'['.now()->format('d M Y H:i').'] Restored to Pending Orders by admin '.$admin?->name),
+        ]);
+
+        $order->shipments()->whereIn('status', ['failed', 'cancelled'])->update([
+            'status' => 'pending',
+            'ekart_tracking_id' => null,
+            'ekart_pushed_at' => null,
+        ]);
+
+        $this->orderService->recordStatus($order, 'confirmed', 'Order restored from '.$oldStatus.' back to Pending Orders by admin.', $oldStatus);
+        $this->logger->orderStatusChanged($admin, $order, $oldStatus, 'confirmed', 'Restored to Pending Orders by admin.');
     }
 
     public function resendCodPrompt(Order $order): RedirectResponse

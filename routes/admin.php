@@ -143,6 +143,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('orders/{order}/notes', [OrderController::class, 'addNote'])->name('orders.notes');
             Route::post('orders/{order}/confirm-cod', [OrderController::class, 'confirmCod'])->name('orders.confirm-cod');
             Route::post('orders/{order}/resend-cod', [OrderController::class, 'resendCodPrompt'])->name('orders.resend-cod');
+            Route::post('orders/{order}/restore', [OrderController::class, 'restoreOrder'])->name('orders.restore');
+            Route::post('orders/bulk/confirm-cod', [OrderController::class, 'bulkConfirmCod'])->name('orders.bulk.confirm-cod');
+            Route::post('orders/bulk/restore', [OrderController::class, 'bulkRestore'])->name('orders.bulk.restore');
             // Ekart Logistics bulk actions
             Route::post('orders/bulk/push', [EkartController::class, 'bulkPush'])->name('orders.ekart.bulk.push');
             Route::post('orders/bulk/labels', [EkartController::class, 'bulkLabels'])->name('orders.ekart.bulk.labels');

@@ -5,17 +5,21 @@
 @section('content')
 @php
     $bulkActions = [
+        'non_confirmed' => [
+            ['route' => route('admin.orders.bulk.confirm-cod'), 'label' => 'Confirm COD Orders', 'btn' => 'success', 'icon' => 'bi-check2-circle', 'type' => 'primary', 'ok' => 'Confirm COD', 'confirm' => 'Manually confirm selected COD orders and move them to Pending Orders?'],
+            ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders? Stock will be restored.'],
+        ],
         'pending' => [
             ['route' => route('admin.orders.ekart.bulk.push'), 'label' => 'Book in Ekart', 'btn' => 'dark', 'icon' => 'bi-upload', 'type' => 'primary', 'ok' => 'Book', 'confirm' => 'Book selected orders in Ekart Logistics?'],
             ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders? Stock will be restored and paid orders will receive a refund.'],
         ],
-        'hold' => [
-            ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders?'],
-        ],
-        'ready_to_ship' => [
+        'labels_download' => [
             ['route' => route('admin.orders.ekart.bulk.labels'), 'label' => 'Download Labels (PDF)', 'btn' => 'dark', 'icon' => 'bi-printer', 'type' => 'primary', 'ok' => 'Download', 'confirm' => 'Download Ekart shipping labels (PDF) for selected orders?'],
             ['route' => route('admin.orders.ekart.bulk.manifest'), 'label' => 'Download Manifest (PDF)', 'btn' => 'outline-dark', 'icon' => 'bi-file-earmark-pdf', 'type' => 'primary', 'ok' => 'Download', 'confirm' => 'Download Ekart manifest (PDF) for selected orders?'],
             ['route' => route('admin.orders.bulk.cancel'), 'label' => 'Cancel Selected', 'btn' => 'outline-danger', 'icon' => 'bi-x-circle', 'type' => 'danger', 'ok' => 'Cancel Orders', 'confirm' => 'Cancel selected orders in system & Ekart?'],
+        ],
+        'cancelled' => [
+            ['route' => route('admin.orders.bulk.restore'), 'label' => 'Make Pending Again', 'btn' => 'success', 'icon' => 'bi-arrow-counterclockwise', 'type' => 'primary', 'ok' => 'Restore', 'confirm' => 'Restore selected cancelled orders back to Pending Orders?'],
         ],
     ];
     $tabBulkActions = $bulkActions[$activeTab] ?? [];
@@ -44,11 +48,11 @@
         <a href="{{ route('admin.orders.manifest') }}" target="_blank" class="btn btn-sm btn-outline-dark d-inline-flex align-items-center gap-1" title="Print courier handover manifest for dispatched orders">
             <i class="bi bi-file-earmark-spreadsheet text-success"></i><span>Handover Manifest</span>
         </a>
-        <a href="{{ route('admin.orders.index', ['tab' => 'pending']) }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
-            <i class="bi bi-clock-history"></i><span>Pending ({{ $tabCounts['pending'] ?? 0 }})</span>
+        <a href="{{ route('admin.orders.index', ['tab' => 'non_confirmed']) }}" class="btn btn-sm btn-outline-warning text-dark d-inline-flex align-items-center gap-1">
+            <i class="bi bi-hourglass-split"></i><span>Non Confirmed ({{ $tabCounts['non_confirmed'] ?? 0 }})</span>
         </a>
-        <a href="{{ route('admin.orders.index', ['tab' => 'ready_to_ship']) }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1">
-            <i class="bi bi-box-seam"></i><span>Ready to Ship ({{ $tabCounts['ready_to_ship'] ?? 0 }})</span>
+        <a href="{{ route('admin.orders.index', ['tab' => 'labels_download']) }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-printer"></i><span>Labels ({{ $tabCounts['labels_download'] ?? 0 }})</span>
         </a>
     </div>
 </div>
@@ -87,13 +91,13 @@
         <div class="card h-100 border-0 shadow-xs" style="border-radius:12px; background:linear-gradient(135deg, #fefce8 0%, #ffffff 100%); border-left:4px solid #eab308 !important;">
             <div class="card-body p-3">
                 <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="text-muted small fw-semibold">Ready to Ship</span>
+                    <span class="text-muted small fw-semibold">Labels to Download</span>
                     <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:32px;height:32px;background:#fef9c3;color:#ca8a04;">
-                        <i class="bi bi-box-seam"></i>
+                        <i class="bi bi-printer"></i>
                     </div>
                 </div>
-                <div class="fs-5 fw-bold text-dark">{{ $tabCounts['ready_to_ship'] ?? 0 }}</div>
-                <div class="text-muted" style="font-size:0.72rem;">Booked in Ekart / Ready for pickup</div>
+                <div class="fs-5 fw-bold text-dark">{{ $tabCounts['labels_download'] ?? 0 }}</div>
+                <div class="text-muted" style="font-size:0.72rem;">Booked in Ekart / Ready for labels</div>
             </div>
         </div>
     </div>
@@ -107,7 +111,7 @@
                     </div>
                 </div>
                 <div class="fs-5 fw-bold text-dark">{{ $tabCounts['shipped'] ?? 0 }}</div>
-                <div class="text-muted" style="font-size:0.72rem;">Delivered: {{ $tabCounts['delivered'] ?? 0 }}</div>
+                <div class="text-muted" style="font-size:0.72rem;">Delivered: {{ $tabCounts['delivered'] ?? 0 }} &middot; RTO: {{ $tabCounts['rto'] ?? 0 }}</div>
             </div>
         </div>
     </div>
@@ -262,7 +266,7 @@
                         <th>Customer Details</th>
                         <th class="text-center">Items</th>
                         <th class="text-end">Total Amount</th>
-                        @if (in_array($activeTab, ['ready_to_ship', 'shipped', 'delivered'], true))
+                        @if (in_array($activeTab, ['labels_download', 'shipped', 'delivered', 'rto'], true))
                             <th>Courier Partner</th>
                             <th>AWB / Tracking</th>
                         @endif
@@ -323,7 +327,7 @@
                             </td>
                             <td class="text-center small"><span class="badge bg-light text-dark border">{{ $order->items_count }}</span></td>
                             <td class="text-end fw-bold small text-dark">{{ format_price($order->grand_total) }}</td>
-                            @if (in_array($activeTab, ['ready_to_ship', 'shipped', 'delivered'], true))
+                            @if (in_array($activeTab, ['labels_download', 'shipped', 'delivered', 'rto'], true))
                                 <td class="small fw-semibold text-secondary">{{ $shipment?->courier ?: '—' }}</td>
                                 <td class="small font-monospace" style="font-size:0.78rem;">
                                     @if ($shipment?->awb_number)
@@ -372,10 +376,24 @@
                             </td>
                             <td class="text-end">
                                 <div class="d-flex gap-1 justify-content-end align-items-center">
-                                    @if ($custPhone)
+                                    @if ($custPhone && $activeTab !== 'non_confirmed')
                                         <form method="POST" action="{{ route('admin.orders.send-recovery-whatsapp', $order) }}" class="d-inline" data-confirm="Send WhatsApp recovery template via Meta API to {{ $custPhone }}?">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-outline-success p-1 px-2" title="Send WhatsApp Recovery via Meta API">
+                                                <i class="bi bi-whatsapp"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                    @if ($activeTab === 'non_confirmed')
+                                        <form method="POST" action="{{ route('admin.orders.confirm-cod', $order) }}" class="d-inline" data-confirm="Manually confirm COD order {{ $order->order_number }}? It will move to Pending Orders.">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-success p-1 px-2" title="Confirm COD Order">
+                                                <i class="bi bi-check2-circle"></i>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('admin.orders.resend-cod', $order) }}" class="d-inline" data-confirm="Resend WhatsApp COD confirmation prompt for {{ $order->order_number }}?">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-success p-1 px-2" title="Resend WhatsApp COD Confirmation">
                                                 <i class="bi bi-whatsapp"></i>
                                             </button>
                                         </form>
@@ -388,7 +406,31 @@
                                             </button>
                                         </form>
                                     @endif
-                                    @if (! in_array($order->order_status, ['cancelled', 'delivered'], true))
+                                    @if ($activeTab === 'labels_download')
+                                        <a href="{{ route('admin.orders.ekart.label', $order) }}" class="btn btn-sm btn-dark p-1 px-2" title="Download Ekart Label (PDF)" target="_blank">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                        <a href="{{ route('admin.orders.ekart.manifest', $order) }}" class="btn btn-sm btn-outline-dark p-1 px-2" title="Download Ekart Manifest (PDF)" target="_blank">
+                                            <i class="bi bi-file-earmark-pdf"></i>
+                                        </a>
+                                    @endif
+                                    @if (in_array($activeTab, ['labels_download', 'shipped', 'rto'], true) && $shipment?->hasAwb())
+                                        <form method="POST" action="{{ route('admin.orders.ekart.track', $order) }}" class="d-inline">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-primary p-1 px-2" title="Sync Ekart Tracking">
+                                                <i class="bi bi-arrow-repeat"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                    @if ($activeTab === 'cancelled' && in_array($order->order_status, ['cancelled', 'failed'], true))
+                                        <form method="POST" action="{{ route('admin.orders.restore', $order) }}" class="d-inline" data-confirm="Restore order {{ $order->order_number }} back to Pending Orders?">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-success p-1 px-2" title="Make Pending Again">
+                                                <i class="bi bi-arrow-counterclockwise"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                    @if (! in_array($order->order_status, ['cancelled', 'failed', 'delivered'], true) && ! in_array($activeTab, ['rto', 'delivered', 'cancelled'], true))
                                         <form method="POST" action="{{ route('admin.orders.bulk.cancel') }}" class="d-inline" data-confirm="Cancel order {{ $order->order_number }}? Stock will be restored and paid orders will receive a refund.">
                                             @csrf
                                             <input type="hidden" name="order_ids[]" value="{{ $order->id }}">
@@ -396,11 +438,6 @@
                                                 <i class="bi bi-x-circle"></i>
                                             </button>
                                         </form>
-                                    @endif
-                                    @if ($activeTab === 'ready_to_ship')
-                                        <a href="{{ route('admin.orders.ekart.label', $order) }}" class="btn btn-sm btn-outline-dark p-1 px-2" title="Download Ekart Label (PDF)">
-                                            <i class="bi bi-printer"></i>
-                                        </a>
                                     @endif
                                     @if ($order->tracking_url)
                                         <a href="{{ $order->tracking_url }}" target="_blank" class="btn btn-sm btn-outline-primary p-1 px-2" title="Track Live Order">
