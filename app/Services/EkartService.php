@@ -228,20 +228,49 @@ class EkartService
      */
     public function errorMessage(array $response, ?int $httpStatus = null): string
     {
-        foreach (['remark', 'message', 'error', 'error_description', 'detail', 'msg'] as $key) {
-            if (! empty($response[$key]) && is_string($response[$key])) {
-                return trim(strip_tags($response[$key]));
+        $parts = [];
+
+        if (! empty($response['description']) && is_string($response['description'])) {
+            $parts[] = trim(strip_tags($response['description']));
+        }
+
+        if (! empty($response['details'])) {
+            $details = is_string($response['details'])
+                ? trim(strip_tags($response['details']))
+                : json_encode($response['details']);
+            if ($details !== '' && $details !== '[]' && $details !== '{}') {
+                $parts[] = $details;
             }
         }
 
         if (! empty($response['errors']) && is_array($response['errors'])) {
-            $first = reset($response['errors']);
-            if (is_string($first)) {
-                return trim(strip_tags($first));
+            $errTexts = [];
+            foreach ($response['errors'] as $k => $v) {
+                if (is_string($v)) {
+                    $errTexts[] = (is_string($k) ? "{$k}: " : '').trim(strip_tags($v));
+                } elseif (is_array($v)) {
+                    $errTexts[] = trim(strip_tags((string) ($v['message'] ?? $v['description'] ?? json_encode($v))));
+                }
             }
-            if (is_array($first)) {
-                return trim(strip_tags((string) ($first['message'] ?? json_encode($first))));
+            if ($errTexts !== []) {
+                $parts[] = implode('; ', $errTexts);
             }
+        }
+
+        foreach (['remark', 'message', 'error', 'error_description', 'detail', 'msg'] as $key) {
+            if (! empty($response[$key]) && is_string($response[$key])) {
+                $val = trim(strip_tags($response[$key]));
+                if ($parts !== [] && $key === 'message' && preg_match('/^[A-Z0-9_]+$/', $val)) {
+                    array_unshift($parts, $val);
+                } elseif ($parts === []) {
+                    $parts[] = $val;
+                }
+                break;
+            }
+        }
+
+        if ($parts !== []) {
+            return implode(' — ', array_unique($parts));
         }
 
         $status = $httpStatus ?? ($response['http_status'] ?? null);
@@ -496,21 +525,15 @@ class EkartService
             : 'SURFACE';
 
         $invoiceDate = ($order->invoice_generated_at ?? $order->created_at ?? now())->format('Y-m-d');
+        $invoiceNumber = (string) ($order->invoice_number ?: $order->order_number);
 
         $payload = [
-            'seller_name' => $sellerName,
-            'seller_address' => $sellerAddress,
-            'seller_gst_tin' => $sellerGstin,
-            'seller_gst_amount' => 0,
-            'consignee_gst_amount' => 0,
-            'integrated_gst_amount' => (float) ($order->igst_amount ?? 0),
+            'seller_name' => mb_substr($sellerName, 0, 100),
+            'seller_address' => mb_substr($sellerAddress, 0, 250),
             'order_number' => (string) $order->order_number,
-            'invoice_number' => (string) ($order->invoice_number ?: $order->order_number),
+            'invoice_number' => $invoiceNumber,
             'invoice_date' => $invoiceDate,
-            'document_number' => (string) ($order->invoice_number ?: $order->order_number),
-            'document_date' => $invoiceDate,
-            'consignee_name' => (string) $order->shipping_name,
-            'consignee_alternate_phone' => '',
+            'consignee_name' => mb_substr((string) $order->shipping_name, 0, 100),
             'products_desc' => $desc,
             'payment_mode' => $isCod ? 'COD' : 'Prepaid',
             'category_of_goods' => 'Ayurvedic Skincare & Haircare',
@@ -519,7 +542,7 @@ class EkartService
             'tax_value' => round((float) ($order->tax_amount ?? 0), 2),
             'taxable_amount' => round((float) ($order->taxable_amount ?: $order->grand_total), 2),
             'commodity_value' => (string) round((float) $order->grand_total, 2),
-            'cod_amount' => round($codAmount, 2),
+            'cod_amount' => $isCod ? round($codAmount, 2) : 0,
             'quantity' => $totalQty,
             'weight' => $weight,
             'length' => $dims['length'],
@@ -528,11 +551,11 @@ class EkartService
             'service' => $serviceMode,
             'drop_location' => [
                 'location_type' => 'Home',
-                'address' => $fullAddress,
+                'address' => mb_substr($fullAddress, 0, 250),
                 'city' => (string) $order->shipping_city,
                 'state' => (string) $order->shipping_state,
                 'country' => (string) ($order->shipping_country ?: 'India'),
-                'name' => (string) $order->shipping_name,
+                'name' => mb_substr((string) $order->shipping_name, 0, 100),
                 'phone' => (int) $phone10,
                 'pin' => $pin,
             ],
@@ -543,6 +566,13 @@ class EkartService
                 'name' => $returnAlias,
             ],
         ];
+
+        if ($sellerGstin !== '') {
+            $payload['seller_gst_tin'] = $sellerGstin;
+        }
+        if ((float) ($order->igst_amount ?? 0) > 0) {
+            $payload['integrated_gst_amount'] = round((float) $order->igst_amount, 2);
+        }
 
         $response = $this->request('PUT', '/api/v1/package/create', $payload);
 
