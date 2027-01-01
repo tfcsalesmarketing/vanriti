@@ -1210,10 +1210,13 @@ function sendChatMessage() {
     .then(r => r.json())
     .then(data => {
         if (data.success) {
-            // Append message optimistically
+            // Append message optimistically with real ID so polling won't duplicate it
             const stream = document.getElementById('waMessageStream');
             const row = document.createElement('div');
             row.className = 'd-flex justify-content-end';
+            if (data.chat_message && data.chat_message.id) {
+                row.setAttribute('data-message-id', data.chat_message.id);
+            }
             row.innerHTML = `
                 <div class="wa-bubble wa-bubble-outbound p-3">
                     <div style="white-space: pre-wrap;">${escapeHtml(msg)}</div>
@@ -1400,55 +1403,149 @@ function renderTemplatePreview(select) {
     }
 }
 
-// Real-time live polling for new messages
-setInterval(function() {
-    if (!activeConvId) return;
-    const stream = document.getElementById('waMessageStream');
-    const lastMsgEl = stream ? stream.querySelector('[data-message-id]:last-child') : null;
-    const afterId = lastMsgEl ? (lastMsgEl.getAttribute('data-message-id') || 0) : 0;
+// Real-time live polling for active chat messages + sidebar conversation list
+const currentFilter = @json($filter ?? 'all');
+const currentSearch = @json($search ?? '');
+const inboxBaseUrl = @json(route('admin.whatsapp.inbox'));
+const pollConversationsUrl = @json(route('admin.whatsapp.inbox.poll-conversations'));
 
-    fetch(`{{ url('admin/whatsapp/inbox') }}/${activeConvId}/poll?after_id=${afterId}`)
-    .then(r => r.json())
-    .then(data => {
-        if (data.success && data.messages && data.messages.length > 0) {
-            data.messages.forEach(msg => {
-                const isOut = msg.direction === 'outbound';
-                const row = document.createElement('div');
-                row.className = isOut ? 'd-flex justify-content-end' : 'd-flex justify-content-start';
-                row.setAttribute('data-message-id', msg.id);
-                const textBody = msg.display_body || msg.body || '';
-                let bodyContent = `<div style="white-space: pre-wrap;">${escapeHtml(textBody)}</div>`;
-                const isBtnPlaceholder = textBody.indexOf('[' + 'Message: button]') !== -1;
-                const isUnsuppPlaceholder = textBody.indexOf('[' + 'Message: unsupported]') !== -1;
-                if (!isOut && (msg.message_type === 'button' || msg.message_type === 'interactive' || isBtnPlaceholder)) {
-                    bodyContent = `<div class="d-inline-flex align-items-center gap-2 px-3 py-2 mb-1 rounded bg-white border text-dark fw-semibold small shadow-sm" style="border-color: #cbd5e1 !important;"><i class="bi bi-hand-index-thumb text-success fs-6"></i><span>${escapeHtml(textBody)}</span></div>`;
-                } else if (msg.message_type === 'unsupported' || isUnsuppPlaceholder || textBody.includes('[Unsupported message')) {
-                    bodyContent = `<div class="d-inline-flex align-items-center gap-2 px-3 py-2 mb-1 rounded text-dark small border bg-warning-subtle" style="border-color: #fde68a !important;"><i class="bi bi-info-circle text-warning-emphasis fs-6"></i><span>${escapeHtml(textBody)}</span></div>`;
-                }
-                if (isOut && msg.metadata && Array.isArray(msg.metadata.buttons) && msg.metadata.buttons.length > 0) {
-                    let btnHtml = '<div class="mt-2 pt-2 border-top border-light-subtle d-flex flex-wrap gap-1">';
-                    msg.metadata.buttons.forEach(b => {
-                        const bTitle = (typeof b === 'object' && b !== null) ? (b.title || b.id || 'Button') : b;
-                        btnHtml += `<span class="badge bg-white text-primary border shadow-sm px-2 py-1 small fw-medium"><i class="bi bi-cursor-fill me-1"></i>${escapeHtml(bTitle)}</span>`;
-                    });
-                    btnHtml += '</div>';
-                    bodyContent += btnHtml;
-                }
-                row.innerHTML = `
-                    <div class="wa-bubble ${isOut ? 'wa-bubble-outbound' : 'wa-bubble-inbound'} p-3">
-                        ${bodyContent}
-                        <div class="d-flex align-items-center justify-content-end gap-1 mt-1 text-muted" style="font-size: 0.65rem;">
-                            <span>Just now</span>
-                            ${isOut ? '<i class="bi bi-check2 text-muted"></i>' : ''}
-                        </div>
-                    </div>
-                `;
-                stream.appendChild(row);
+function renderLiveBubbleMedia(msg) {
+    if (!msg.media_url) return '';
+    if (msg.message_type === 'image') {
+        return `<a href="${escapeHtml(msg.media_url)}" target="_blank" class="d-block mb-1"><img src="${escapeHtml(msg.media_url)}" alt="Image" style="max-width:240px;border-radius:8px;"></a>`;
+    }
+    if (msg.message_type === 'audio') {
+        return `<audio controls src="${escapeHtml(msg.media_url)}" class="mb-1" style="max-width:240px;height:36px;"></audio>`;
+    }
+    if (msg.message_type === 'video') {
+        return `<video controls src="${escapeHtml(msg.media_url)}" class="mb-1" style="max-width:240px;border-radius:8px;"></video>`;
+    }
+    if (msg.message_type === 'document') {
+        return `<a href="${escapeHtml(msg.media_url)}" target="_blank" class="d-inline-flex align-items-center gap-2 px-2 py-1 mb-1 rounded bg-white border text-decoration-none small"><i class="bi bi-file-earmark-pdf text-danger"></i><span>${escapeHtml(msg.media_filename || 'Document')}</span></a>`;
+    }
+    return '';
+}
+
+setInterval(function() {
+    if (document.hidden) return;
+
+    // 1. Poll active conversation thread
+    if (activeConvId) {
+        const stream = document.getElementById('waMessageStream');
+        let afterId = 0;
+        if (stream) {
+            stream.querySelectorAll('[data-message-id]').forEach(el => {
+                const id = parseInt(el.getAttribute('data-message-id') || '0', 10) || 0;
+                if (id > afterId) afterId = id;
             });
-            scrollToBottom();
         }
-    })
-    .catch(() => {});
+
+        fetch(`{{ url('admin/whatsapp/inbox') }}/${activeConvId}/poll?after_id=${afterId}`, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+            if (!data) return;
+
+            if (Array.isArray(data.messages) && data.messages.length > 0 && stream) {
+                let appended = false;
+                data.messages.forEach(msg => {
+                    if (stream.querySelector(`[data-message-id="${msg.id}"]`)) return;
+
+                    const isOut = msg.direction === 'outbound';
+                    const isInternal = msg.direction === 'internal' || msg.message_type === 'note';
+                    const row = document.createElement('div');
+                    row.className = isOut ? 'd-flex justify-content-end' : 'd-flex justify-content-start';
+                    row.setAttribute('data-message-id', msg.id);
+
+                    const textBody = msg.display_body || msg.body || '';
+                    let bodyContent = renderLiveBubbleMedia(msg);
+                    if (textBody) {
+                        const isBtnPlaceholder = textBody.indexOf('[' + 'Message: button]') !== -1;
+                        const isUnsuppPlaceholder = textBody.indexOf('[' + 'Message: unsupported]') !== -1;
+                        if (!isOut && (msg.message_type === 'button' || msg.message_type === 'interactive' || isBtnPlaceholder)) {
+                            bodyContent += `<div class="d-inline-flex align-items-center gap-2 px-3 py-2 mb-1 rounded bg-white border text-dark fw-semibold small shadow-sm" style="border-color: #cbd5e1 !important;"><i class="bi bi-hand-index-thumb text-success fs-6"></i><span>${escapeHtml(textBody)}</span></div>`;
+                        } else if (msg.message_type === 'unsupported' || isUnsuppPlaceholder || textBody.includes('[Unsupported message')) {
+                            bodyContent += `<div class="d-inline-flex align-items-center gap-2 px-3 py-2 mb-1 rounded text-dark small border bg-warning-subtle" style="border-color: #fde68a !important;"><i class="bi bi-info-circle text-warning-emphasis fs-6"></i><span>${escapeHtml(textBody)}</span></div>`;
+                        } else {
+                            bodyContent += `<div style="white-space: pre-wrap;">${escapeHtml(textBody)}</div>`;
+                        }
+                    }
+
+                    if (isOut && msg.metadata && Array.isArray(msg.metadata.buttons) && msg.metadata.buttons.length > 0) {
+                        let btnHtml = '<div class="mt-2 pt-2 border-top border-light-subtle d-flex flex-wrap gap-1">';
+                        msg.metadata.buttons.forEach(b => {
+                            const bTitle = (typeof b === 'object' && b !== null) ? (b.title || b.id || 'Button') : b;
+                            btnHtml += `<span class="badge bg-white text-primary border shadow-sm px-2 py-1 small fw-medium"><i class="bi bi-cursor-fill me-1"></i>${escapeHtml(bTitle)}</span>`;
+                        });
+                        btnHtml += '</div>';
+                        bodyContent += btnHtml;
+                    }
+
+                    const tickIcon = msg.status === 'read'
+                        ? '<i class="bi bi-check2-all text-primary"></i>'
+                        : (msg.status === 'delivered'
+                            ? '<i class="bi bi-check2-all text-muted"></i>'
+                            : (msg.status === 'failed'
+                                ? '<i class="bi bi-exclamation-circle text-danger"></i>'
+                                : '<i class="bi bi-check2 text-muted"></i>'));
+
+                    row.innerHTML = `
+                        <div class="wa-bubble ${isInternal ? 'bg-warning-subtle border border-warning' : (isOut ? 'wa-bubble-outbound' : 'wa-bubble-inbound')} p-3">
+                            ${bodyContent}
+                            <div class="d-flex align-items-center justify-content-end gap-1 mt-1 text-muted" style="font-size: 0.65rem;">
+                                <span>${escapeHtml(msg.created_at_time || 'Just now')}</span>
+                                ${isOut ? tickIcon : ''}
+                            </div>
+                        </div>
+                    `;
+                    stream.appendChild(row);
+                    appended = true;
+                });
+                if (appended) scrollToBottom();
+            }
+        })
+        .catch(() => {});
+    }
+
+    // 2. Sync left-hand conversation directory live
+    const convoList = document.getElementById('waConvoList');
+    if (convoList) {
+        const qs = new URLSearchParams({ filter: currentFilter, search: currentSearch });
+        fetch(`${pollConversationsUrl}?${qs.toString()}`, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+            if (!data || !Array.isArray(data.conversations)) return;
+            if (data.conversations.length === 0) return;
+            let html = '';
+            data.conversations.forEach(c => {
+                const isActive = activeConvId && String(activeConvId) === String(c.id);
+                const href = `${inboxBaseUrl}?conversation_id=${encodeURIComponent(c.id)}&filter=${encodeURIComponent(currentFilter)}&search=${encodeURIComponent(currentSearch)}`;
+                html += `
+                    <a href="${href}" class="wa-convo-item ${isActive ? 'active' : ''}" data-convo-id="${escapeHtml(String(c.id))}">
+                        <div class="wa-avatar" style="background: #107548;">
+                            ${escapeHtml(c.avatar_letter || 'W')}
+                            ${c.is_window_open ? '<span class="wa-avatar-badge" title="24h Service Window Active"></span>' : ''}
+                        </div>
+                        <div class="wa-convo-content">
+                            <div class="wa-convo-title">
+                                <span class="text-truncate">${escapeHtml(c.contact_name || ('+' + c.phone))}</span>
+                                <span class="wa-convo-time">${escapeHtml(c.last_message_time || '')}</span>
+                            </div>
+                            <div class="wa-convo-preview">
+                                <span class="text-truncate">${escapeHtml(c.last_message_preview || 'Start chatting...')}</span>
+                                ${c.unread_count > 0 ? `<span class="wa-unread-badge">${escapeHtml(String(c.unread_count))}</span>` : ''}
+                            </div>
+                        </div>
+                    </a>
+                `;
+            });
+            convoList.innerHTML = html;
+        })
+        .catch(() => {});
+    }
 }, 4500);
 
 function escapeHtml(str) {

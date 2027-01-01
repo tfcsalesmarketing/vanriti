@@ -390,6 +390,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('inbox-poll-conversations', [WhatsAppInboxController::class, 'pollConversations'])
                 ->name('inbox.poll-conversations')
                 ->middleware('permission:view-whatsapp-inbox,manage-whatsapp-inbox');
+            Route::get('inbox-notifications', [WhatsAppInboxController::class, 'notifications'])
+                ->name('inbox.notifications')
+                ->middleware('permission:view-whatsapp-inbox,manage-whatsapp-inbox');
             Route::get('media/{message}', [WhatsAppInboxController::class, 'streamMedia'])
                 ->name('media.download')
                 ->middleware('permission:view-whatsapp-inbox,manage-whatsapp-inbox');

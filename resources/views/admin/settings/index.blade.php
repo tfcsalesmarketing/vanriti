@@ -625,7 +625,12 @@
                         'whatsapp_recovery_template_name',
                         'whatsapp_recovery_delay_hours',
                     ];
-                    $handledKeys = array_merge($credKeys, $autoReplyKeys, $timingKeys, $commerceKeys);
+                    $alertKeys = [
+                        'whatsapp_inbound_email_alerts_enabled',
+                        'whatsapp_inbound_alert_email',
+                        'whatsapp_inbound_email_cooldown_minutes',
+                    ];
+                    $handledKeys = array_merge($credKeys, $autoReplyKeys, $timingKeys, $commerceKeys, $alertKeys);
                 @endphp
 
                 {{-- Card 1: Credentials & Connectivity --}}
@@ -717,6 +722,32 @@
                                 @if (!in_array($key, $handledKeys, true))
                                     <div class="{{ $setting->type === 'boolean' ? 'col-12 col-md-6' : 'col-12 col-md-4' }}">
                                         @php $renderSettingField($setting); @endphp
+                                    </div>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Card 5: Inbound Message Alerts & Email Notifications --}}
+                <div class="card table-card mb-3 border-success-subtle">
+                    <div class="card-header d-flex align-items-center justify-content-between py-2.5">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-envelope-check text-success"></i>
+                            <span class="fw-semibold">5. Inbound WhatsApp Message Alerts (Email + Live Panel)</span>
+                        </div>
+                        <span class="badge bg-success-subtle text-success-emphasis px-2.5 py-1">Real-Time Alerts</span>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="alert alert-light border small py-2 px-3 mb-3 rounded-3 text-muted">
+                            <i class="bi bi-bell-fill text-success me-1"></i>
+                            When a customer sends a WhatsApp message, admins logged into the panel get an instant popup + chime + badge update without refreshing. If you are offline, an email alert is sent to the address(es) below.
+                        </div>
+                        <div class="row g-3">
+                            @foreach ($alertKeys as $k)
+                                @if (isset($waSettings[$k]))
+                                    <div class="{{ $waSettings[$k]->type === 'boolean' ? 'col-12' : 'col-12 col-md-6' }}">
+                                        @php $renderSettingField($waSettings[$k]); @endphp
                                     </div>
                                 @endif
                             @endforeach

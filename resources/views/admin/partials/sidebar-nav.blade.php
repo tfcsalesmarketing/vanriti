@@ -203,9 +203,7 @@
            aria-controls="collapseWhatsApp">
             <i class="bi bi-whatsapp" style="color: #25D366;"></i>
             <span>WhatsApp CRM</span>
-            @if ($_waUnreadCount > 0)
-                <span class="badge rounded-pill bg-success ms-auto me-1" style="font-size: 0.68rem; padding: 0.25em 0.55em;">{{ $_waUnreadCount }}</span>
-            @endif
+            <span class="badge rounded-pill bg-success ms-auto me-1 {{ $_waUnreadCount > 0 ? '' : 'd-none' }}" data-wa-unread-badge="parent" style="font-size: 0.68rem; padding: 0.25em 0.55em;">{{ $_waUnreadCount }}</span>
             <i class="bi bi-chevron-right chevron-icon"></i>
         </a>
         <div class="collapse {{ $waActive ? 'show' : '' }}" id="collapseWhatsApp">
@@ -216,9 +214,7 @@
                        href="{{ route('admin.whatsapp.inbox') }}">
                         <i class="bi bi-chat-dots-fill" style="color: #25D366;"></i>
                         <span>Live Chat Inbox</span>
-                        @if ($_waUnreadCount > 0)
-                            <span class="badge rounded-pill bg-success ms-auto" style="font-size: 0.65rem;">{{ $_waUnreadCount }}</span>
-                        @endif
+                        <span class="badge rounded-pill bg-success ms-auto {{ $_waUnreadCount > 0 ? '' : 'd-none' }}" data-wa-unread-badge="inbox" style="font-size: 0.65rem;">{{ $_waUnreadCount }}</span>
                     </a>
                 </li>
                 @endif

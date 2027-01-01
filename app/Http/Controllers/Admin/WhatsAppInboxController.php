@@ -310,6 +310,7 @@ class WhatsAppInboxController extends Controller
             ->get(['id', 'status', 'error_message']);
 
         return response()->json([
+            'success' => true,
             'messages' => $newMessages->map(function ($msg) {
                 return [
                     'id' => $msg->id,
@@ -336,6 +337,65 @@ class WhatsAppInboxController extends Controller
     }
 
     /**
+     * Global lightweight poll endpoint used across all admin pages for real-time
+     * WhatsApp unread badges, sound alerts, toast popups, and desktop notifications.
+     */
+    public function notifications(Request $request): JsonResponse
+    {
+        $afterId = (int) $request->input('after_message_id', 0);
+
+        $latestInboundId = (int) (WhatsAppMessage::where('direction', 'inbound')->max('id') ?? 0);
+        $totalUnread = (int) WhatsAppConversation::sum('unread_count');
+        $unreadConversations = (int) WhatsAppConversation::where('unread_count', '>', 0)->count();
+
+        $newMessages = collect();
+
+        if ($afterId > 0 && $latestInboundId > $afterId) {
+            $newMessages = WhatsAppMessage::with('conversation:id,contact_name,phone,unread_count')
+                ->where('direction', 'inbound')
+                ->where('id', '>', $afterId)
+                ->orderBy('id', 'desc')
+                ->take(5)
+                ->get()
+                ->reverse()
+                ->values();
+        }
+
+        return response()->json([
+            'success' => true,
+            'latest_message_id' => $latestInboundId,
+            'total_unread' => $totalUnread,
+            'unread_conversations' => $unreadConversations,
+            'new_messages' => $newMessages->map(function (WhatsAppMessage $msg) {
+                $convo = $msg->conversation;
+                $name = $convo?->contact_name ?: ('+' . ($convo?->phone ?? ''));
+                $preview = trim((string) ($msg->display_body ?: $msg->body ?: ''));
+
+                if ($preview === '') {
+                    $preview = match ($msg->message_type) {
+                        'image' => '📷 Photo',
+                        'document' => '📄 ' . ($msg->media_filename ?: 'Document'),
+                        'audio' => '🎵 Voice Note',
+                        'video' => '🎥 Video',
+                        default => 'New WhatsApp message',
+                    };
+                }
+
+                return [
+                    'id' => $msg->id,
+                    'conversation_id' => $msg->whatsapp_conversation_id,
+                    'contact_name' => $name,
+                    'phone' => $convo ? ('+' . ltrim((string) $convo->phone, '+')) : '',
+                    'message_type' => $msg->message_type,
+                    'preview' => Str::limit($preview, 110),
+                    'time' => $msg->created_at ? $msg->created_at->format('h:i A') : now()->format('h:i A'),
+                    'url' => route('admin.whatsapp.inbox', ['conversation_id' => $msg->whatsapp_conversation_id]),
+                ];
+            }),
+        ]);
+    }
+
+    /**
      * Poll recent conversation list summaries for real-time sidebar directory sync.
      */
     public function pollConversations(Request $request): JsonResponse
@@ -357,7 +417,7 @@ class WhatsAppInboxController extends Controller
 
         if ($filter === 'unread') {
             $query->where('unread_count', '>', 0);
-        } elseif ($filter === 'window_open') {
+        } elseif ($filter === 'window_open' || $filter === 'active_window') {
             $query->where('window_expires_at', '>', now());
         } elseif ($filter === 'checkout_active') {
             $query->whereHas('activeCheckoutSession');

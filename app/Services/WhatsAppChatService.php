@@ -433,6 +433,9 @@ class WhatsAppChatService
             'window_expires_at' => now()->addHours(24),
         ]);
 
+        // Send immediate email alert (after HTTP response so Meta webhook stays fast)
+        $this->dispatchInboundEmailAlert($conversation->fresh() ?? $conversation, $message, $preview);
+
         // Auto-respond via WhatsApp Chatbot ONLY if explicitly enabled by admin in settings
         $botEnabled = (bool) setting('whatsapp_bot_auto_reply_enabled', false);
 
@@ -445,6 +448,75 @@ class WhatsAppChatService
         }
 
         return $message;
+    }
+
+    /**
+     * Send an email notification to configured admin recipient(s) when a customer
+     * messages on WhatsApp, with per-conversation cooldown to prevent inbox floods.
+     */
+    protected function dispatchInboundEmailAlert(
+        WhatsAppConversation $conversation,
+        WhatsAppMessage $message,
+        string $preview
+    ): void {
+        try {
+            if (! (bool) setting('whatsapp_inbound_email_alerts_enabled', true)) {
+                return;
+            }
+
+            $rawEmails = (string) setting('whatsapp_inbound_alert_email', 'tfcsalesmarketing@gmail.com');
+            $recipients = array_values(array_unique(array_filter(
+                array_map(static fn (string $e): string => trim($e), explode(',', $rawEmails)),
+                static fn (string $e): bool => (bool) filter_var($e, FILTER_VALIDATE_EMAIL)
+            )));
+
+            if ($recipients === []) {
+                return;
+            }
+
+            $cooldownMinutes = max(0, (int) setting('whatsapp_inbound_email_cooldown_minutes', 2));
+            if ($cooldownMinutes > 0) {
+                $cooldownKey = 'wa_email_alert_conv_' . $conversation->id;
+                if (! \Illuminate\Support\Facades\Cache::add($cooldownKey, 1, now()->addMinutes($cooldownMinutes))) {
+                    return;
+                }
+            }
+
+            $convId = $conversation->id;
+            $msgId = $message->id;
+
+            defer(function () use ($recipients, $convId, $msgId, $preview) {
+                try {
+                    $freshConv = WhatsAppConversation::find($convId);
+                    $freshMsg = WhatsAppMessage::find($msgId);
+                    if (! $freshConv || ! $freshMsg) {
+                        return;
+                    }
+
+                    $notification = new \App\Notifications\WhatsAppInboundMessageNotification(
+                        $freshConv,
+                        $freshMsg,
+                        $preview
+                    );
+
+                    foreach ($recipients as $email) {
+                        \Illuminate\Support\Facades\Notification::route('mail', $email)
+                            ->notifyNow($notification);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('WhatsApp inbound email alert failed', [
+                        'conversation_id' => $convId,
+                        'message_id' => $msgId,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            });
+        } catch (\Throwable $e) {
+            Log::warning('WhatsApp inbound email alert setup failed', [
+                'conversation_id' => $conversation->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
