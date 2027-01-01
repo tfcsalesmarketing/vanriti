@@ -632,4 +632,64 @@ class WhatsAppInboxController extends Controller
 
         return redirect()->route('admin.whatsapp.inbox')->with('success', 'Conversation, chat history, and logs permanently deleted.');
     }
+
+    /**
+     * Send a one-click test email notification to verify live SMTP delivery.
+     */
+    public function sendTestEmailAlert(Request $request): JsonResponse
+    {
+        $rawEmails = trim((string) ($request->input('email') ?: setting('whatsapp_inbound_alert_email', 'tfcsalesmarketing@gmail.com')));
+        $recipients = array_values(array_unique(array_filter(
+            array_map(static fn (string $e): string => trim($e), explode(',', $rawEmails)),
+            static fn (string $e): bool => (bool) filter_var($e, FILTER_VALIDATE_EMAIL)
+        )));
+
+        if ($recipients === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No valid notification email address configured.',
+            ], 422);
+        }
+
+        $convo = WhatsAppConversation::latest('id')->first();
+        if (! $convo) {
+            $convo = new WhatsAppConversation([
+                'phone' => '919999999999',
+                'contact_name' => 'Test Customer',
+                'unread_count' => 1,
+            ]);
+            $convo->id = 0;
+        }
+
+        $msg = new WhatsAppMessage([
+            'whatsapp_conversation_id' => $convo->id ?: 0,
+            'direction' => 'inbound',
+            'message_type' => 'text',
+            'body' => 'This is a test WhatsApp alert email from ' . store_name() . '. If you see this, live email alerts are working!',
+        ]);
+        $msg->created_at = now();
+
+        try {
+            $notification = new \App\Notifications\WhatsAppInboundMessageNotification(
+                $convo,
+                $msg,
+                'Test WhatsApp alert email'
+            );
+
+            foreach ($recipients as $email) {
+                \Illuminate\Support\Facades\Notification::route('mail', $email)
+                    ->notifyNow($notification);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Test alert email sent to: ' . implode(', ', $recipients) . '. Check inbox (and Spam/Junk folder).',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'SMTP Error: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
 }

@@ -736,7 +736,9 @@
                             <i class="bi bi-envelope-check text-success"></i>
                             <span class="fw-semibold">5. Inbound WhatsApp Message Alerts (Email + Live Panel)</span>
                         </div>
-                        <span class="badge bg-success-subtle text-success-emphasis px-2.5 py-1">Real-Time Alerts</span>
+                        <button type="button" class="btn btn-sm btn-outline-success py-0.5 px-2.5" id="btnTestWaEmailAlert">
+                            <i class="bi bi-send-check me-1"></i>Send Test Alert Email
+                        </button>
                     </div>
                     <div class="card-body p-3">
                         <div class="alert alert-light border small py-2 px-3 mb-3 rounded-3 text-muted">
@@ -1046,5 +1048,43 @@ function syncFastCheckoutCatalog(btn) {
         setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
     });
 }
+document.getElementById('btnTestWaEmailAlert')?.addEventListener('click', function () {
+    const btn = this;
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Sending…';
+
+    const emailInput = document.querySelector('input[name="whatsapp_inbound_alert_email"]');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+    fetch('{{ route('admin.whatsapp.test-email-alert') }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({ email: emailInput ? emailInput.value.trim() : '' })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Sent!';
+            if (typeof vrAlert === 'function') vrAlert(data.message, { title: 'Test Email Sent', type: 'success' });
+            else alert(data.message);
+        } else {
+            btn.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>Failed';
+            if (typeof vrAlert === 'function') vrAlert(data.message || 'Failed to send test email.', { title: 'Email Alert Error', type: 'danger' });
+            else alert(data.message || 'Failed to send test email.');
+        }
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
+    })
+    .catch(err => {
+        btn.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>Error';
+        alert('Network error: ' + err.message);
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 3500);
+    });
+});
 </script>
 @endpush
