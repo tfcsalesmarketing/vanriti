@@ -160,6 +160,7 @@
         var curvedTexts = [];
         var badges = [];
         var pegs = [];
+        var textMeta = [];
 
         slices.forEach(function (s, i) {
             var startDeg = i * step - step / 2;
@@ -194,16 +195,35 @@
             var textColor = light ? '#13301c' : '#ffffff';
             var subColor = light ? 'rgba(19,48,28,0.85)' : 'rgba(255,255,255,0.9)';
             var normDeg = ((midDeg % 360) + 360) % 360;
-            var isBottom = (normDeg > 100 && normDeg < 260);
+            var isBottom = (normDeg > 90 && normDeg < 270);
             var pad = 4; // keep curved text cleanly inside wedge dividers
 
             var tPathId = uid + '_tp' + i;
             var sPathId = uid + '_sp' + i;
-            var tRadius = isBottom ? (titleR + titleFont * 0.15) : titleR;
-            var sRadius = isBottom ? (titleR - titleFont - 4.5) : subR;
+            var topTitleR = titleR;
+            var topSubR = subR;
+            var botTitleR = titleR - titleFont - 4.5;
+            var botSubR = titleR + titleFont * 0.15;
 
-            defs.push('<path id="' + tPathId + '" d="' + arcTextPath(cx, cy, isBottom ? sRadius : tRadius, startDeg + pad, endDeg - pad, isBottom) + '"/>');
-            defs.push('<path id="' + sPathId + '" d="' + arcTextPath(cx, cy, isBottom ? tRadius : sRadius, startDeg + pad, endDeg - pad, isBottom) + '"/>');
+            var initTitleR = isBottom ? botTitleR : topTitleR;
+            var initSubR = isBottom ? botSubR : topSubR;
+
+            defs.push('<path id="' + tPathId + '" d="' + arcTextPath(cx, cy, initTitleR, startDeg + pad, endDeg - pad, isBottom) + '"/>');
+            defs.push('<path id="' + sPathId + '" d="' + arcTextPath(cx, cy, initSubR, startDeg + pad, endDeg - pad, isBottom) + '"/>');
+
+            textMeta.push({
+                tPathId: tPathId,
+                sPathId: sPathId,
+                startDeg: startDeg,
+                endDeg: endDeg,
+                midDeg: midDeg,
+                pad: pad,
+                topTitleR: topTitleR,
+                topSubR: topSubR,
+                botTitleR: botTitleR,
+                botSubR: botSubR,
+                isBottom: isBottom
+            });
 
             var titleText = truncate(s.title || 'Reward', maxTitleChars);
             var subText = truncate(s.subtitle || '', maxSubChars);
@@ -308,6 +328,32 @@
         var rafId = null;
         var lastPegIndex = Math.floor(currentDeg / pegStep);
 
+        /**
+         * Keeps every curved slice label upright and readable left-to-right
+         * at the wheel's resting angle by flipping paths that land in the
+         * bottom half (90° < screenDeg < 270°) and swapping title/subtitle arcs.
+         */
+        function updateTextOrientation(deg) {
+            textMeta.forEach(function (m) {
+                var screenDeg = ((m.midDeg + deg) % 360 + 360) % 360;
+                var shouldFlip = (screenDeg > 90 && screenDeg < 270);
+                if (shouldFlip === m.isBottom) return;
+                m.isBottom = shouldFlip;
+
+                var tEl = document.getElementById(m.tPathId);
+                var sEl = document.getElementById(m.sPathId);
+                var titleRad = shouldFlip ? m.botTitleR : m.topTitleR;
+                var subRad = shouldFlip ? m.botSubR : m.topSubR;
+
+                if (tEl) {
+                    tEl.setAttribute('d', arcTextPath(cx, cy, titleRad, m.startDeg + m.pad, m.endDeg - m.pad, shouldFlip));
+                }
+                if (sEl) {
+                    sEl.setAttribute('d', arcTextPath(cx, cy, subRad, m.startDeg + m.pad, m.endDeg - m.pad, shouldFlip));
+                }
+            });
+        }
+
         var api = {
             slices: slices,
             spinTo: function (targetSliceId, onDone) {
@@ -381,6 +427,7 @@
                     if (t < 1) {
                         rafId = requestAnimationFrame(animate);
                     } else {
+                        updateTextOrientation(currentDeg);
                         var settleStart = performance.now();
                         var settleFrom = ptrAngle;
                         function settle(sn) {
@@ -413,6 +460,7 @@
                 btn.disabled = false;
                 btn.classList.remove('is-spinning');
                 if (ptrEl) ptrEl.style.transform = 'translateX(-50%) rotate(0deg)';
+                updateTextOrientation(currentDeg);
             }
         };
 

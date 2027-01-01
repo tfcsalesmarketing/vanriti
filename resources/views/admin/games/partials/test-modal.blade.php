@@ -21,7 +21,7 @@
     .vr-fv-box { cursor: pointer; border: 2px dashed #263D25; border-radius: 14px; padding: 14px 8px; transition: transform .2s, background .2s; background: #f8faf8; }
     .vr-fv-box:hover { transform: translateY(-3px); background: #eaf3ea; }
 </style>
-<script src="{{ asset('js/vr-spin-wheel.js') }}?v=1.6" nonce="{{ $cspNonce }}"></script>
+<script src="{{ asset('js/vr-spin-wheel.js') }}?v=1.7" nonce="{{ $cspNonce }}"></script>
 
 {{-- Step 1 & 2: Play Game -> Reward Preview Modal (Mirrors Storefront #vrFirstVisitGamesModal) --}}
 <div class="modal fade vr-test-modal" id="vrTestGameModal" tabindex="-1" aria-hidden="true">
@@ -37,10 +37,8 @@
             <div id="vrTestRewardStage" class="d-none text-center position-relative" style="margin:-1.5rem;border-radius:20px;overflow:visible;">
                 <div class="vr-celeb-layer" id="vrTestCelebLayer" style="z-index:10;inset:-30px;"></div>
                 <div class="overflow-hidden bg-white" style="border-radius:20px;">
-                    <div class="position-relative d-flex align-items-start justify-content-center p-3" style="height:300px;background:linear-gradient(135deg,#1e3a24 0%,#15803d 100%);">
+                    <div class="position-relative d-flex align-items-center justify-content-center p-3" style="height:300px;background:linear-gradient(135deg,#1e3a24 0%,#15803d 100%);">
                         <img id="vrTestRewardImg" src="" alt="Reward" class="d-none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;">
-                        <div style="position:absolute;inset:0;background:rgba(21,128,61,0.32);z-index:1;"></div>
-                        <span class="badge rounded-pill bg-white text-success fw-bold px-3 py-2 shadow-sm position-relative" style="z-index:2;font-size:0.75rem;letter-spacing:.5px;">🎁 YOU WON A REWARD!</span>
                         <div class="fs-1 text-white position-relative align-self-center d-none" id="vrTestRewardIcon" style="z-index:2;"><i class="bi bi-gift-fill"></i></div>
                     </div>
                     <div class="p-3">
