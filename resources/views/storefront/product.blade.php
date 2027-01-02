@@ -324,13 +324,50 @@
             @endif
             <h1 class="h4 fw-bold mb-1 pe-5" style="font-size: 1.35rem; line-height: 1.3;">{{ $product->name }}</h1>
 
-            @if ($reviewCount > 0)
-                <a href="#vrCustomerReviews" class="rating-stars small mb-3 d-inline-flex align-items-center text-decoration-none" style="cursor: pointer;">
-                    @for ($i = 1; $i <= 5; $i++)
-                        <i class="bi bi-star{{ $i <= (int) round($reviewAvg) ? '-fill filled' : '' }}"></i>
-                    @endfor
-                    <span class="text-muted ms-1">{{ $reviewAvg }} · {{ $reviewCount }} review{{ $reviewCount === 1 ? '' : 's' }}</span>
-                </a>
+            @php
+                $boughtLast30 = (int) ($product->bought_last_30_days ?? 0);
+            @endphp
+            @if ($reviewCount > 0 || $boughtLast30 > 0)
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    @if ($reviewCount > 0)
+                        <a href="#vrCustomerReviews" class="rating-stars small d-inline-flex align-items-center text-decoration-none" style="cursor: pointer;">
+                            @for ($i = 1; $i <= 5; $i++)
+                                <i class="bi bi-star{{ $i <= (int) round($reviewAvg) ? '-fill filled' : '' }}"></i>
+                            @endfor
+                            <span class="text-muted ms-1">{{ $reviewAvg }} · {{ $reviewCount }} review{{ $reviewCount === 1 ? '' : 's' }}</span>
+                        </a>
+                    @endif
+                    @if ($boughtLast30 > 0)
+                        @if ($reviewCount > 0)
+                            <span class="text-muted opacity-50 small" aria-hidden="true">|</span>
+                        @endif
+                        <span class="vr-pdp-bought-badge">
+                            <i class="bi bi-fire" aria-hidden="true"></i>
+                            <span><strong>{{ number_format($boughtLast30) }}+</strong> bought in last 30 days</span>
+                        </span>
+                    @endif
+                </div>
+                @if ($boughtLast30 > 0)
+                    <style>
+                        .vr-pdp-bought-badge {
+                            display: inline-flex;
+                            align-items: center;
+                            gap: 5px;
+                            padding: 3px 10px;
+                            border-radius: 999px;
+                            background: #ecfdf5;
+                            border: 1px solid #bbf7d0;
+                            color: #166534;
+                            font-size: 0.78rem;
+                            line-height: 1.25;
+                            white-space: nowrap;
+                        }
+                        .vr-pdp-bought-badge i {
+                            color: #ea580c;
+                            font-size: 0.86rem;
+                        }
+                    </style>
+                @endif
             @endif
 
             <div class="vr-price mb-3">
@@ -340,31 +377,6 @@
                     <span class="small fw-bold" style="color:var(--vr-green);" id="vrDiscPct">{{ (int) round($discount) }}% OFF</span>
                 @endif
             </div>
-
-            @if ((int) ($product->bought_last_30_days ?? 0) > 0)
-                <div class="vr-pdp-bought-badge mb-3">
-                    <i class="bi bi-fire" aria-hidden="true"></i>
-                    <span><strong>{{ number_format((int) $product->bought_last_30_days) }}+</strong> bought in last 30 days</span>
-                </div>
-                <style>
-                    .vr-pdp-bought-badge {
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 6px;
-                        padding: 5px 12px;
-                        border-radius: 999px;
-                        background: #ecfdf5;
-                        border: 1px solid #bbf7d0;
-                        color: #166534;
-                        font-size: 0.82rem;
-                        line-height: 1.25;
-                    }
-                    .vr-pdp-bought-badge i {
-                        color: #ea580c;
-                        font-size: 0.92rem;
-                    }
-                </style>
-            @endif
 
             @if ($product->short_description)
                 <p class="text-muted mb-3">{{ $product->short_description }}</p>
