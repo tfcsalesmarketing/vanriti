@@ -24,7 +24,7 @@ class EkartController extends Controller
             if (($res['success'] ?? false) && ! empty($res['tracking_id'])) {
                 $msg = ! empty($res['idempotent'])
                     ? 'Order already booked in Ekart. Tracking ID: '.$res['tracking_id']
-                    : 'Shipment booked in Ekart! Tracking ID: '.$res['tracking_id'].(! empty($res['vendor']) ? ' ('.$res['vendor'].')' : '');
+                    : 'Shipment booked in Ekart! Tracking ID: '.$res['tracking_id'].(! empty($res['vendor']) ? ' ('.$res['vendor'].')' : '').' — moved to Labels Download.';
 
                 return back()->with('success', $msg);
             }
@@ -154,7 +154,7 @@ class EkartController extends Controller
         }
 
         if ($fail === 0) {
-            return back()->with('success', "{$ok} order(s) booked in Ekart successfully.");
+            return back()->with('success', "{$ok} order(s) booked in Ekart and moved to Labels Download.");
         }
 
         $details = $errors !== [] ? ' '.implode(' | ', array_slice($errors, 0, 5)) : '';

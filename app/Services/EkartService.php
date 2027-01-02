@@ -922,6 +922,13 @@ class EkartService
             $this->applyMappedShipmentState($order, $shipment, $mappedStatus, [
                 'edd' => $payload['edd'] ?? null,
             ]);
+
+            Log::info('Ekart: Webhook status processed', [
+                'order' => $order->order_number,
+                'tracking_id' => $trackingId !== '' ? $trackingId : $shipment->ekartId(),
+                'raw_status' => $rawStatus,
+                'mapped_status' => $mappedStatus,
+            ]);
         }
 
         if ($rawStatus !== '') {
@@ -949,26 +956,79 @@ class EkartService
     // ── Status Mapping Helpers ────────────────────────────────────────────────
     public function mapTrackingStatus(string $ekartStatus): string
     {
-        $s = strtolower(trim(str_replace(['-', '  '], ['_', ' '], $ekartStatus)));
+        $raw = strtolower(trim($ekartStatus));
+        $s = trim((string) preg_replace('/[\s\-]+/', '_', $raw), '_');
+        $s = (string) preg_replace('/_+/', '_', $s);
 
         $exact = [
+            // Pre-pickup / booked / ready for labels (stays in "Labels Download" tab)
             'placed' => 'packed',
-            'manifested' => 'packed',
             'order_placed' => 'packed',
-            'pickup_pending' => 'packed',
+            'order_created' => 'packed',
+            'created' => 'packed',
+            'new' => 'packed',
+            'open' => 'packed',
+            'booked' => 'packed',
+            'shipment_created' => 'packed',
+            'shipment_recreated' => 'packed',
+            'manifested' => 'packed',
+            'manifest_pending' => 'packed',
+            'manifest_uploaded' => 'packed',
+            'soft_data_uploaded' => 'packed',
+            'data_received' => 'packed',
+            'info_received' => 'packed',
+            'awb_assigned' => 'packed',
+            'label_generated' => 'packed',
             'ready_to_ship' => 'packed',
+            'ready_for_pickup' => 'packed',
+            'awaiting_pickup' => 'packed',
+            'pickup_awaited' => 'packed',
+            'pickup_pending' => 'packed',
+            'pickup_scheduled' => 'packed',
+            'pickup_assigned' => 'packed',
+            'pickup_requested' => 'packed',
+            'pickup_in_progress' => 'packed',
+            'out_for_pickup' => 'packed',
+            'pickup_failed' => 'packed',
+            'pickup_not_done' => 'packed',
+            'pickup_not_attempted' => 'packed',
+            'pickup_reattempt' => 'packed',
+            'pickup_cancelled' => 'packed',
+            'not_picked' => 'packed',
+            'unpicked' => 'packed',
+            'pending' => 'packed',
+            'confirmed' => 'packed',
+            'processing' => 'packed',
+            'packed' => 'packed',
+
+            // Actual pickup / dispatch / transit (moves to "Shipped Orders" tab)
             'picked_up' => 'shipped',
-            'picked up' => 'shipped',
+            'picked' => 'shipped',
+            'pickup_complete' => 'shipped',
+            'pickup_completed' => 'shipped',
+            'pickup_done' => 'shipped',
+            'pickup_successful' => 'shipped',
+            'shipment_picked_up' => 'shipped',
+            'shipment_picked' => 'shipped',
             'dispatched' => 'shipped',
+            'shipped' => 'shipped',
             'in_transit' => 'shipped',
-            'in transit' => 'shipped',
             'transit' => 'shipped',
             'reached_hub' => 'shipped',
-            'reached hub' => 'shipped',
+            'arrived_at_hub' => 'shipped',
+            'departed_from_hub' => 'shipped',
+            'hub_received' => 'shipped',
+            'undelivered' => 'shipped',
+
+            // Out for delivery
             'out_for_delivery' => 'out_for_delivery',
-            'out for delivery' => 'out_for_delivery',
             'ofd' => 'out_for_delivery',
+            'delivery_attempted' => 'out_for_delivery',
+
+            // Delivered
             'delivered' => 'delivered',
+
+            // RTO / Returns
             'rto' => 'returning',
             'rto_initiated' => 'returning',
             'rto_in_transit' => 'returning',
@@ -976,13 +1036,13 @@ class EkartService
             'return_initiated' => 'returning',
             'rto_delivered' => 'returned',
             'returned' => 'returned',
+
+            // Terminal / Exceptions
             'cancelled' => 'cancelled',
             'canceled' => 'cancelled',
             'lost' => 'failed',
             'damaged' => 'failed',
             'failed' => 'failed',
-            'undelivered' => 'shipped',
-            'delivery_attempted' => 'out_for_delivery',
         ];
 
         if (isset($exact[$s])) {
@@ -995,20 +1055,58 @@ class EkartService
         if (str_contains($s, 'rto') || str_contains($s, 'return')) {
             return 'returning';
         }
-        if (str_contains($s, 'out_for_delivery') || str_contains($s, 'out for delivery')) {
+        if (str_contains($s, 'out_for_delivery')) {
             return 'out_for_delivery';
         }
         if (str_contains($s, 'deliver') && ! str_contains($s, 'un')) {
             return 'delivered';
         }
+        if (str_contains($s, 'pickup_cancel') || str_contains($s, 'not_picked') || str_contains($s, 'unpicked')) {
+            return 'packed';
+        }
         if (str_contains($s, 'cancel')) {
             return 'cancelled';
         }
-        if (str_contains($s, 'transit') || str_contains($s, 'dispatch') || str_contains($s, 'pick')) {
+
+        // Only actual completed pickup moves to shipped (NOT pickup_scheduled / out_for_pickup / pickup_pending / pickup_failed)
+        if (
+            str_contains($s, 'picked_up')
+            || str_contains($s, 'pickup_complete')
+            || str_contains($s, 'pickup_done')
+            || str_contains($s, 'pickup_success')
+            || str_contains($s, 'shipment_picked')
+            || str_contains($s, 'picked')
+        ) {
             return 'shipped';
         }
 
-        return 'shipped';
+        // Any other pre-pickup / booking / manifest / label status stays in Labels Download
+        if (
+            str_contains($s, 'pickup')
+            || str_contains($s, 'manifest')
+            || str_contains($s, 'booked')
+            || str_contains($s, 'created')
+            || str_contains($s, 'label')
+            || str_contains($s, 'awb')
+            || str_contains($s, 'ready_to_ship')
+            || str_contains($s, 'soft_data')
+            || str_contains($s, 'info_received')
+            || str_contains($s, 'placed')
+            || str_contains($s, 'pending')
+            || str_contains($s, 'packed')
+            || str_contains($s, 'confirmed')
+            || str_contains($s, 'processing')
+            || str_contains($s, 'open')
+        ) {
+            return 'packed';
+        }
+
+        if (str_contains($s, 'in_transit') || str_contains($s, 'transit') || str_contains($s, 'dispatch') || str_contains($s, 'shipped') || str_contains($s, 'hub')) {
+            return 'shipped';
+        }
+
+        // Safe default: keep newly booked / unrecognized pre-pickup statuses in Labels Download
+        return 'packed';
     }
 
     protected function shipmentStatusFor(string $mappedStatus): string
