@@ -341,6 +341,31 @@
                 @endif
             </div>
 
+            @if ((int) ($product->bought_last_30_days ?? 0) > 0)
+                <div class="vr-pdp-bought-badge mb-3">
+                    <i class="bi bi-fire" aria-hidden="true"></i>
+                    <span><strong>{{ number_format((int) $product->bought_last_30_days) }}+</strong> bought in last 30 days</span>
+                </div>
+                <style>
+                    .vr-pdp-bought-badge {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        padding: 5px 12px;
+                        border-radius: 999px;
+                        background: #ecfdf5;
+                        border: 1px solid #bbf7d0;
+                        color: #166534;
+                        font-size: 0.82rem;
+                        line-height: 1.25;
+                    }
+                    .vr-pdp-bought-badge i {
+                        color: #ea580c;
+                        font-size: 0.92rem;
+                    }
+                </style>
+            @endif
+
             @if ($product->short_description)
                 <p class="text-muted mb-3">{{ $product->short_description }}</p>
             @endif
@@ -645,6 +670,9 @@
         </div>
     </div>
 
+    {{-- Amazon-style A+ Content (Enhanced Brand Content) --}}
+    @include('storefront.products.a-plus.index')
+
     <div class="vr-accordion accordion mt-5" id="vrProductAccordion">
         <div class="accordion-item">
             <h2 class="accordion-header">
@@ -800,9 +828,6 @@
             </div>
         @endif
     </div>
-
-    {{-- Amazon-style A+ Content (Enhanced Brand Content) --}}
-    @include('storefront.products.a-plus.index')
 
     <section class="mt-5 vr-animate-in" id="vrCustomerReviews">
         <h2 class="h5 fw-bold mb-3" style="color:var(--vr-green-dark);">Customer Reviews</h2>

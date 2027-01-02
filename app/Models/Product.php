@@ -110,6 +110,7 @@ class Product extends Model
         'is_bestseller',
         'is_new_arrival',
         'total_sold',
+        'bought_last_30_days',
         'review_count',
         'review_rating',
     ];
@@ -126,6 +127,7 @@ class Product extends Model
             'gst_rate' => 'decimal:2',
             'a_plus_content' => 'array',
             'has_a_plus' => 'boolean',
+            'bought_last_30_days' => 'integer',
         ];
     }
 

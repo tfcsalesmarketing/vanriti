@@ -107,6 +107,7 @@ class ProductController extends Controller
             'is_featured' => 'nullable',
             'is_bestseller' => 'nullable',
             'is_new_arrival' => 'nullable',
+            'bought_last_30_days' => 'nullable|integer|min:0|max:9999999',
             'category_ids' => 'required|array',
             'category_ids.*' => 'exists:categories,id',
             'primary_category_id' => 'nullable|exists:categories,id',
@@ -122,6 +123,7 @@ class ProductController extends Controller
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['is_bestseller'] = $request->boolean('is_bestseller');
         $validated['is_new_arrival'] = $request->boolean('is_new_arrival');
+        $validated['bought_last_30_days'] = (int) ($validated['bought_last_30_days'] ?? 0);
         $validated['has_a_plus'] = $request->boolean('has_a_plus');
         $validated['a_plus_content'] = $this->buildAPlusPayload($request);
         unset($validated['a_plus_modules'], $validated['a_plus_hero_file'], $validated['a_plus_story_file']);
@@ -213,6 +215,7 @@ class ProductController extends Controller
             'is_featured' => 'nullable',
             'is_bestseller' => 'nullable',
             'is_new_arrival' => 'nullable',
+            'bought_last_30_days' => 'nullable|integer|min:0|max:9999999',
             'category_ids' => 'required|array',
             'category_ids.*' => 'exists:categories,id',
             'primary_category_id' => 'nullable|exists:categories,id',
@@ -221,7 +224,7 @@ class ProductController extends Controller
         $old = $product->only([
             'name', 'slug', 'sku', 'status',
             'mrp', 'selling_price', 'discount_percent', 'gst_rate', 'stock',
-            'is_featured', 'is_bestseller', 'is_new_arrival',
+            'is_featured', 'is_bestseller', 'is_new_arrival', 'bought_last_30_days',
         ]);
 
         $customSlug = trim((string) ($validated['slug'] ?? ''));
@@ -234,6 +237,7 @@ class ProductController extends Controller
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['is_bestseller'] = $request->boolean('is_bestseller');
         $validated['is_new_arrival'] = $request->boolean('is_new_arrival');
+        $validated['bought_last_30_days'] = (int) ($validated['bought_last_30_days'] ?? 0);
         $validated['has_a_plus'] = $request->boolean('has_a_plus');
         $validated['a_plus_content'] = $this->buildAPlusPayload($request);
         unset($validated['a_plus_modules'], $validated['a_plus_hero_file'], $validated['a_plus_story_file']);

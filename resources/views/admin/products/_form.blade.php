@@ -382,7 +382,7 @@
         </div>
 
         <div class="card mb-3">
-            <div class="card-header fw-semibold">Flags</div>
+            <div class="card-header fw-semibold">Flags &amp; Social Proof</div>
             <div class="card-body">
                 <div class="form-check mb-2">
                     <input class="form-check-input" type="checkbox" name="is_featured" value="1" id="flagFeatured" {{ old('is_featured', $product->is_featured ?? false) ? 'checked' : '' }}>
@@ -392,9 +392,17 @@
                     <input class="form-check-input" type="checkbox" name="is_bestseller" value="1" id="flagBestseller" {{ old('is_bestseller', $product->is_bestseller ?? false) ? 'checked' : '' }}>
                     <label class="form-check-label small fw-semibold" for="flagBestseller">Bestseller</label>
                 </div>
-                <div class="form-check mb-2">
+                <div class="form-check mb-3">
                     <input class="form-check-input" type="checkbox" name="is_new_arrival" value="1" id="flagNewArrival" {{ old('is_new_arrival', $product->is_new_arrival ?? false) ? 'checked' : '' }}>
                     <label class="form-check-label small fw-semibold" for="flagNewArrival">New Arrival</label>
+                </div>
+                <hr class="my-2">
+                <div class="mt-2">
+                    <label class="form-label small fw-semibold mb-1" for="formBought30Days">
+                        <i class="bi bi-fire text-success me-1"></i>Bought in Last 30 Days
+                    </label>
+                    <input type="number" name="bought_last_30_days" id="formBought30Days" class="form-control form-control-sm" value="{{ old('bought_last_30_days', $product->bought_last_30_days ?? 0) }}" min="0" max="9999999" placeholder="e.g. 500">
+                    <div class="form-text" style="font-size: 0.72rem;">Shown on product page as "500+ bought in last 30 days". Set 0 to hide.</div>
                 </div>
             </div>
         </div>
